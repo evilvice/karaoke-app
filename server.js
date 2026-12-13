@@ -1,17 +1,4 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const cors = require('cors');
-const yts = require('yt-search');
-
-const app = express();
-app.use(cors());
-
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
-
-// ================= EMBEDDED FRONTEND HTML =================
-const HTML_PAGE = `<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -30,7 +17,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-bottom: 12px; }
     input { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 1rem; }
 
-    /* TV Host Layout */
     #tv-view { display: grid; grid-template-columns: 1fr 340px; height: 100vh; gap: 16px; padding: 16px; }
     #stage { background: #000; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
     #yt-player-container { width: 100%; height: 100%; }
@@ -38,7 +24,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     .queue-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #334155; }
     .queue-row:last-child { border-bottom: none; }
 
-    /* Mobile Search Results */
     #mobile-view { max-width: 480px; margin: 0 auto; padding: 16px; }
     .search-bar { display: flex; gap: 8px; margin-bottom: 12px; }
     .result-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #334155; }
@@ -49,7 +34,6 @@ const HTML_PAGE = `<!DOCTYPE html>
 </head>
 <body>
 
-  <!-- TV HOST VIEW -->
   <div id="tv-view" class="hidden">
     <div id="stage">
       <button id="start-tv-btn" class="btn" style="font-size: 1.3rem; padding: 18px 32px;">
@@ -79,7 +63,6 @@ const HTML_PAGE = `<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- GUEST MOBILE REMOTE VIEW -->
   <div id="mobile-view" class="hidden">
     <h2>🎤 Room: <span id="mob-room-code"></span></h2>
 
@@ -282,122 +265,4 @@ const HTML_PAGE = `<!DOCTYPE html>
     }
   </script>
 </body>
-</html>`;
-
-// ================= BACKEND ROUTES & SOCKET.IO =================
-const rooms = new Map();
-
-function generateRoomCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for (let i = 0; i < 4; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return rooms.has(code) ? generateRoomCode() : code;
-}
-
-function broadcastRoomState(roomId) {
-  const room = rooms.get(roomId);
-  if (!room) return;
-  io.to(roomId).emit('room:state', {
-    roomId: room.roomId,
-    nowPlaying: room.nowPlaying,
-    queue: room.queue
-  });
-}
-
-function playNextFifo(roomId) {
-  const room = rooms.get(roomId);
-  if (!room) return;
-  room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
-  broadcastRoomState(roomId);
-  if (room.tvSocketId) {
-    io.to(room.tvSocketId).emit('player:load', room.nowPlaying);
-  }
-}
-
-// Serve the embedded HTML on root path
-app.get('/', (req, res) => {
-  res.type('html').send(HTML_PAGE);
-});
-
-// YouTube Scraper Search Endpoint
-app.get('/api/search', async (req, res) => {
-  const q = (req.query.q || '').trim();
-  if (!q) return res.json([]);
-  try {
-    const searchQuery = q.toLowerCase().includes('karaoke') ? q : `${q} karaoke`;
-    const result = await yts(searchQuery);
-    const videos = result.videos.slice(0, 10).map((v) => ({
-      youtubeId: v.videoId,
-      title: v.title,
-      duration: v.timestamp,
-      thumbnail: v.thumbnail,
-      channel: v.author.name
-    }));
-    res.json(videos);
-  } catch (err) {
-    console.error('Search error:', err);
-    res.status(500).json({ error: 'Failed to search YouTube' });
-  }
-});
-
-io.on('connection', (socket) => {
-  socket.on('room:create', (_, callback) => {
-    const roomId = generateRoomCode();
-    rooms.set(roomId, { roomId, tvSocketId: socket.id, nowPlaying: null, queue: [] });
-    socket.join(roomId);
-    callback({ roomId });
-  });
-
-  socket.on('room:join', ({ roomId }, callback) => {
-    const code = roomId?.toUpperCase().trim();
-    const room = rooms.get(code);
-    if (!room) return callback({ error: 'Room not found' });
-    socket.join(code);
-    callback({ roomId: code, nowPlaying: room.nowPlaying, queue: room.queue });
-  });
-
-  socket.on('queue:add', ({ roomId, song }) => {
-    const room = rooms.get(roomId);
-    if (!room) return;
-    room.queue.push({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      title: song.title,
-      youtubeId: song.youtubeId,
-      userId: song.userId,
-      nickname: song.nickname
-    });
-    if (!room.nowPlaying) {
-      playNextFifo(roomId);
-    } else {
-      broadcastRoomState(roomId);
-    }
-  });
-
-  socket.on('queue:remove', ({ roomId, itemId, userId }) => {
-    const room = rooms.get(roomId);
-    if (!room) return;
-    room.queue = room.queue.filter((item) => !(item.id === itemId && item.userId === userId));
-    broadcastRoomState(roomId);
-  });
-
-  socket.on('player:ended', ({ roomId }) => {
-    playNextFifo(roomId);
-  });
-
-  socket.on('player:command', ({ roomId, action }) => {
-    const room = rooms.get(roomId);
-    if (!room) return;
-    if (action === 'skip') {
-      playNextFifo(roomId);
-    } else if (room.tvSocketId) {
-      io.to(room.tvSocketId).emit('player:command', { action });
-    }
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Karaoke app running on http://localhost:${PORT}`);
-});
+</html>
