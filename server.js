@@ -7,6 +7,7 @@ const cors = require('cors');
 const yts = require('yt-search');
 
 const app = express();
+app.set('trust proxy', true);
 app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -16,17 +17,24 @@ const io = new Server(server, { cors: { origin: '*' } });
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-const REDIS_KEY = 'kantabay_stats_v2';
+const REDIS_KEY = 'singbarkada_stats_v2';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
-// Rolling 30-day storage: visitors are array of { id, ts, city, country }
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// visitors: { [visitorId]: { lastSeen: number, location: string } }
+// locations: { [locationLabel]: { count: number, lastSeen: number } }
 let statsData = {
-  visitors: [], // [{ id, ts, city, country }]
-  topSongs: {}, // { youtubeId: { title, count } }
-  blockedVideos: [] // [youtubeId]
+  visitors: {},
+  locations: {},
+  topSongs: {},
+  blockedVideos: []
 };
 let statsLoadedFromCloud = false;
 let lastDbError = null;
+const ipGeoCache = new Map();
 
 async function upstashCmd(commandArray) {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) {
@@ -55,20 +63,40 @@ async function upstashCmd(commandArray) {
   }
 }
 
-function pruneOldData() {
-  const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
-  if (Array.isArray(statsData.visitors)) {
-    statsData.visitors = statsData.visitors.filter(v => v && v.ts && v.ts >= thirtyDaysAgo);
-  } else {
-    statsData.visitors = [];
+function pruneExpiredData() {
+  const cutoff = Date.now() - THIRTY_DAYS_MS;
+  let pruned = false;
+
+  if (!statsData.visitors || typeof statsData.visitors !== 'object') {
+    statsData.visitors = {};
   }
-  if (!Array.isArray(statsData.blockedVideos)) {
-    statsData.blockedVideos = [];
+  for (const [vid, info] of Object.entries(statsData.visitors)) {
+    const ts = typeof info === 'number' ? info : (info && info.lastSeen) || 0;
+    if (ts < cutoff) {
+      delete statsData.visitors[vid];
+      pruned = true;
+    }
   }
+
+  if (!statsData.locations || typeof statsData.locations !== 'object') {
+    statsData.locations = {};
+  }
+  for (const [loc, info] of Object.entries(statsData.locations)) {
+    const ts = (info && info.lastSeen) || 0;
+    if (ts < cutoff) {
+      delete statsData.locations[loc];
+      pruned = true;
+    }
+  }
+
+  return pruned;
 }
 
 async function loadStats(force = false) {
-  if (statsLoadedFromCloud && !force) return;
+  if (statsLoadedFromCloud && !force) {
+    if (pruneExpiredData()) await saveStats();
+    return;
+  }
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     const raw = await upstashCmd(['GET', REDIS_KEY]);
     if (raw !== null) {
@@ -77,15 +105,16 @@ async function loadStats(force = false) {
         try {
           const parsed = JSON.parse(raw);
           statsData = {
-            visitors: Array.isArray(parsed.visitors) ? parsed.visitors : [],
+            visitors: parsed.visitors || {},
+            locations: parsed.locations || {},
             topSongs: parsed.topSongs || {},
             blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
           };
-          pruneOldData();
         } catch (e) {
-          lastDbError = 'Invalid JSON in Redis';
+          lastDbError = 'Invalid JSON in Redis key';
         }
       }
+      if (pruneExpiredData()) await saveStats();
       return;
     }
   }
@@ -93,21 +122,133 @@ async function loadStats(force = false) {
     if (fs.existsSync(STATS_FILE)) {
       const loaded = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
       statsData = {
-        visitors: Array.isArray(loaded.visitors) ? loaded.visitors : [],
+        visitors: loaded.visitors || {},
+        locations: loaded.locations || {},
         topSongs: loaded.topSongs || {},
         blockedVideos: Array.isArray(loaded.blockedVideos) ? loaded.blockedVideos : []
       };
-      pruneOldData();
+      pruneExpiredData();
     }
   } catch (e) {}
 }
 
 async function saveStats() {
-  pruneOldData();
+  pruneExpiredData();
   try { fs.writeFileSync(STATS_FILE, JSON.stringify(statsData)); } catch (e) {}
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     await upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
   }
+}
+
+function extractClientIp(socket) {
+  const xff = socket.handshake.headers['x-forwarded-for'];
+  if (xff) {
+    const first = String(xff).split(',')[0].trim();
+    if (first) return first.replace(/^::ffff:/, '');
+  }
+  const addr = socket.handshake.address || '';
+  return String(addr).replace(/^::ffff:/, '');
+}
+
+async function resolveIpLocation(ip) {
+  if (!ip || ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.')) {
+    return null;
+  }
+  if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && data.success) {
+      const parts = [data.city, data.region, data.country].filter(Boolean);
+      const label = parts.length ? parts.join(', ') : (data.country || 'Unknown Location');
+      ipGeoCache.set(ip, label);
+      return label;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function recordVisitor(visitorId, clientIp) {
+  if (!visitorId) return;
+  await loadStats();
+  const now = Date.now();
+  const existing = statsData.visitors[visitorId];
+  const isNewVisitor = !existing;
+  let locationLabel = (existing && existing.location) || null;
+
+  if (!locationLabel && clientIp) {
+    locationLabel = await resolveIpLocation(clientIp);
+  }
+
+  statsData.visitors[visitorId] = {
+    lastSeen: now,
+    location: locationLabel || 'Unknown Location'
+  };
+
+  if (locationLabel) {
+    const locEntry = statsData.locations[locationLabel] || { count: 0, lastSeen: now };
+    if (isNewVisitor) locEntry.count += 1;
+    else if (!locEntry.count) locEntry.count = 1;
+    locEntry.lastSeen = now;
+    statsData.locations[locationLabel] = locEntry;
+  }
+
+  await saveStats();
+}
+
+async function recordPlayedSong(song) {
+  if (!song || !song.youtubeId) return;
+  await loadStats();
+  const entry = statsData.topSongs[song.youtubeId] || { title: song.title, count: 0 };
+  entry.title = song.title;
+  entry.count += 1;
+  statsData.topSongs[song.youtubeId] = entry;
+  await saveStats();
+}
+
+function getStatsSummary() {
+  pruneExpiredData();
+  const now = Date.now();
+  let daily = 0;
+  let weekly = 0;
+  let monthly = 0;
+
+  for (const info of Object.values(statsData.visitors || {})) {
+    const ts = typeof info === 'number' ? info : (info && info.lastSeen) || 0;
+    const age = now - ts;
+    if (age <= THIRTY_DAYS_MS) {
+      monthly += 1;
+      if (age <= SEVEN_DAYS_MS) weekly += 1;
+      if (age <= ONE_DAY_MS) daily += 1;
+    }
+  }
+
+  const topList = Object.entries(statsData.topSongs || {})
+    .map(([youtubeId, info]) => ({ youtubeId, title: info.title, count: info.count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 20);
+
+  const locationList = Object.entries(statsData.locations || {})
+    .map(([location, info]) => ({
+      location,
+      count: info.count || 1,
+      lastSeen: info.lastSeen || now
+    }))
+    .sort((a, b) => b.lastSeen - a.lastSeen)
+    .slice(0, 50);
+
+  return {
+    daily,
+    weekly,
+    monthly,
+    online: io.engine.clientsCount,
+    topSongs: topList,
+    locations: locationList
+  };
 }
 
 async function markVideoBlocked(youtubeId) {
@@ -126,7 +267,7 @@ async function isEmbeddable(youtubeId) {
   if (statsData.blockedVideos.includes(youtubeId)) return false;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2000);
+    const timer = setTimeout(() => controller.abort(), 2500);
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}&format=json`,
       { signal: controller.signal }
@@ -142,101 +283,6 @@ async function isEmbeddable(youtubeId) {
   }
 }
 
-async function getIpLocation(ip) {
-  if (!ip || ip === '::1' || ip === '127.0.0.1' || ip.startsWith('192.168.') || ip.startsWith('10.')) {
-    return { city: 'Local Host', country: 'Philippines' };
-  }
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
-    const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { signal: controller.signal });
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.status === 'success') {
-        return { city: data.city || 'Unknown City', country: data.country || 'Philippines' };
-      }
-    }
-  } catch (e) {}
-  return { city: 'Guest City', country: 'Philippines' };
-}
-
-async function recordVisitor(visitorId, clientIp) {
-  if (!visitorId) return;
-  await loadStats();
-  const now = Date.now();
-  
-  // Update timestamp if visitor already exists, or record fresh
-  let existing = statsData.visitors.find(v => v.id === visitorId);
-  if (existing) {
-    existing.ts = now;
-  } else {
-    const loc = await getIpLocation(clientIp);
-    statsData.visitors.push({
-      id: visitorId,
-      ts: now,
-      city: loc.city,
-      country: loc.country
-    });
-  }
-  await saveStats();
-}
-
-async function recordPlayedSong(song) {
-  if (!song || !song.youtubeId) return;
-  await loadStats();
-  const entry = statsData.topSongs[song.youtubeId] || { title: song.title, count: 0 };
-  entry.title = song.title;
-  entry.count += 1;
-  statsData.topSongs[song.youtubeId] = entry;
-  await saveStats();
-}
-
-function getStatsSummary() {
-  pruneOldData();
-  const now = Date.now();
-  const dayAgo = now - (24 * 60 * 60 * 1000);
-  const weekAgo = now - (7 * 24 * 60 * 60 * 1000);
-  const monthAgo = now - (30 * 24 * 60 * 60 * 1000);
-
-  const dailySet = new Set();
-  const weeklySet = new Set();
-  const monthlySet = new Set();
-
-  const locationCounts = {}; // "City, Country": count
-
-  statsData.visitors.forEach(v => {
-    if (!v || !v.ts) return;
-    if (v.ts >= dayAgo) dailySet.add(v.id);
-    if (v.ts >= weekAgo) weeklySet.add(v.id);
-    if (v.ts >= monthAgo) monthlySet.add(v.id);
-
-    const locKey = `${v.city}, ${v.country}`;
-    locationCounts[locKey] = (locationCounts[locKey] || 0) + 1;
-  });
-
-  // Top 20 Songs sorted by count
-  const topList = Object.entries(statsData.topSongs || {})
-    .map(([youtubeId, info]) => ({ youtubeId, title: info.title, count: info.count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 20);
-
-  // Ranked Location List
-  const locList = Object.entries(locationCounts)
-    .map(([loc, count]) => ({ location: loc, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 15);
-
-  return {
-    daily: dailySet.size,
-    weekly: weeklySet.size,
-    monthly: monthlySet.size,
-    online: io.engine.clientsCount,
-    topSongs: topList,
-    locations: locList
-  };
-}
-
 app.get('/api/db-status', async (req, res) => {
   await loadStats(true);
   const ping = await upstashCmd(['PING']);
@@ -245,11 +291,12 @@ app.get('/api/db-status', async (req, res) => {
     hasToken: Boolean(UPSTASH_TOKEN),
     connected: ping === 'PONG',
     error: lastDbError,
-    savedTopSongsCount: Object.keys(statsData.topSongs || {}).length,
-    thirtyDayVisitorsCount: (statsData.visitors || []).length
+    active30DayVisitors: Object.keys(statsData.visitors || {}).length,
+    savedTopSongsCount: Object.keys(statsData.topSongs || {}).length
   });
 });
 
+// --- ROOM & HOST TRANSFER MANAGEMENT ---
 const rooms = new Map();
 
 function generateRoomCode() {
@@ -288,9 +335,10 @@ function closeRoomPermanently(roomId, reason) {
   rooms.delete(roomId);
 }
 
-async function playNextFifo(roomId) {
+async function playNextFifo(roomId, showScore = false) {
   const room = rooms.get(roomId);
   if (!room) return;
+  const previousSinger = room.nowPlaying ? room.nowPlaying.nickname : null;
   room.lastAdvanceAt = Date.now();
   room.isPaused = false;
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
@@ -298,7 +346,12 @@ async function playNextFifo(roomId) {
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
   if (room.hostSocketId) {
-    io.to(room.hostSocketId).emit('player:load', { track: room.nowPlaying, startPaused: false });
+    io.to(room.hostSocketId).emit('player:load', {
+      track: room.nowPlaying,
+      startPaused: false,
+      showScore: Boolean(showScore && previousSinger),
+      previousSinger
+    });
   }
 }
 
@@ -333,11 +386,10 @@ app.get('/api/search', async (req, res) => {
 });
 
 io.on('connection', (socket) => {
-  const rawIp = socket.handshake.headers['x-forwarded-for'] || socket.handshake.address;
-  const ip = (rawIp || '').split(',')[0].trim();
+  const clientIp = extractClientIp(socket);
 
   socket.on('visitor:register', async ({ visitorId }) => {
-    await recordVisitor(visitorId, ip);
+    await recordVisitor(visitorId, clientIp);
     io.emit('stats:update', getStatsSummary());
   });
 
@@ -352,7 +404,7 @@ io.on('connection', (socket) => {
     if (roomId) {
       const room = rooms.get(roomId);
       if (room && room.nowPlaying && room.nowPlaying.youtubeId === youtubeId) {
-        await playNextFifo(roomId);
+        await playNextFifo(roomId, false);
       }
     }
   });
@@ -450,20 +502,13 @@ io.on('connection', (socket) => {
     if (cb) cb({ success: true, newHostName: newHostInfo.nickname });
   });
 
-  socket.on('room:close', ({ roomId }) => {
-    const room = rooms.get(roomId);
-    if (room && room.hostSocketId === socket.id) {
-      closeRoomPermanently(roomId, 'The Host ended the party session.');
-    }
-  });
-
   socket.on('queue:add', async ({ roomId, song }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     await loadStats();
     if (statsData.blockedVideos.includes(song.youtubeId)) return;
     room.queue.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...song });
-    if (!room.nowPlaying) await playNextFifo(roomId);
+    if (!room.nowPlaying) await playNextFifo(roomId, false);
     else broadcastRoomState(roomId);
   });
 
@@ -479,14 +524,14 @@ io.on('connection', (socket) => {
     if (!room) return;
     if (Date.now() - (room.lastAdvanceAt || 0) < 2000) return;
     if (endedTrackId && room.nowPlaying && room.nowPlaying.id !== endedTrackId) return;
-    await playNextFifo(roomId);
+    await playNextFifo(roomId, true);
   });
 
   socket.on('player:command', async ({ roomId, action }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     if (action === 'skip') {
-      await playNextFifo(roomId);
+      await playNextFifo(roomId, false);
     } else if (action === 'pause') {
       room.isPaused = true;
       broadcastRoomState(roomId);
@@ -505,15 +550,15 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('party:sfx', ({ roomId, sfxName }) => {
+  socket.on('party:sfx', ({ roomId, sfx }) => {
     const room = rooms.get(roomId);
     if (room && room.hostSocketId) {
-      io.to(room.hostSocketId).emit('party:sfx', { sfxName });
+      io.to(room.hostSocketId).emit('party:sfx', { sfx });
     }
   });
 });
 
 const PORT = process.env.PORT || 3000;
 loadStats().then(() => {
-  server.listen(PORT, '0.0.0.0', () => console.log('Running on port ' + PORT));
+  server.listen(PORT, '0.0.0.0', () => console.log('SingBarkada running on port ' + PORT));
 });
