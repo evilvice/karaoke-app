@@ -28,6 +28,7 @@
     .drawer-item.active { background: linear-gradient(90deg, #ff007f, #7000ff); border-color: #ff4da6; }
     .btn { background: linear-gradient(90deg, #ff007f, #7928ca); color: #fff; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
     .btn:active { transform: scale(0.97); }
+    .btn:disabled, .btn.is-reserved { background: rgba(148, 163, 184, 0.22); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.35); cursor: not-allowed; pointer-events: none; transform: none; }
     .btn-cyan { background: linear-gradient(90deg, #00c6ff, #0072ff); }
     .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
     .btn-danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
@@ -278,6 +279,29 @@
     let hostSearchCache = [];
     let qrStream = null;
 
+    // Tracks all YouTube video IDs currently playing or queued so Reserve buttons stay locked
+    let activeReservedIds = new Set();
+
+    function syncReservedIds(d) {
+      const nextSet = new Set();
+      if (d && d.nowPlaying && d.nowPlaying.youtubeId) nextSet.add(d.nowPlaying.youtubeId);
+      if (d && Array.isArray(d.queue)) {
+        d.queue.forEach(function(item) { if (item && item.youtubeId) nextSet.add(item.youtubeId); });
+      }
+      activeReservedIds = nextSet;
+      refreshSearchButtons();
+    }
+
+    function refreshSearchButtons() {
+      document.querySelectorAll("button[data-ytid]").forEach(function(btn) {
+        const ytId = btn.getAttribute("data-ytid");
+        const isRes = activeReservedIds.has(ytId);
+        btn.disabled = isRes;
+        btn.classList.toggle("is-reserved", isRes);
+        btn.textContent = isRes ? "✓ Reserved" : "+ Reserve";
+      });
+    }
+
     // Alternating Ticker State: Switches between Now Singing and Next Song (Only #1)
     let nowSingingText = "Host Device Idle";
     let upNextText = "";
@@ -406,6 +430,13 @@
       if (activeRoomId) socket.emit("player:command", { roomId: activeRoomId, action: action });
     }
 
+    function renderSearchResultsHtml(list, handlerName) {
+      return list.map(function(v, idx) {
+        const isRes = activeReservedIds.has(v.youtubeId);
+        return '<div class="result-item"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(' + idx + ', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
+      }).join("");
+    }
+
     function initHostDevice() {
       document.getElementById("host-view").classList.remove("hidden");
       const savedHostRoom = sessionStorage.getItem("k_host_room");
@@ -444,9 +475,7 @@
         div.innerHTML = '<small style="color:#00f0ff;">Searching...</small>';
         const res = await fetch("/api/search?q=" + encodeURIComponent(q));
         hostSearchCache = await res.json();
-        div.innerHTML = hostSearchCache.map(function(v, idx) {
-          return '<div class="result-item"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn" onclick="hostReserveSong(' + idx + ', this)">+ Reserve</button></div>';
-        }).join("");
+        div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
       };
 
       socket.on("player:load", function(track) {
@@ -480,6 +509,7 @@
       socket.on("party:reaction", function(d) { spawnFloater(d.emoji); });
 
       socket.on("room:state", function(d) {
+        syncReservedIds(d);
         if (d.queue.length > 0) {
           upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + d.queue[0].nickname + ")";
         } else {
@@ -495,9 +525,12 @@
 
     function hostReserveSong(idx, btn) {
       const s = hostSearchCache[idx];
+      if (!s || activeReservedIds.has(s.youtubeId)) return;
+      activeReservedIds.add(s.youtubeId);
+      btn.textContent = "✓ Reserved";
+      btn.disabled = true;
+      btn.classList.add("is-reserved");
       socket.emit("queue:add", { roomId: activeRoomId, song: { title: s.title, youtubeId: s.youtubeId, userId: userId, nickname: "Host Device" } });
-      btn.textContent = "Reserved!"; btn.disabled = true;
-      setTimeout(function() { btn.textContent = "+ Reserve"; btn.disabled = false; }, 1200);
     }
 
     function initJoinerDevice(prefillCode) {
@@ -543,9 +576,7 @@
         div.innerHTML = '<small style="color:#00f0ff;">Searching...</small>';
         const res = await fetch("/api/search?q=" + encodeURIComponent(q));
         searchCache = await res.json();
-        div.innerHTML = searchCache.map(function(v, idx) {
-          return '<div class="result-item"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn" onclick="queueSong(' + idx + ', this)">+ Reserve</button></div>';
-        }).join("");
+        div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
       };
       socket.on("room:state", renderMobile);
     }
@@ -590,14 +621,18 @@
 
     function queueSong(idx, btn) {
       const s = searchCache[idx];
+      if (!s || activeReservedIds.has(s.youtubeId)) return;
+      activeReservedIds.add(s.youtubeId);
+      btn.textContent = "✓ Reserved";
+      btn.disabled = true;
+      btn.classList.add("is-reserved");
       socket.emit("queue:add", { roomId: activeRoomId, song: { title: s.title, youtubeId: s.youtubeId, userId: userId, nickname: nickname } });
-      btn.textContent = "Reserved!"; btn.disabled = true;
-      setTimeout(function() { btn.textContent = "+ Reserve"; btn.disabled = false; }, 1200);
     }
     function removeItem(id) { socket.emit("queue:remove", { roomId: activeRoomId, itemId: id, userId: userId }); }
     function sendCmd(action) { socket.emit("player:command", { roomId: activeRoomId, action: action }); }
     function sendReaction(emoji) { socket.emit("party:reaction", { roomId: activeRoomId, emoji: emoji }); }
     function renderMobile(d) {
+      syncReservedIds(d);
       document.getElementById("mob-now-playing").textContent = d.nowPlaying ? d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
       document.getElementById("mob-queue-list").innerHTML = d.queue.length
         ? d.queue.map(function(item, i) { return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><small style="color:#00f0ff;">🎤 ' + item.nickname + '</small></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>'; }).join("")
