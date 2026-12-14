@@ -452,15 +452,22 @@
   </div>
 
   <script>
-    const socket = io();
+    const socket = io({
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 30000
+    });
     const params = new URLSearchParams(window.location.search);
     const roomParam = (params.get("room") || "").toUpperCase().trim();
     const modeParam = params.get("mode");
+    const savedSessionRoom = (sessionStorage.getItem("k_active_room") || "").toUpperCase().trim();
     let userId = localStorage.getItem("k_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("k_uid", userId);
     let nickname = localStorage.getItem("k_nick") || "";
     let activeRoomId = null;
-    let isHostDevice = !(roomParam || modeParam === "join");
+    let isHostDevice = !(roomParam || modeParam === "join" || savedSessionRoom);
     let joined = false;
     let scoringEnabled = false;
     let ytPlayer = null;
@@ -924,7 +931,27 @@
       } catch (e) {}
     }
 
-    socket.emit("visitor:register", { visitorId: userId });
+    socket.on("connect", function() {
+      socket.emit("visitor:register", { visitorId: userId });
+
+      if (isHostDevice && activeRoomId) {
+        socket.emit("room:reclaimHost", { roomId: activeRoomId, userId: userId }, function(res) {
+          if (res && res.error) {
+            socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(created) {
+              if (created && created.roomId) {
+                activeRoomId = created.roomId;
+                renderQrGraphic(activeRoomId);
+              }
+            });
+          }
+        });
+      } else if (!isHostDevice && joined && activeRoomId && nickname) {
+        socket.emit("room:join", { roomId: activeRoomId, userId: userId, nickname: nickname }, function(res) {
+          if (res && !res.error) renderMobile(res);
+        });
+      }
+    });
+
     socket.on("stats:update", function(s) {
       document.getElementById("stat-daily").textContent = s.daily;
       document.getElementById("stat-weekly").textContent = s.weekly;
@@ -1127,6 +1154,7 @@
         isHostDevice = false;
         joined = true;
         activeRoomId = data.roomId;
+        sessionStorage.setItem("k_active_room", data.roomId);
         if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
         document.body.classList.remove("stage-fullscreen");
         document.getElementById("host-view").classList.add("hidden");
@@ -1141,6 +1169,7 @@
         isHostDevice = true;
         joined = false;
         activeRoomId = data.roomId;
+        sessionStorage.removeItem("k_active_room");
         document.getElementById("mobile-view").classList.add("hidden");
         document.getElementById("host-view").classList.remove("hidden");
         document.getElementById("start-host-btn").classList.add("hidden");
@@ -1154,6 +1183,7 @@
     });
 
     socket.on("room:closed", function(d) {
+      sessionStorage.removeItem("k_active_room");
       alert(d.reason || "The party room has been closed by the Host.");
       window.location.href = window.location.pathname;
     });
@@ -1239,7 +1269,7 @@
       div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
     };
 
-    if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam); }
+    if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
 
     function initHostDevice() {
       document.getElementById("host-view").classList.remove("hidden");
@@ -1289,28 +1319,64 @@
       document.getElementById("nickname-input").value = nickname;
       document.getElementById("manual-code-input").value = prefillCode || "";
 
-      function attemptJoin() {
+      function attemptJoin(isAutoRetry) {
         const val = document.getElementById("nickname-input").value.trim();
         const code = document.getElementById("manual-code-input").value.toUpperCase().trim();
-        if (!val) return alert("Enter your singer name first.");
-        if (code.length !== 6) return alert("Enter the 6-character Room Code from the Host Device.");
-        nickname = val; localStorage.setItem("k_nick", nickname);
-        socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
-          if (res.error) return alert("Room " + code + " not found or already closed.");
-          activeRoomId = code; joined = true;
-          document.getElementById("mob-room-code").textContent = code;
-          document.getElementById("join-box").classList.add("hidden");
-          document.getElementById("remote-box").classList.remove("hidden");
-          stopQrScanner();
-          renderMobile(res);
-        });
+        if (!val) {
+          if (!isAutoRetry) alert("Enter your singer name first.");
+          return;
+        }
+        if (code.length !== 6) {
+          if (!isAutoRetry) alert("Enter the 6-character Room Code from the Host Device.");
+          return;
+        }
+
+        const joinBtn = document.getElementById("join-btn");
+        joinBtn.disabled = true;
+        joinBtn.textContent = "Connecting...";
+        nickname = val;
+        localStorage.setItem("k_nick", nickname);
+
+        const sendJoin = function() {
+          socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
+            joinBtn.disabled = false;
+            joinBtn.textContent = "Join Room";
+            if (!res || res.error) {
+              sessionStorage.removeItem("k_active_room");
+              if (!isAutoRetry) {
+                alert("Room " + code + " not found or already closed. Ask the Host to check their screen.");
+              }
+              return;
+            }
+            activeRoomId = code;
+            joined = true;
+            sessionStorage.setItem("k_active_room", code);
+            document.getElementById("mob-room-code").textContent = code;
+            document.getElementById("join-box").classList.add("hidden");
+            document.getElementById("remote-box").classList.remove("hidden");
+            stopQrScanner();
+            renderMobile(res);
+          });
+        };
+
+        if (socket.connected) {
+          sendJoin();
+        } else {
+          socket.once("connect", sendJoin);
+        }
       }
-      document.getElementById("join-btn").onclick = attemptJoin;
+
+      document.getElementById("join-btn").onclick = function() { attemptJoin(false); };
+
+      if (nickname && prefillCode && prefillCode.length === 6) {
+        attemptJoin(true);
+      }
     }
 
     function switchRoomPrompt() {
       joined = false;
       activeRoomId = null;
+      sessionStorage.removeItem("k_active_room");
       document.getElementById("remote-box").classList.add("hidden");
       document.getElementById("join-box").classList.remove("hidden");
     }
