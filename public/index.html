@@ -40,9 +40,9 @@
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
 
-    /* Bottom Status & Alternating Queue Ticker */
+    /* Bottom Status Bar: Switches Between Now Playing & Next Song (Only #1) */
     .below-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    #host-status-ticker { font-size: 0.85rem; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.35s ease, color 0.35s ease; color: #38bdf8; }
+    #host-status-ticker { font-size: 0.85rem; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.3s ease, color 0.3s ease; color: #38bdf8; }
     #host-status-ticker.show-next { color: #ff4da6; }
     #host-status-ticker.fading { opacity: 0.15; }
 
@@ -131,7 +131,7 @@
               <div class="video-click-shield"></div>
             </div>
           </div>
-          <!-- Alternating Now Singing / Up Next Bar + Fullscreen Button -->
+          <!-- Alternating Now Playing / Next Song Bar + Fullscreen Button -->
           <div class="below-stage-bar">
             <div id="host-status-ticker">Host Device Idle</div>
             <button id="fs-btn" class="btn btn-cyan" onclick="toggleFullscreen()">⛶ Fullscreen</button>
@@ -278,7 +278,7 @@
     let hostSearchCache = [];
     let qrStream = null;
 
-    // Alternating Ticker State (Now Singing <-> Up Next)
+    // Alternating Ticker State: Switches between Now Singing and Next Song (Only #1)
     let nowSingingText = "Host Device Idle";
     let upNextText = "";
     let showingNextTicker = false;
@@ -481,8 +481,7 @@
 
       socket.on("room:state", function(d) {
         if (d.queue.length > 0) {
-          const extra = d.queue.length > 1 ? ("  (+" + (d.queue.length - 1) + " more)") : "";
-          upNextText = "🔥 Up Next #1: " + d.queue[0].title + " — " + d.queue[0].nickname + extra;
+          upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + d.queue[0].nickname + ")";
         } else {
           upNextText = "";
           showingNextTicker = false;
