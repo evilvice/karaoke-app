@@ -17,24 +17,39 @@ const io = new Server(server, { cors: { origin: '*' } });
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-const REDIS_KEY = 'singbarkada_stats_v2';
+const REDIS_KEY = 'singbarkada_stats_v3';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-// visitors: { [visitorId]: { lastSeen: number, location: string } }
-// locations: { [locationLabel]: { count: number, lastSeen: number } }
+// visitors: { [visitorId]: { lastSeen: number, countryCode: string, countryName: string, flag: string } }
 let statsData = {
   visitors: {},
-  locations: {},
   topSongs: {},
   blockedVideos: []
 };
 let statsLoadedFromCloud = false;
 let lastDbError = null;
 const ipGeoCache = new Map();
+
+function countryCodeToFlag(code) {
+  if (!code || typeof code !== 'string' || code.length !== 2) return '🌍';
+  const upper = code.toUpperCase();
+  if (!/^[A-Z]{2}$/.test(upper)) return '🌍';
+  return String.fromCodePoint(127397 + upper.charCodeAt(0), 127397 + upper.charCodeAt(1));
+}
+
+function getCountryNameFromCode(code) {
+  if (!code || code.length !== 2) return null;
+  try {
+    const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+    return dn.of(code.toUpperCase()) || code.toUpperCase();
+  } catch (e) {
+    return code.toUpperCase();
+  }
+}
 
 async function upstashCmd(commandArray) {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) {
@@ -77,18 +92,6 @@ function pruneExpiredData() {
       pruned = true;
     }
   }
-
-  if (!statsData.locations || typeof statsData.locations !== 'object') {
-    statsData.locations = {};
-  }
-  for (const [loc, info] of Object.entries(statsData.locations)) {
-    const ts = (info && info.lastSeen) || 0;
-    if (ts < cutoff) {
-      delete statsData.locations[loc];
-      pruned = true;
-    }
-  }
-
   return pruned;
 }
 
@@ -106,7 +109,6 @@ async function loadStats(force = false) {
           const parsed = JSON.parse(raw);
           statsData = {
             visitors: parsed.visitors || {},
-            locations: parsed.locations || {},
             topSongs: parsed.topSongs || {},
             blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
           };
@@ -123,7 +125,6 @@ async function loadStats(force = false) {
       const loaded = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
       statsData = {
         visitors: loaded.visitors || {},
-        locations: loaded.locations || {},
         topSongs: loaded.topSongs || {},
         blockedVideos: Array.isArray(loaded.blockedVideos) ? loaded.blockedVideos : []
       };
@@ -150,52 +151,94 @@ function extractClientIp(socket) {
   return String(addr).replace(/^::ffff:/, '');
 }
 
-async function resolveIpLocation(ip) {
+async function resolveIpNation(socket, ip) {
+  const headerCode = (
+    socket.handshake.headers['cf-ipcountry'] ||
+    socket.handshake.headers['x-vercel-ip-country'] ||
+    socket.handshake.headers['x-country-code'] ||
+    ''
+  ).toString().trim().toUpperCase();
+
+  if (/^[A-Z]{2}$/.test(headerCode) && headerCode !== 'XX' && headerCode !== 'T1') {
+    return {
+      countryCode: headerCode,
+      countryName: getCountryNameFromCode(headerCode),
+      flag: countryCodeToFlag(headerCode)
+    };
+  }
+
   if (!ip || ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.')) {
     return null;
   }
   if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
+
+  // Primary lookup: ipapi.co
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: controller.signal });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data && data.success) {
-      const parts = [data.city, data.region, data.country].filter(Boolean);
-      const label = parts.length ? parts.join(', ') : (data.country || 'Unknown Location');
-      ipGeoCache.set(ip, label);
-      return label;
+    const c1 = new AbortController();
+    const t1 = setTimeout(() => c1.abort(), 2500);
+    const r1 = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
+      signal: c1.signal,
+      headers: { 'User-Agent': 'SingBarkada/1.0' }
+    });
+    clearTimeout(t1);
+    if (r1.ok) {
+      const d1 = await r1.json();
+      if (d1 && d1.country_code && !d1.error) {
+        const code = String(d1.country_code).toUpperCase();
+        const nation = {
+          countryCode: code,
+          countryName: d1.country_name || getCountryNameFromCode(code),
+          flag: countryCodeToFlag(code)
+        };
+        ipGeoCache.set(ip, nation);
+        return nation;
+      }
     }
   } catch (e) {}
+
+  // Secondary fallback: ipwho.is
+  try {
+    const c2 = new AbortController();
+    const t2 = setTimeout(() => c2.abort(), 2500);
+    const r2 = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { signal: c2.signal });
+    clearTimeout(t2);
+    if (r2.ok) {
+      const d2 = await r2.json();
+      if (d2 && d2.success && d2.country_code) {
+        const code = String(d2.country_code).toUpperCase();
+        const nation = {
+          countryCode: code,
+          countryName: d2.country || getCountryNameFromCode(code),
+          flag: countryCodeToFlag(code)
+        };
+        ipGeoCache.set(ip, nation);
+        return nation;
+      }
+    }
+  } catch (e) {}
+
   return null;
 }
 
-async function recordVisitor(visitorId, clientIp) {
+async function recordVisitor(visitorId, socket, clientIp) {
   if (!visitorId) return;
   await loadStats();
   const now = Date.now();
   const existing = statsData.visitors[visitorId];
-  const isNewVisitor = !existing;
-  let locationLabel = (existing && existing.location) || null;
+  let nation = (existing && existing.countryCode && existing.countryName)
+    ? { countryCode: existing.countryCode, countryName: existing.countryName, flag: existing.flag || countryCodeToFlag(existing.countryCode) }
+    : null;
 
-  if (!locationLabel && clientIp) {
-    locationLabel = await resolveIpLocation(clientIp);
+  if (!nation) {
+    nation = await resolveIpNation(socket, clientIp);
   }
 
   statsData.visitors[visitorId] = {
     lastSeen: now,
-    location: locationLabel || 'Unknown Location'
+    countryCode: nation ? nation.countryCode : '',
+    countryName: nation ? nation.countryName : 'Unknown Nation',
+    flag: nation ? nation.flag : '🌍'
   };
-
-  if (locationLabel) {
-    const locEntry = statsData.locations[locationLabel] || { count: 0, lastSeen: now };
-    if (isNewVisitor) locEntry.count += 1;
-    else if (!locEntry.count) locEntry.count = 1;
-    locEntry.lastSeen = now;
-    statsData.locations[locationLabel] = locEntry;
-  }
 
   await saveStats();
 }
@@ -216,6 +259,7 @@ function getStatsSummary() {
   let daily = 0;
   let weekly = 0;
   let monthly = 0;
+  const nationMap = new Map();
 
   for (const info of Object.values(statsData.visitors || {})) {
     const ts = typeof info === 'number' ? info : (info && info.lastSeen) || 0;
@@ -224,6 +268,14 @@ function getStatsSummary() {
       monthly += 1;
       if (age <= SEVEN_DAYS_MS) weekly += 1;
       if (age <= ONE_DAY_MS) daily += 1;
+
+      const countryName = (info && info.countryName) || 'Unknown Nation';
+      const flag = (info && info.flag) || '🌍';
+      const key = countryName;
+      const prev = nationMap.get(key) || { nation: countryName, flag, count: 0, lastSeen: 0 };
+      prev.count += 1;
+      if (ts > prev.lastSeen) prev.lastSeen = ts;
+      nationMap.set(key, prev);
     }
   }
 
@@ -232,14 +284,8 @@ function getStatsSummary() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 20);
 
-  const locationList = Object.entries(statsData.locations || {})
-    .map(([location, info]) => ({
-      location,
-      count: info.count || 1,
-      lastSeen: info.lastSeen || now
-    }))
-    .sort((a, b) => b.lastSeen - a.lastSeen)
-    .slice(0, 50);
+  const locations = Array.from(nationMap.values())
+    .sort((a, b) => b.count - a.count || b.lastSeen - a.lastSeen);
 
   return {
     daily,
@@ -247,7 +293,7 @@ function getStatsSummary() {
     monthly,
     online: io.engine.clientsCount,
     topSongs: topList,
-    locations: locationList
+    locations
   };
 }
 
@@ -296,7 +342,7 @@ app.get('/api/db-status', async (req, res) => {
   });
 });
 
-// --- ROOM & HOST TRANSFER MANAGEMENT ---
+// --- ROOM, SCORING & LEADERBOARD MANAGEMENT ---
 const rooms = new Map();
 
 function generateRoomCode() {
@@ -316,6 +362,12 @@ function getConnectedGuestsList(room) {
   return list;
 }
 
+function getSortedLeaderboard(room) {
+  return Array.from(room.leaderboard.values()).sort(
+    (a, b) => b.bestScore - a.bestScore || b.totalPoints - a.totalPoints || b.songsSung - a.songsSung
+  );
+}
+
 function broadcastRoomState(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
@@ -323,8 +375,10 @@ function broadcastRoomState(roomId) {
     roomId: room.roomId,
     nowPlaying: room.nowPlaying,
     isPaused: room.isPaused,
+    scoringEnabled: room.scoringEnabled,
     queue: room.queue,
-    guests: getConnectedGuestsList(room)
+    guests: getConnectedGuestsList(room),
+    leaderboard: getSortedLeaderboard(room)
   });
 }
 
@@ -335,22 +389,62 @@ function closeRoomPermanently(roomId, reason) {
   rooms.delete(roomId);
 }
 
-async function playNextFifo(roomId, showScore = false) {
+function computeAndRecordSongScore(room, finishedSong) {
+  if (!room || !room.scoringEnabled || !finishedSong) return null;
+  // Base 91 + crowd hype bonus (up to +9 from reactions/soundboard cheers)
+  const hypeBonus = Math.min(9, Math.floor((room.currentSongHype || 0) / 2) + Math.floor(Math.random() * 4));
+  const score = Math.min(100, 91 + hypeBonus);
+
+  const singerKeys = [{ key: finishedSong.userId || finishedSong.nickname, name: finishedSong.nickname }];
+  if (finishedSong.duetPartner) {
+    singerKeys.push({ key: 'duet_' + finishedSong.duetPartner.toLowerCase(), name: finishedSong.duetPartner });
+  }
+
+  for (const s of singerKeys) {
+    const prev = room.leaderboard.get(s.key) || {
+      name: s.name,
+      songsSung: 0,
+      bestScore: 0,
+      totalPoints: 0,
+      lastSong: ''
+    };
+    prev.name = s.name;
+    prev.songsSung += 1;
+    prev.totalPoints += score;
+    if (score > prev.bestScore) prev.bestScore = score;
+    prev.lastSong = finishedSong.title;
+    room.leaderboard.set(s.key, prev);
+  }
+
+  return {
+    singerName: finishedSong.duetPartner
+      ? `${finishedSong.nickname} & ${finishedSong.duetPartner}`
+      : finishedSong.nickname,
+    score
+  };
+}
+
+async function playNextFifo(roomId, completedNaturally = false) {
   const room = rooms.get(roomId);
   if (!room) return;
-  const previousSinger = room.nowPlaying ? room.nowPlaying.nickname : null;
+
+  const finishedSong = room.nowPlaying;
+  const scoreResult = completedNaturally ? computeAndRecordSongScore(room, finishedSong) : null;
+
+  room.currentSongHype = 0;
   room.lastAdvanceAt = Date.now();
   room.isPaused = false;
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
   if (room.nowPlaying) await recordPlayedSong(room.nowPlaying);
+
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
+
   if (room.hostSocketId) {
     io.to(room.hostSocketId).emit('player:load', {
       track: room.nowPlaying,
       startPaused: false,
-      showScore: Boolean(showScore && previousSinger),
-      previousSinger
+      scoreResult
     });
   }
 }
@@ -389,7 +483,7 @@ io.on('connection', (socket) => {
   const clientIp = extractClientIp(socket);
 
   socket.on('visitor:register', async ({ visitorId }) => {
-    await recordVisitor(visitorId, clientIp);
+    await recordVisitor(visitorId, socket, clientIp);
     io.emit('stats:update', getStatsSummary());
   });
 
@@ -431,12 +525,24 @@ io.on('connection', (socket) => {
       participants,
       nowPlaying: null,
       isPaused: false,
+      scoringEnabled: false, // Default OFF per Host preference
+      currentSongHype: 0,
+      leaderboard: new Map(),
       queue: [],
       lastAdvanceAt: 0
     });
     socket.join(roomId);
     cb({ roomId });
     broadcastRoomState(roomId);
+  });
+
+  socket.on('room:toggleScoring', ({ roomId, enabled }, cb) => {
+    const room = rooms.get(roomId);
+    if (!room) return cb && cb({ error: 'Room not found' });
+    if (room.hostSocketId !== socket.id) return cb && cb({ error: 'Only the Host Device can toggle scoring.' });
+    room.scoringEnabled = Boolean(enabled);
+    broadcastRoomState(roomId);
+    if (cb) cb({ scoringEnabled: room.scoringEnabled });
   });
 
   socket.on('room:refresh', ({ roomId }, cb) => {
@@ -463,8 +569,10 @@ io.on('connection', (socket) => {
       roomId: code,
       nowPlaying: room.nowPlaying,
       isPaused: room.isPaused,
+      scoringEnabled: room.scoringEnabled,
       queue: room.queue,
-      guests: getConnectedGuestsList(room)
+      guests: getConnectedGuestsList(room),
+      leaderboard: getSortedLeaderboard(room)
     });
   });
 
@@ -486,7 +594,9 @@ io.on('connection', (socket) => {
       roomId: room.roomId,
       nowPlaying: room.nowPlaying,
       isPaused: true,
-      queue: room.queue
+      scoringEnabled: room.scoringEnabled,
+      queue: room.queue,
+      leaderboard: getSortedLeaderboard(room)
     });
 
     io.to(targetSocketId).emit('host:roleChanged', {
@@ -494,7 +604,9 @@ io.on('connection', (socket) => {
       roomId: room.roomId,
       nowPlaying: room.nowPlaying,
       isPaused: true,
+      scoringEnabled: room.scoringEnabled,
       queue: room.queue,
+      leaderboard: getSortedLeaderboard(room),
       newHostName: newHostInfo.nickname
     });
 
@@ -545,15 +657,17 @@ io.on('connection', (socket) => {
 
   socket.on('party:reaction', ({ roomId, emoji }) => {
     const room = rooms.get(roomId);
-    if (room && room.hostSocketId) {
-      io.to(room.hostSocketId).emit('party:reaction', { emoji });
+    if (room) {
+      if (room.nowPlaying) room.currentSongHype = (room.currentSongHype || 0) + 1;
+      if (room.hostSocketId) io.to(room.hostSocketId).emit('party:reaction', { emoji });
     }
   });
 
   socket.on('party:sfx', ({ roomId, sfx }) => {
     const room = rooms.get(roomId);
-    if (room && room.hostSocketId) {
-      io.to(room.hostSocketId).emit('party:sfx', { sfx });
+    if (room) {
+      if (room.nowPlaying) room.currentSongHype = (room.currentSongHype || 0) + 2;
+      if (room.hostSocketId) io.to(room.hostSocketId).emit('party:sfx', { sfx });
     }
   });
 });
