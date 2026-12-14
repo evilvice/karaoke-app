@@ -25,8 +25,8 @@ const REDIS_KEY = 'singbarkada_stats_v3';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const PH_OFFSET_MS = 8 * 60 * 60 * 1000; // Asia/Manila (UTC+8)
 
 // visitors: { [visitorId]: { lastSeen: number, countryCode: string, countryName: string, flag: string } }
 let statsData = {
@@ -37,6 +37,20 @@ let statsData = {
 let statsLoadedFromCloud = false;
 let lastDbError = null;
 const ipGeoCache = new Map();
+
+function getManilaDayStartMs(nowMs = Date.now()) {
+  const shifted = nowMs + PH_OFFSET_MS;
+  const startOfShiftedDay = Math.floor(shifted / ONE_DAY_MS) * ONE_DAY_MS;
+  return startOfShiftedDay - PH_OFFSET_MS;
+}
+
+function getManilaMondayStartMs(nowMs = Date.now()) {
+  const todayStart = getManilaDayStartMs(nowMs);
+  const shiftedDayIndex = Math.floor((todayStart + PH_OFFSET_MS) / ONE_DAY_MS);
+  // Jan 1, 1970 (day 0) was a Thursday (4); convert so Monday = 0 ... Sunday = 6
+  const mondayBasedDow = (shiftedDayIndex + 3) % 7;
+  return todayStart - mondayBasedDow * ONE_DAY_MS;
+}
 
 function countryCodeToFlag(code) {
   if (!code || typeof code !== 'string' || code.length !== 2) return '🌍';
@@ -260,6 +274,10 @@ async function recordPlayedSong(song) {
 function getStatsSummary() {
   pruneExpiredData();
   const now = Date.now();
+  const dayStart = getManilaDayStartMs(now);       // Resets daily at 12:00 AM (UTC+8)
+  const mondayStart = getManilaMondayStartMs(now); // Resets every Monday at 12:00 AM (UTC+8)
+  const monthCutoff = now - THIRTY_DAYS_MS;        // Rolling 30-day total record
+
   let daily = 0;
   let weekly = 0;
   let monthly = 0;
@@ -267,19 +285,17 @@ function getStatsSummary() {
 
   for (const info of Object.values(statsData.visitors || {})) {
     const ts = typeof info === 'number' ? info : (info && info.lastSeen) || 0;
-    const age = now - ts;
-    if (age <= THIRTY_DAYS_MS) {
+    if (ts >= monthCutoff) {
       monthly += 1;
-      if (age <= SEVEN_DAYS_MS) weekly += 1;
-      if (age <= ONE_DAY_MS) daily += 1;
+      if (ts >= mondayStart) weekly += 1;
+      if (ts >= dayStart) daily += 1;
 
       const countryName = (info && info.countryName) || 'Unknown Nation';
       const flag = (info && info.flag) || '🌍';
-      const key = countryName;
-      const prev = nationMap.get(key) || { nation: countryName, flag, count: 0, lastSeen: 0 };
+      const prev = nationMap.get(countryName) || { nation: countryName, flag, count: 0, lastSeen: 0 };
       prev.count += 1;
       if (ts > prev.lastSeen) prev.lastSeen = ts;
-      nationMap.set(key, prev);
+      nationMap.set(countryName, prev);
     }
   }
 
@@ -493,13 +509,11 @@ io.on('connection', (socket) => {
         room.participants.delete(socket.id);
         const remainingGuestsNow = getConnectedGuestsList(room);
 
-        // If no members are left in the room, close permanently right away
         if (remainingGuestsNow.length === 0) {
           closeRoomPermanently(roomId, 'Host Device closed the room.');
           continue;
         }
 
-        // Wait 12s in case the Host just refreshed; otherwise promote sole member or random member
         if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
         const timer = setTimeout(() => {
           const currentRoom = rooms.get(roomId);
@@ -528,7 +542,6 @@ io.on('connection', (socket) => {
 
   socket.on('room:create', ({ userId, nickname } = {}, cb) => {
     const cleanUserId = userId || socket.id;
-    // Reclaim existing room if Host reconnected within grace window
     for (const [existingId, existingRoom] of rooms.entries()) {
       if (existingRoom.hostUserId === cleanUserId) {
         if (hostGraceTimers.has(existingId)) {
