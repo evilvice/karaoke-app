@@ -346,10 +346,10 @@ app.get('/api/db-status', async (req, res) => {
   });
 });
 
-// --- ROOM, SCORING & LEADERBOARD MANAGEMENT ---
+// --- ROOM & AUTO-HOST FAILOVER MANAGEMENT ---
 const rooms = new Map();
 const hostGraceTimers = new Map();
-const HOST_DISCONNECT_GRACE_MS = 90000; // Keep room alive 90s during Host slow-internet drops
+const HOST_DISCONNECT_GRACE_MS = 12000; // 12s window for Host refresh before auto-promoting a guest
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -368,12 +368,6 @@ function getConnectedGuestsList(room) {
   return list;
 }
 
-function getSortedLeaderboard(room) {
-  return Array.from(room.leaderboard.values()).sort(
-    (a, b) => b.bestScore - a.bestScore || b.totalPoints - a.totalPoints || b.songsSung - a.songsSung
-  );
-}
-
 function broadcastRoomState(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
@@ -381,10 +375,8 @@ function broadcastRoomState(roomId) {
     roomId: room.roomId,
     nowPlaying: room.nowPlaying,
     isPaused: room.isPaused,
-    scoringEnabled: room.scoringEnabled,
     queue: room.queue,
-    guests: getConnectedGuestsList(room),
-    leaderboard: getSortedLeaderboard(room)
+    guests: getConnectedGuestsList(room)
   });
 }
 
@@ -399,49 +391,32 @@ function closeRoomPermanently(roomId, reason) {
   rooms.delete(roomId);
 }
 
-function computeAndRecordSongScore(room, finishedSong) {
-  if (!room || !room.scoringEnabled || !finishedSong) return null;
-  // Base 91 + crowd hype bonus (up to +9 from reactions/soundboard cheers)
-  const hypeBonus = Math.min(9, Math.floor((room.currentSongHype || 0) / 2) + Math.floor(Math.random() * 4));
-  const score = Math.min(100, 91 + hypeBonus);
+function promoteGuestToHost(roomId, room, targetSocketId, autoPromoted) {
+  const newHostInfo = room.participants.get(targetSocketId);
+  if (!newHostInfo) return false;
 
-  const singerKeys = [{ key: finishedSong.userId || finishedSong.nickname, name: finishedSong.nickname }];
-  if (finishedSong.duetPartner) {
-    singerKeys.push({ key: 'duet_' + finishedSong.duetPartner.toLowerCase(), name: finishedSong.duetPartner });
-  }
+  room.isPaused = true;
+  room.hostSocketId = targetSocketId;
+  room.hostUserId = newHostInfo.userId;
 
-  for (const s of singerKeys) {
-    const prev = room.leaderboard.get(s.key) || {
-      name: s.name,
-      songsSung: 0,
-      bestScore: 0,
-      totalPoints: 0,
-      lastSong: ''
-    };
-    prev.name = s.name;
-    prev.songsSung += 1;
-    prev.totalPoints += score;
-    if (score > prev.bestScore) prev.bestScore = score;
-    prev.lastSong = finishedSong.title;
-    room.leaderboard.set(s.key, prev);
-  }
+  io.to(targetSocketId).emit('host:roleChanged', {
+    role: 'host',
+    roomId: room.roomId,
+    nowPlaying: room.nowPlaying,
+    isPaused: true,
+    queue: room.queue,
+    newHostName: newHostInfo.nickname,
+    autoPromoted: Boolean(autoPromoted)
+  });
 
-  return {
-    singerName: finishedSong.duetPartner
-      ? `${finishedSong.nickname} & ${finishedSong.duetPartner}`
-      : finishedSong.nickname,
-    score
-  };
+  broadcastRoomState(roomId);
+  return true;
 }
 
-async function playNextFifo(roomId, completedNaturally = false) {
+async function playNextFifo(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
 
-  const finishedSong = room.nowPlaying;
-  const scoreResult = completedNaturally ? computeAndRecordSongScore(room, finishedSong) : null;
-
-  room.currentSongHype = 0;
   room.lastAdvanceAt = Date.now();
   room.isPaused = false;
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
@@ -453,8 +428,7 @@ async function playNextFifo(roomId, completedNaturally = false) {
   if (room.hostSocketId) {
     io.to(room.hostSocketId).emit('player:load', {
       track: room.nowPlaying,
-      startPaused: false,
-      scoreResult
+      startPaused: false
     });
   }
 }
@@ -508,7 +482,7 @@ io.on('connection', (socket) => {
     if (roomId) {
       const room = rooms.get(roomId);
       if (room && room.nowPlaying && room.nowPlaying.youtubeId === youtubeId) {
-        await playNextFifo(roomId, false);
+        await playNextFifo(roomId);
       }
     }
   });
@@ -517,11 +491,29 @@ io.on('connection', (socket) => {
     for (const [roomId, room] of rooms.entries()) {
       if (room.hostSocketId === socket.id) {
         room.participants.delete(socket.id);
+        const remainingGuestsNow = getConnectedGuestsList(room);
+
+        // If no members are left in the room, close permanently right away
+        if (remainingGuestsNow.length === 0) {
+          closeRoomPermanently(roomId, 'Host Device closed the room.');
+          continue;
+        }
+
+        // Wait 12s in case the Host just refreshed; otherwise promote sole member or random member
         if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
         const timer = setTimeout(() => {
           const currentRoom = rooms.get(roomId);
           if (currentRoom && currentRoom.hostSocketId === socket.id) {
-            closeRoomPermanently(roomId, 'Host Device disconnected without transferring host.');
+            const guests = getConnectedGuestsList(currentRoom);
+            if (guests.length === 0) {
+              closeRoomPermanently(roomId, 'Host Device disconnected.');
+            } else {
+              const chosen =
+                guests.length === 1
+                  ? guests[0]
+                  : guests[Math.floor(Math.random() * guests.length)];
+              promoteGuestToHost(roomId, currentRoom, chosen.socketId, true);
+            }
           }
           hostGraceTimers.delete(roomId);
         }, HOST_DISCONNECT_GRACE_MS);
@@ -536,7 +528,7 @@ io.on('connection', (socket) => {
 
   socket.on('room:create', ({ userId, nickname } = {}, cb) => {
     const cleanUserId = userId || socket.id;
-    // Reclaim existing room if Host reconnected after slow internet
+    // Reclaim existing room if Host reconnected within grace window
     for (const [existingId, existingRoom] of rooms.entries()) {
       if (existingRoom.hostUserId === cleanUserId) {
         if (hostGraceTimers.has(existingId)) {
@@ -566,9 +558,6 @@ io.on('connection', (socket) => {
       participants,
       nowPlaying: null,
       isPaused: false,
-      scoringEnabled: false,
-      currentSongHype: 0,
-      leaderboard: new Map(),
       queue: [],
       lastAdvanceAt: 0
     });
@@ -599,15 +588,6 @@ io.on('connection', (socket) => {
     if (cb) cb({ ok: true, roomId: code });
   });
 
-  socket.on('room:toggleScoring', ({ roomId, enabled }, cb) => {
-    const room = rooms.get(roomId);
-    if (!room) return cb && cb({ error: 'Room not found' });
-    if (room.hostSocketId !== socket.id) return cb && cb({ error: 'Only the Host Device can toggle scoring.' });
-    room.scoringEnabled = Boolean(enabled);
-    broadcastRoomState(roomId);
-    if (cb) cb({ scoringEnabled: room.scoringEnabled });
-  });
-
   socket.on('room:refresh', ({ roomId }, cb) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
@@ -624,7 +604,6 @@ io.on('connection', (socket) => {
     if (!room) return cb && cb({ error: 'Room not found or already closed.' });
 
     const cleanUserId = userId || socket.id;
-    // Remove stale socket entry if the same userId refreshed their browser
     for (const [oldSockId, info] of room.participants.entries()) {
       if (info.userId === cleanUserId && oldSockId !== socket.id && oldSockId !== room.hostSocketId) {
         room.participants.delete(oldSockId);
@@ -642,10 +621,8 @@ io.on('connection', (socket) => {
         roomId: code,
         nowPlaying: room.nowPlaying,
         isPaused: room.isPaused,
-        scoringEnabled: room.scoringEnabled,
         queue: room.queue,
-        guests: getConnectedGuestsList(room),
-        leaderboard: getSortedLeaderboard(room)
+        guests: getConnectedGuestsList(room)
       });
     }
   });
@@ -654,14 +631,12 @@ io.on('connection', (socket) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
     if (room.hostSocketId !== socket.id) return cb && cb({ error: 'Only the current Host Device can transfer host.' });
-    if (!room.participants.has(targetSocketId)) return cb && cb({ error: 'Selected device is no longer connected.' });
+    if (!room.participants.has(targetSocketId) || targetSocketId === socket.id) {
+      return cb && cb({ error: 'Selected device is no longer connected.' });
+    }
 
-    const oldHostSocketId = room.hostSocketId;
+    const oldHostSocketId = socket.id;
     const newHostInfo = room.participants.get(targetSocketId);
-
-    room.isPaused = true;
-    room.hostSocketId = targetSocketId;
-    room.hostUserId = newHostInfo.userId;
 
     io.to(oldHostSocketId).emit('player:command', { action: 'pause' });
     io.to(oldHostSocketId).emit('host:roleChanged', {
@@ -669,23 +644,10 @@ io.on('connection', (socket) => {
       roomId: room.roomId,
       nowPlaying: room.nowPlaying,
       isPaused: true,
-      scoringEnabled: room.scoringEnabled,
-      queue: room.queue,
-      leaderboard: getSortedLeaderboard(room)
+      queue: room.queue
     });
 
-    io.to(targetSocketId).emit('host:roleChanged', {
-      role: 'host',
-      roomId: room.roomId,
-      nowPlaying: room.nowPlaying,
-      isPaused: true,
-      scoringEnabled: room.scoringEnabled,
-      queue: room.queue,
-      leaderboard: getSortedLeaderboard(room),
-      newHostName: newHostInfo.nickname
-    });
-
-    broadcastRoomState(roomId);
+    promoteGuestToHost(roomId, room, targetSocketId, false);
     if (cb) cb({ success: true, newHostName: newHostInfo.nickname });
   });
 
@@ -694,8 +656,11 @@ io.on('connection', (socket) => {
     if (!room) return;
     await loadStats();
     if (statsData.blockedVideos.includes(song.youtubeId)) return;
+    if (room.nowPlaying && room.nowPlaying.youtubeId === song.youtubeId) return;
+    if (room.queue.some(item => item.youtubeId === song.youtubeId)) return;
+
     room.queue.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...song });
-    if (!room.nowPlaying) await playNextFifo(roomId, false);
+    if (!room.nowPlaying) await playNextFifo(roomId);
     else broadcastRoomState(roomId);
   });
 
@@ -711,14 +676,14 @@ io.on('connection', (socket) => {
     if (!room) return;
     if (Date.now() - (room.lastAdvanceAt || 0) < 2000) return;
     if (endedTrackId && room.nowPlaying && room.nowPlaying.id !== endedTrackId) return;
-    await playNextFifo(roomId, true);
+    await playNextFifo(roomId);
   });
 
   socket.on('player:command', async ({ roomId, action }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     if (action === 'skip') {
-      await playNextFifo(roomId, false);
+      await playNextFifo(roomId);
     } else if (action === 'pause') {
       room.isPaused = true;
       broadcastRoomState(roomId);
@@ -732,17 +697,15 @@ io.on('connection', (socket) => {
 
   socket.on('party:reaction', ({ roomId, emoji }) => {
     const room = rooms.get(roomId);
-    if (room) {
-      if (room.nowPlaying) room.currentSongHype = (room.currentSongHype || 0) + 1;
-      if (room.hostSocketId) io.to(room.hostSocketId).emit('party:reaction', { emoji });
+    if (room && room.hostSocketId) {
+      io.to(room.hostSocketId).emit('party:reaction', { emoji });
     }
   });
 
   socket.on('party:sfx', ({ roomId, sfx }) => {
     const room = rooms.get(roomId);
-    if (room) {
-      if (room.nowPlaying) room.currentSongHype = (room.currentSongHype || 0) + 2;
-      if (room.hostSocketId) io.to(room.hostSocketId).emit('party:sfx', { sfx });
+    if (room && room.hostSocketId) {
+      io.to(room.hostSocketId).emit('party:sfx', { sfx });
     }
   });
 });
