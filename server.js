@@ -14,15 +14,20 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' } });
 
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
-const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
-const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const REDIS_KEY = 'neon_karaoke_stats_v1';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
 let statsData = { daily: {}, weekly: {}, monthly: {}, topSongs: {} };
+let statsLoadedFromCloud = false;
+let lastDbError = null;
 
 async function upstashCmd(commandArray) {
-  if (!UPSTASH_URL || !UPSTASH_TOKEN) return null;
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) {
+    lastDbError = 'Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN in Render Environment';
+    return null;
+  }
   try {
     const res = await fetch(UPSTASH_URL, {
       method: 'POST',
@@ -33,27 +38,40 @@ async function upstashCmd(commandArray) {
       body: JSON.stringify(commandArray)
     });
     const data = await res.json();
+    if (!res.ok || data.error) {
+      lastDbError = data.error || ('HTTP ' + res.status);
+      console.error('Upstash error:', lastDbError);
+      return null;
+    }
+    lastDbError = null;
     return data.result;
   } catch (e) {
-    console.error('Upstash error:', e.message);
+    lastDbError = e.message;
+    console.error('Upstash fetch failed:', e.message);
     return null;
   }
 }
 
-async function loadStats() {
+async function loadStats(force = false) {
+  if (statsLoadedFromCloud && !force) return;
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     const raw = await upstashCmd(['GET', REDIS_KEY]);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        statsData = {
-          daily: parsed.daily || {},
-          weekly: parsed.weekly || {},
-          monthly: parsed.monthly || {},
-          topSongs: parsed.topSongs || {}
-        };
-        return;
-      } catch (e) {}
+    if (raw !== null) {
+      statsLoadedFromCloud = true;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          statsData = {
+            daily: parsed.daily || {},
+            weekly: parsed.weekly || {},
+            monthly: parsed.monthly || {},
+            topSongs: parsed.topSongs || {}
+          };
+        } catch (e) {
+          lastDbError = 'Invalid JSON in Redis key';
+        }
+      }
+      return;
     }
   }
   try {
@@ -69,18 +87,12 @@ async function loadStats() {
   } catch (e) {}
 }
 
-let saveTimer = null;
-function saveStats() {
+async function saveStats() {
   try { fs.writeFileSync(STATS_FILE, JSON.stringify(statsData)); } catch (e) {}
   if (UPSTASH_URL && UPSTASH_TOKEN) {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
-    }, 800);
+    await upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
   }
 }
-
-loadStats();
 
 function getPeriodKeys() {
   const now = new Date();
@@ -101,8 +113,9 @@ function getPeriodKeys() {
   };
 }
 
-function recordVisitor(visitorId) {
+async function recordVisitor(visitorId) {
   if (!visitorId) return;
+  await loadStats();
   const { dayKey, weekKey, monthKey } = getPeriodKeys();
   statsData.daily[dayKey] = statsData.daily[dayKey] || [];
   statsData.weekly[weekKey] = statsData.weekly[weekKey] || [];
@@ -112,16 +125,17 @@ function recordVisitor(visitorId) {
   if (!statsData.daily[dayKey].includes(visitorId)) { statsData.daily[dayKey].push(visitorId); changed = true; }
   if (!statsData.weekly[weekKey].includes(visitorId)) { statsData.weekly[weekKey].push(visitorId); changed = true; }
   if (!statsData.monthly[monthKey].includes(visitorId)) { statsData.monthly[monthKey].push(visitorId); changed = true; }
-  if (changed) saveStats();
+  if (changed) await saveStats();
 }
 
-function recordPlayedSong(song) {
+async function recordPlayedSong(song) {
   if (!song || !song.youtubeId) return;
+  await loadStats();
   const entry = statsData.topSongs[song.youtubeId] || { title: song.title, count: 0 };
   entry.title = song.title;
   entry.count += 1;
   statsData.topSongs[song.youtubeId] = entry;
-  saveStats();
+  await saveStats();
 }
 
 function getStatsSummary() {
@@ -140,6 +154,19 @@ function getStatsSummary() {
   };
 }
 
+// Diagnostic endpoint to verify Upstash Redis on Render
+app.get('/api/db-status', async (req, res) => {
+  await loadStats(true);
+  const ping = await upstashCmd(['PING']);
+  res.json({
+    hasUrl: Boolean(UPSTASH_URL),
+    hasToken: Boolean(UPSTASH_TOKEN),
+    connected: ping === 'PONG',
+    error: lastDbError,
+    savedTopSongsCount: Object.keys(statsData.topSongs || {}).length
+  });
+});
+
 const rooms = new Map();
 
 function generateRoomCode() {
@@ -154,12 +181,12 @@ function broadcastRoomState(roomId) {
   if (room) io.to(roomId).emit('room:state', { roomId: room.roomId, nowPlaying: room.nowPlaying, queue: room.queue });
 }
 
-function playNextFifo(roomId) {
+async function playNextFifo(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
   room.lastAdvanceAt = Date.now();
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
-  if (room.nowPlaying) recordPlayedSong(room.nowPlaying);
+  if (room.nowPlaying) await recordPlayedSong(room.nowPlaying);
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
   if (room.tvSocketId) io.to(room.tvSocketId).emit('player:load', room.nowPlaying);
@@ -180,8 +207,7 @@ app.get('/api/search', async (req, res) => {
 
 io.on('connection', (socket) => {
   socket.on('visitor:register', async ({ visitorId }) => {
-    await loadStats();
-    recordVisitor(visitorId);
+    await recordVisitor(visitorId);
     io.emit('stats:update', getStatsSummary());
   });
   socket.on('stats:get', async () => {
@@ -221,11 +247,11 @@ io.on('connection', (socket) => {
     socket.join(code);
     cb({ roomId: code, nowPlaying: room.nowPlaying, queue: room.queue });
   });
-  socket.on('queue:add', ({ roomId, song }) => {
+  socket.on('queue:add', async ({ roomId, song }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     room.queue.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...song });
-    if (!room.nowPlaying) playNextFifo(roomId);
+    if (!room.nowPlaying) await playNextFifo(roomId);
     else broadcastRoomState(roomId);
   });
   socket.on('queue:remove', ({ roomId, itemId, userId }) => {
@@ -234,17 +260,17 @@ io.on('connection', (socket) => {
     room.queue = room.queue.filter(i => !(i.id === itemId && i.userId === userId));
     broadcastRoomState(roomId);
   });
-  socket.on('player:ended', ({ roomId, endedTrackId }) => {
+  socket.on('player:ended', async ({ roomId, endedTrackId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     if (Date.now() - (room.lastAdvanceAt || 0) < 2000) return;
     if (endedTrackId && room.nowPlaying && room.nowPlaying.id !== endedTrackId) return;
-    playNextFifo(roomId);
+    await playNextFifo(roomId);
   });
-  socket.on('player:command', ({ roomId, action }) => {
+  socket.on('player:command', async ({ roomId, action }) => {
     const room = rooms.get(roomId);
     if (!room) return;
-    if (action === 'skip') playNextFifo(roomId);
+    if (action === 'skip') await playNextFifo(roomId);
     else if (room.tvSocketId) io.to(room.tvSocketId).emit('player:command', { action });
   });
   socket.on('party:reaction', ({ roomId, emoji }) => {
@@ -256,4 +282,6 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => console.log('Running on port ' + PORT));
+loadStats().then(() => {
+  server.listen(PORT, '0.0.0.0', () => console.log('Running on port ' + PORT));
+});
