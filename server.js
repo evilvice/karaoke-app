@@ -9,6 +9,13 @@ const yts = require('yt-search');
 const app = express();
 app.set('trust proxy', true);
 app.use(cors());
+
+// Ensure strict-origin-when-cross-origin Referrer-Policy for YouTube IFrame Player API compliance
+app.use((req, res, next) => {
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
@@ -28,7 +35,6 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const PH_OFFSET_MS = 8 * 60 * 60 * 1000; // Asia/Manila (UTC+8)
 
-// visitors: { [visitorId]: { lastSeen: number, countryCode: string, countryName: string, flag: string } }
 let statsData = {
   visitors: {},
   topSongs: {},
@@ -47,7 +53,6 @@ function getManilaDayStartMs(nowMs = Date.now()) {
 function getManilaMondayStartMs(nowMs = Date.now()) {
   const todayStart = getManilaDayStartMs(nowMs);
   const shiftedDayIndex = Math.floor((todayStart + PH_OFFSET_MS) / ONE_DAY_MS);
-  // Jan 1, 1970 (day 0) was a Thursday (4); convert so Monday = 0 ... Sunday = 6
   const mondayBasedDow = (shiftedDayIndex + 3) % 7;
   return todayStart - mondayBasedDow * ONE_DAY_MS;
 }
@@ -190,7 +195,6 @@ async function resolveIpNation(socket, ip) {
   }
   if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
 
-  // Primary lookup: ipapi.co
   try {
     const c1 = new AbortController();
     const t1 = setTimeout(() => c1.abort(), 2500);
@@ -214,7 +218,6 @@ async function resolveIpNation(socket, ip) {
     }
   } catch (e) {}
 
-  // Secondary fallback: ipwho.is
   try {
     const c2 = new AbortController();
     const t2 = setTimeout(() => c2.abort(), 2500);
@@ -274,9 +277,9 @@ async function recordPlayedSong(song) {
 function getStatsSummary() {
   pruneExpiredData();
   const now = Date.now();
-  const dayStart = getManilaDayStartMs(now);       // Resets daily at 12:00 AM (UTC+8)
-  const mondayStart = getManilaMondayStartMs(now); // Resets every Monday at 12:00 AM (UTC+8)
-  const monthCutoff = now - THIRTY_DAYS_MS;        // Rolling 30-day total record
+  const dayStart = getManilaDayStartMs(now);
+  const mondayStart = getManilaMondayStartMs(now);
+  const monthCutoff = now - THIRTY_DAYS_MS;
 
   let daily = 0;
   let weekly = 0;
@@ -349,6 +352,84 @@ async function isEmbeddable(youtubeId) {
   }
 }
 
+// --- SEO (ROBOTS.TXT & SITEMAP.XML) + HEALTH / KEEP-ALIVE ENDPOINTS ---
+function getBaseUrl(req) {
+  const configured = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.get('host');
+  return `${proto}://${host}`;
+}
+
+app.get('/robots.txt', (req, res) => {
+  const baseUrl = getBaseUrl(req);
+  res.type('text/plain');
+  res.send(
+`User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /socket.io/
+
+Sitemap: ${baseUrl}/sitemap.xml`
+  );
+});
+
+app.get('/sitemap.xml', (req, res) => {
+  const baseUrl = getBaseUrl(req);
+  const lastMod = new Date().toISOString().split('T')[0];
+  res.type('application/xml');
+  res.send(
+`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=about</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=howto</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=topsongs</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=privacy</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>${baseUrl}/?view=terms</loc>
+    <lastmod>${lastMod}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>`
+  );
+});
+
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    uptimeSec: Math.floor(process.uptime()),
+    activeRooms: rooms.size,
+    onlineClients: io.engine.clientsCount
+  });
+});
+
 app.get('/api/db-status', async (req, res) => {
   await loadStats(true);
   const ping = await upstashCmd(['PING']);
@@ -365,7 +446,7 @@ app.get('/api/db-status', async (req, res) => {
 // --- ROOM & AUTO-HOST FAILOVER MANAGEMENT ---
 const rooms = new Map();
 const hostGraceTimers = new Map();
-const HOST_DISCONNECT_GRACE_MS = 12000; // 12s window for Host refresh before auto-promoting a guest
+const HOST_DISCONNECT_GRACE_MS = 12000;
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -723,7 +804,22 @@ io.on('connection', (socket) => {
   });
 });
 
+// --- RENDER KEEP-ALIVE SELF-PING ---
+function startKeepAlive() {
+  const selfUrl = (process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (!selfUrl) return;
+  const TEN_MINUTES_MS = 10 * 60 * 1000;
+  setInterval(async () => {
+    try {
+      await fetch(`${selfUrl}/health`);
+    } catch (e) {}
+  }, TEN_MINUTES_MS);
+}
+
 const PORT = process.env.PORT || 3000;
 loadStats().then(() => {
-  server.listen(PORT, '0.0.0.0', () => console.log('SingBarkada running on port ' + PORT));
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log('SingBarkada running on port ' + PORT);
+    startKeepAlive();
+  });
 });
