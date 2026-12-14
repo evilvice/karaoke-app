@@ -3,7 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>SingBarkada — KTV Party Lounge</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+  <!-- Primary Google Search SEO Meta Tags -->
+  <title>SingBarkada — Free Online KTV &amp; Videoke Party Lounge</title>
+  <meta name="description" content="SingBarkada is a free browser-based KTV and videoke party lounge. Turn any Smart TV, PC, or phone into a karaoke stage and let friends scan a QR code to reserve songs live." />
+  <meta name="keywords" content="SingBarkada, online karaoke, free videoke app, KTV party lounge, OPM karaoke, QR code karaoke queue, browser karaoke" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#1b062e" />
+
+  <!-- Open Graph & Social Media Preview Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SingBarkada" />
+  <meta property="og:title" content="SingBarkada — Free Online KTV &amp; Videoke Party Lounge" />
+  <meta property="og:description" content="Connect your TV, PC, or phone and sing together live. Scan the room QR code to reserve karaoke songs, send reactions, and party with your barkada!" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SingBarkada — Free Online KTV &amp; Videoke Party Lounge" />
+  <meta name="twitter:description" content="Turn any screen into a live KTV stage and let guests reserve karaoke songs from their phones via QR code." />
+
+  <!-- Structured Data for Google Search Rich Results -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SingBarkada",
+    "applicationCategory": "EntertainmentApplication",
+    "operatingSystem": "Web Browser",
+    "description": "Free multi-device online KTV and videoke party lounge where guests scan a QR code to queue karaoke songs and cheer live.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
@@ -74,6 +110,7 @@
       border: 1px solid var(--accent-1); border-radius: 14px; padding: 10px;
       box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
       display: flex; flex-direction: column; gap: 6px; z-index: 60;
+      max-height: 82dvh; overflow-y: auto;
     }
     .drawer-item { width: 100%; text-align: left; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.06); padding: 10px 13px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
     .drawer-item.active { background: linear-gradient(90deg, var(--accent-1), #7000ff); border-color: #fde047; }
@@ -122,6 +159,31 @@
       gap: 10px;
       margin-bottom: 12px;
     }
+    .legal-prose { color: #e2e8f0; font-size: 0.92rem; line-height: 1.65; }
+    .legal-prose h4 { color: #00f0ff; margin: 16px 0 6px; font-size: 1rem; }
+    .legal-prose p { margin: 0 0 10px; }
+    .legal-prose ul { margin: 0 0 12px; padding-left: 20px; }
+    .legal-prose li { margin-bottom: 6px; }
+    .legal-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: rgba(253, 224, 71, 0.14); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.35); margin-bottom: 10px; }
+
+    /* Non-Intrusive Ad / Sponsor Slot (Strictly Outside YouTube Player Frame) */
+    .ad-slot-box {
+      background: rgba(9, 5, 22, 0.78);
+      border: 1px dashed rgba(0, 240, 255, 0.35);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .ad-slot-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 6, 22, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
     input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #090616 inset !important; -webkit-text-fill-color: #fff !important; }
 
@@ -229,7 +291,7 @@
     .result-title { font-size: 0.84rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
     #mobile-view { padding: 12px; max-width: 680px; margin: 0 auto; width: 100%; }
-    .page-container { width: 100%; max-width: 680px; margin: 0 auto; padding: 14px; }
+    .page-container { width: 100%; max-width: 720px; margin: 0 auto; padding: 14px; }
     #qr-box { background: #fff; padding: 12px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; margin: 10px 0; box-shadow: 0 0 22px rgba(255, 0, 127, 0.35); }
     #qr-box img, #qr-box canvas { max-width: 175px; height: auto !important; }
     .emoji-bar { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
@@ -265,7 +327,12 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 20px;
+      gap: 24px;
+    }
+    .footer-cols-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
     }
     .footer-support-col {
       display: flex;
@@ -422,10 +489,13 @@
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
-        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>📱 QR & Room Code</span></button>
+        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>📱 QR &amp; Room Code</span></button>
         <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
-        <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors & Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
+        <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors &amp; Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join</span></button>
+        <button id="nav-about" class="drawer-item" onclick="navigateTo('about')"><span>ℹ️ About Us</span></button>
+        <button id="nav-privacy" class="drawer-item" onclick="navigateTo('privacy')"><span>🔒 Privacy Policy</span></button>
+        <button id="nav-terms" class="drawer-item" onclick="navigateTo('terms')"><span>⚖️ Terms &amp; YouTube Rights</span></button>
         <div class="theme-selector-box">
           <div class="theme-box-label">🎨 Choose your theme</div>
           <div class="theme-row">
@@ -510,6 +580,12 @@
             <p style="font-size:0.78rem;color:#cbd5e1;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
             <div id="transfer-guests-area"></div>
           </div>
+
+          <!-- Optional Sidebar Ad / Sponsor Container (Hidden until ad code is placed inside) -->
+          <div id="ad-slot-sidebar" class="ad-slot-box hidden">
+            <div class="ad-slot-label">Sponsored</div>
+            <div id="ad-slot-sidebar-content"></div>
+          </div>
         </div>
       </div>
 
@@ -558,7 +634,7 @@
             </div>
           </div>
           <div class="card">
-            <h4 style="margin:0 0 8px;color:#00f0ff;">Search & Reserve Songs</h4>
+            <h4 style="margin:0 0 8px;color:#00f0ff;">Search &amp; Reserve Songs</h4>
             <form id="search-form" class="search-bar">
               <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
               <button type="submit" class="btn">Search</button>
@@ -578,7 +654,7 @@
         <div id="qr-tab-code" style="font-size:2.2rem;font-weight:900;letter-spacing:5px;color:#ff4da6;margin:4px 0;">------</div>
         <div id="qr-box"></div>
         <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-          <button id="refresh-qr-btn" class="btn btn-cyan" onclick="refreshHostQr()">🔄 Refresh QR (Keep Songs & Guests)</button>
+          <button id="refresh-qr-btn" class="btn btn-cyan" onclick="refreshHostQr()">🔄 Refresh QR (Keep Songs &amp; Guests)</button>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
       </div>
@@ -596,7 +672,7 @@
       </div>
     </div>
 
-    <!-- Combined Visitor Counter + Visitor Locations (30-Day Nation + Flag) Tab -->
+    <!-- Combined Visitor Counter + Visitor Locations Tab -->
     <div id="view-visitors" class="page-container hidden">
       <div class="card">
         <div class="page-header-row">
@@ -619,26 +695,111 @@
 
     <div id="view-howto" class="page-container hidden">
       <div class="card">
-        <h3 style="margin-top:0;color:#00f0ff;">📖 How to Scan QR & Join</h3>
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#00f0ff;">📖 How to Scan QR &amp; Join</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
         <ol style="padding-left:20px;line-height:1.7;color:#e2e8f0;font-size:0.92rem;">
           <li><strong>Start the Host Device:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Host Device</em> to generate your 6-character Room Code and QR code.</li>
-          <li><strong>Open QR & Room Code:</strong> On PC or Smart TV, scan the mini QR code right in the top-right corner of the stage—or scroll down to the footer / tap <strong>☰ → QR & Room Code</strong> on mobile.</li>
+          <li><strong>Open QR &amp; Room Code:</strong> On PC or Smart TV, scan the mini QR code right in the top-right corner of the stage—or scroll down to the footer / tap <strong>☰ → QR &amp; Room Code</strong> on mobile.</li>
           <li><strong>Join from Any Phone:</strong> Scan the QR code with your phone camera—or open this link with <code>?mode=join</code>, enter your name and the <strong>6-character code</strong>, and tap <em>Join Room</em>.</li>
-          <li><strong>Reserve & Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis & soundboard cheers to the stage!</li>
+          <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis &amp; soundboard cheers to the stage!</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+      </div>
+    </div>
+
+    <!-- ABOUT US VIEW -->
+    <div id="view-about" class="page-container hidden">
+      <div class="card legal-prose">
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#ff4da6;">ℹ️ About SingBarkada</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
+        <span class="legal-badge">Free Multi-Device KTV Party Lounge</span>
+        <p><strong>SingBarkada</strong> is a free, browser-based KTV and videoke party stage created for families, friends, and barkadas anywhere in the world. No app downloads, cables, or dedicated karaoke hardware are required—any Smart TV, laptop, tablet, or smartphone becomes your stage screen while everyone else joins from their own phones as wireless songbooks and remotes.</p>
+        <h4>How SingBarkada Works</h4>
+        <ul>
+          <li><strong>One Shared Stage, Unlimited Remotes:</strong> Start a Host Device on your main screen to generate a private 6-character Room Code and scannable QR code.</li>
+          <li><strong>Fair First-In, First-Out (FIFO) Queue:</strong> Guests search and reserve karaoke tracks in real time without passing around a single phone or remote control.</li>
+          <li><strong>Live Crowd Energy &amp; Seamless Host Failover:</strong> Send floating stage reactions and soundboard cheers, or transfer Host control to any connected device with automatic failover if the Host disconnects.</li>
+        </ul>
+        <h4>Contact &amp; Feedback</h4>
+        <p>Have suggestions, bug reports, or partnership inquiries? Reach out via our official social channels linked in the footer below.</p>
+        <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+      </div>
+    </div>
+
+    <!-- PRIVACY POLICY VIEW -->
+    <div id="view-privacy" class="page-container hidden">
+      <div class="card legal-prose">
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#00f0ff;">🔒 Privacy Policy</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
+        <span class="legal-badge">Last Updated: December 2026</span>
+        <p>Your privacy matters to us. This Privacy Policy explains what limited information <strong>SingBarkada</strong> collects, how it is used, and how third-party services operate when you use our web application.</p>
+        <h4>1. Information We Store Locally &amp; Temporarily</h4>
+        <ul>
+          <li><strong>Browser Storage:</strong> Your chosen singer nickname, lounge theme preference, and a random anonymous session identifier (<code>k_uid</code>) are stored in your browser's <code>localStorage</code> and <code>sessionStorage</code> so you can stay connected to your room.</li>
+          <li><strong>Live Party Rooms:</strong> Room codes, queued song titles, and connected nicknames exist only in temporary server memory while a party session is active and are deleted when the room closes.</li>
+          <li><strong>Aggregate Visitor &amp; Song Analytics:</strong> We record anonymous visitor counts (daily, weekly, and 30-day totals), country-level location flags derived from your IP address without storing raw IP addresses, and aggregate top-played karaoke song rankings.</li>
+        </ul>
+        <h4>2. YouTube API Services &amp; Google Privacy</h4>
+        <p>SingBarkada uses the official <strong>YouTube IFrame Player API</strong> to play embeddable karaoke videos. When you watch or play a video on the Host stage, YouTube may collect usage data and set cookies in accordance with the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">Google Privacy Policy</a>.</p>
+        <h4>3. Advertising &amp; Third-Party Cookies</h4>
+        <p>To keep SingBarkada free for everyone, we may display non-intrusive advertisements outside the video player frame through third-party ad partners (such as Google AdSense or certified ad networks). These partners may use cookies or web beacons to serve relevant ads based on prior visits. You can manage or opt out of personalized advertising at any time through <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">Google Ads Settings</a> or <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">aboutads.info</a>.</p>
+        <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+      </div>
+    </div>
+
+    <!-- TERMS OF USE & YOUTUBE EMBED / COPYRIGHT RIGHTS VIEW -->
+    <div id="view-terms" class="page-container hidden">
+      <div class="card legal-prose">
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#fde047;">⚖️ Terms of Use &amp; YouTube Rights</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
+        <span class="legal-badge">YouTube API &amp; Copyright Compliance</span>
+        <p>By accessing or using <strong>SingBarkada</strong>, you agree to be bound by these Terms of Use as well as the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">YouTube Terms of Service</a>.</p>
+        <h4>1. Official YouTube IFrame Embedding (No Hosted Media)</h4>
+        <ul>
+          <li><strong>No File Hosting or Downloading:</strong> SingBarkada does <em>not</em> host, store, copy, rip, convert, or redistribute any audio or video files on its servers.</li>
+          <li><strong>Official Player Only:</strong> All karaoke videos are streamed directly from YouTube's servers using the official YouTube IFrame Player API, strictly respecting each video owner's "Allow Embedding" permissions and regional availability rules.</li>
+          <li><strong>Automatic Blocked-Video Filtering:</strong> If a creator or copyright holder disables third-party embedding on a YouTube video, SingBarkada automatically skips and removes that video ID from search results.</li>
+        </ul>
+        <h4>2. Intellectual Property &amp; Copyright Notices (DMCA)</h4>
+        <p>All song compositions, lyrics, recordings, thumbnails, and video streams remain the sole property of their respective copyright holders and YouTube uploaders. Because all media streams directly from YouTube, disabling embedding inside YouTube Studio immediately prevents playback across SingBarkada. Rights holders may also contact us to permanently blocklist specific YouTube video IDs from our search index.</p>
+        <h4>3. Fair Use &amp; Acceptable Conduct</h4>
+        <p>SingBarkada is provided "as is" for personal, social, and recreational gatherings. Users must not use automated bots, attempt to bypass YouTube player restrictions, or display unlawful or abusive content.</p>
+        <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
 
     <!-- Hostinger-Style Multi-Row Scrolling Footer -->
     <footer class="site-footer">
       <div class="footer-inner">
+        <!-- Optional Footer Ad / Sponsor Container (Hidden until ad code is placed inside) -->
+        <div id="ad-slot-footer" class="ad-slot-box hidden" style="margin-bottom:0;">
+          <div class="ad-slot-label">Advertisement</div>
+          <div id="ad-slot-footer-content"></div>
+        </div>
+
         <div class="footer-top-grid">
-          <div class="footer-support-col">
-            <div class="footer-col-heading">SUPPORT</div>
-            <button type="button" class="footer-text-link" onclick="navigateTo('howto')">Tutorials</button>
-            <button type="button" class="footer-text-link" onclick="navigateTo('howto')">Help</button>
-            <button type="button" class="footer-text-link" onclick="navigateTo('topsongs')">Top Songs</button>
+          <div class="footer-cols-wrap">
+            <div class="footer-support-col">
+              <div class="footer-col-heading">SUPPORT</div>
+              <button type="button" class="footer-text-link" onclick="navigateTo('howto')">Tutorials</button>
+              <button type="button" class="footer-text-link" onclick="navigateTo('howto')">Help</button>
+              <button type="button" class="footer-text-link" onclick="navigateTo('topsongs')">Top Songs</button>
+            </div>
+
+            <div class="footer-support-col">
+              <div class="footer-col-heading">COMPANY &amp; LEGAL</div>
+              <button type="button" class="footer-text-link" onclick="navigateTo('about')">About Us</button>
+              <button type="button" class="footer-text-link" onclick="navigateTo('privacy')">Privacy Policy</button>
+              <button type="button" class="footer-text-link" onclick="navigateTo('terms')">Terms &amp; YouTube Rights</button>
+            </div>
           </div>
 
           <div id="footer-qr-card" class="footer-qr-card hidden">
@@ -652,31 +813,24 @@
         <div class="footer-social-section">
           <div class="footer-social-label">📣 Invite Your Barkada — Share SingBarkada</div>
           <div class="footer-social-grid">
-            <!-- Facebook -->
             <button type="button" class="social-share-btn" title="Share on Facebook" aria-label="Share on Facebook" onclick="shareToSocial('facebook')">
               <svg viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
             </button>
-            <!-- Messenger -->
             <button type="button" class="social-share-btn" title="Share on Messenger" aria-label="Share on Messenger" onclick="shareToSocial('messenger')">
               <svg viewBox="0 0 24 24"><path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.13.26.35.27.57l.05 1.78c.04.57.61.94 1.13.71l1.98-.87c.17-.08.36-.1.55-.06.91.25 1.87.38 2.88.38 5.64 0 10-4.13 10-9.7C22 6.13 17.64 2 12 2zm5.98 7.46-2.93 4.65c-.47.73-1.47.92-2.17.4l-2.34-1.75a.6.6 0 0 0-.72 0l-3.16 2.4c-.42.32-.97-.18-.69-.63l2.93-4.65c.47-.73 1.47-.92 2.17-.4l2.34 1.75a.6.6 0 0 0 .72 0l3.16-2.4c.42-.32.97.18.69.63z"/></svg>
             </button>
-            <!-- WhatsApp -->
             <button type="button" class="social-share-btn" title="Share on WhatsApp" aria-label="Share on WhatsApp" onclick="shareToSocial('whatsapp')">
               <svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
             </button>
-            <!-- Viber -->
             <button type="button" class="social-share-btn" title="Share on Viber" aria-label="Share on Viber" onclick="shareToSocial('viber')">
               <svg viewBox="0 0 24 24"><path d="M11.4 2C6.4 2 3 5.1 3 9.9c0 2.7 1.2 4.9 3.2 6.3v3.3c0 .4.5.7.8.4l2.7-2.2c.6.1 1.1.1 1.7.1 5 0 8.6-3.1 8.6-7.9S16.4 2 11.4 2zm4.3 11.2c-.2.6-1.2 1.2-1.7 1.2-.4.1-1 .1-1.6-.1-2.5-.8-4.2-3.2-4.3-3.4-.1-.2-1-1.4-1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .5.4.2.5.7 1.7.8 1.9.1.1.1.3 0 .4-.1.2-.1.3-.3.4l-.4.4c-.1.1-.3.3-.1.5.1.2.6 1.1 1.4 1.7.9.8 1.7 1.1 2 1.2.2.1.4.1.5-.1l.8-.9c.2-.2.3-.2.6-.1.2.1 1.5.7 1.7.8.2.1.4.2.5.3.1.2.1.6-.2 1.2z"/></svg>
             </button>
-            <!-- Telegram -->
             <button type="button" class="social-share-btn" title="Share on Telegram" aria-label="Share on Telegram" onclick="shareToSocial('telegram')">
               <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
             </button>
-            <!-- X (Twitter) -->
             <button type="button" class="social-share-btn" title="Share on X" aria-label="Share on X" onclick="shareToSocial('x')">
               <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
             </button>
-            <!-- Native Share / Copy Link -->
             <button type="button" class="social-share-btn" title="More Apps or Copy Link" aria-label="More Apps or Copy Link" onclick="shareToSocial('native')">
               <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
             </button>
@@ -685,19 +839,15 @@
         </div>
 
         <div class="footer-brand-row">
-          <!-- Compact Lady Holding Microphone with Disco Lights Icon -->
           <svg class="footer-brand-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <circle cx="24" cy="24" r="22" fill="#18082b" stroke="#ff007f" stroke-width="2" />
-            <!-- Disco Ball & Light Rays -->
             <line x1="24" y1="2" x2="24" y2="7" stroke="#fde047" stroke-width="1.5" />
             <circle cx="24" cy="10" r="4" fill="#00f0ff" />
             <line x1="18" y1="12" x2="8" y2="20" stroke="#fde047" stroke-width="1.4" stroke-linecap="round" opacity="0.85" />
             <line x1="30" y1="12" x2="40" y2="20" stroke="#ff007f" stroke-width="1.4" stroke-linecap="round" opacity="0.85" />
-            <!-- Lady Silhouette -->
             <path d="M14 25 C14 17, 26 17, 26 25 L27 33 L13 33 Z" fill="#a855f7" />
             <circle cx="20" cy="23" r="4.5" fill="#fde047" />
             <path d="M11 42 C11 33, 29 33, 29 42 Z" fill="#ff007f" />
-            <!-- Arm & Microphone -->
             <path d="M25 36 L33 29" stroke="#fde047" stroke-width="2.6" stroke-linecap="round" />
             <line x1="31" y1="33" x2="36" y2="26" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
             <circle cx="37" cy="25" r="2.6" fill="#00f0ff" />
@@ -706,13 +856,13 @@
         </div>
 
         <div class="footer-legal-links">
-          <button type="button" class="footer-text-link" style="font-size:0.8rem;" onclick="navigateTo('qr')">QR & Room Code</button>
-          <button type="button" class="footer-text-link" style="font-size:0.8rem;" onclick="navigateTo('visitors')">Visitors & Locations</button>
+          <button type="button" class="footer-text-link" style="font-size:0.8rem;" onclick="navigateTo('qr')">QR &amp; Room Code</button>
+          <button type="button" class="footer-text-link" style="font-size:0.8rem;" onclick="navigateTo('visitors')">Visitors &amp; Locations</button>
           <button type="button" class="footer-text-link" style="font-size:0.8rem;" onclick="navigateTo('stage')">Party Stage</button>
         </div>
 
         <div class="footer-copy">
-          © 2026 SingBarkada — Your barkada's free online KTV & videoke party stage. Connect any TV, PC, or phone and sing together live.
+          © 2026 SingBarkada — Your barkada's free online KTV &amp; videoke party stage. Powered by the official YouTube IFrame Player API.
         </div>
       </div>
     </footer>
@@ -729,6 +879,7 @@
     const params = new URLSearchParams(window.location.search);
     const roomParam = (params.get("room") || "").toUpperCase().trim();
     const modeParam = params.get("mode");
+    const initialViewParam = (params.get("view") || "").toLowerCase().trim();
     const savedSessionRoom = (sessionStorage.getItem("k_active_room") || "").toUpperCase().trim();
     let userId = localStorage.getItem("k_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
     localStorage.setItem("k_uid", userId);
@@ -750,6 +901,18 @@
     let latestTopSongs = [];
 
     document.getElementById("mob-user-id").textContent = userId;
+
+    // Automatically reveal ad containers if an ad network script populates them
+    ["sidebar", "footer"].forEach(function(slotName) {
+      const box = document.getElementById("ad-slot-" + slotName);
+      const content = document.getElementById("ad-slot-" + slotName + "-content");
+      if (box && content) {
+        const obs = new MutationObserver(function() {
+          if (content.innerHTML.trim().length > 0) box.classList.remove("hidden");
+        });
+        obs.observe(content, { childList: true, subtree: true });
+      }
+    });
 
     function showShareToast(msg) {
       const toast = document.getElementById("share-toast");
@@ -918,9 +1081,11 @@
       if (ytPlayer || !window.YT || !window.YT.Player) return;
       ytPlayer = new YT.Player("yt-player", {
         width: "100%", height: "100%",
-        playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1 },
+        playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, origin: window.location.origin },
         events: {
           onReady: function() {
+            const iframe = ytPlayer.getIframe && ytPlayer.getIframe();
+            if (iframe) iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
             if (pendingLoad && ytPlayer) {
               if (pendingLoad.startPaused && typeof ytPlayer.cueVideoById === "function") {
                 ytPlayer.cueVideoById(pendingLoad.youtubeId);
@@ -1140,15 +1305,24 @@
       if (nav && !nav.contains(e.target)) toggleDrawer(false);
     });
 
+    const ALL_VIEWS = ["stage", "qr", "topsongs", "visitors", "howto", "about", "privacy", "terms"];
+
     function navigateTo(viewName) {
+      const target = ALL_VIEWS.includes(viewName) ? viewName : "stage";
       toggleDrawer(false);
-      ["stage", "qr", "topsongs", "visitors", "howto"].forEach(function(v) {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== viewName);
-        document.getElementById("nav-" + v).classList.toggle("active", v === viewName);
+      ALL_VIEWS.forEach(function(v) {
+        const viewEl = document.getElementById("view-" + v);
+        const navEl = document.getElementById("nav-" + v);
+        if (viewEl) viewEl.classList.toggle("hidden", v !== target);
+        if (navEl) navEl.classList.toggle("active", v === target);
       });
-      if (viewName === "topsongs" || viewName === "visitors") socket.emit("stats:get");
-      if (viewName === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
+      if (target === "topsongs" || target === "visitors") socket.emit("stats:get");
+      if (target === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if (initialViewParam && ALL_VIEWS.includes(initialViewParam)) {
+      navigateTo(initialViewParam);
     }
 
     async function toggleFullscreen() {
