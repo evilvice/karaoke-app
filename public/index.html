@@ -665,4 +665,22 @@
     function queueSong(idx, btn) {
       const s = searchCache[idx];
       if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId
+      activeReservedIds.add(s.youtubeId);
+      btn.textContent = "✓ Reserved";
+      btn.disabled = true;
+      btn.classList.add("is-reserved");
+      socket.emit("queue:add", { roomId: activeRoomId, song: { title: s.title, youtubeId: s.youtubeId, userId: userId, nickname: nickname } });
+    }
+    function removeItem(id) { socket.emit("queue:remove", { roomId: activeRoomId, itemId: id, userId: userId }); }
+    function sendCmd(action) { socket.emit("player:command", { roomId: activeRoomId, action: action }); }
+    function sendReaction(emoji) { socket.emit("party:reaction", { roomId: activeRoomId, emoji: emoji }); }
+    function renderMobile(d) {
+      syncReservedIds(d);
+      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
+      document.getElementById("mob-queue-list").innerHTML = d.queue.length
+        ? d.queue.map(function(item, i) { return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><small style="color:#00f0ff;">🎤 ' + item.nickname + '</small></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>'; }).join("")
+        : '<small style="color:#94a3b8;">No songs reserved</small>';
+    }
+  </script>
+</body>
+</html>
