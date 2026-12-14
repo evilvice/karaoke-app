@@ -3,54 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>SingBarkada — Party Karaoke Live</title>
+  <title>SingBarkada — KTV Party Lounge</title>
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    html, body { margin: 0; padding: 0; width: 100%; min-height: 100dvh; color: #f8fafc; background: radial-gradient(circle at 50% 0%, #310b54 0%, #090617 55%, #040610 100%); }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh; color: #f8fafc;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(190, 24, 93, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 82% 20%, rgba(109, 40, 217, 0.38) 0%, transparent 50%),
+        radial-gradient(circle at 50% 85%, rgba(14, 116, 144, 0.25) 0%, transparent 55%),
+        linear-gradient(180deg, #1b062e 0%, #0d051a 52%, #06030d 100%);
+      background-attachment: fixed;
+    }
     .hidden { display: none !important; }
     .app-wrap { position: relative; z-index: 1; width: 100%; min-height: 100dvh; display: flex; flex-direction: column; }
 
-    /* Animated Stage Spotlights */
+    /* Karaoke Lounge Spotlights & Bokeh Lights */
     .stage-lights { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-    .beam { position: absolute; top: -20%; width: 220px; height: 150%; transform-origin: top center; filter: blur(28px); opacity: 0.34; }
-    .beam-1 { left: 15%; background: linear-gradient(180deg, #ff007f, transparent 80%); animation: sweepLeft 5s ease-in-out infinite alternate; }
-    .beam-2 { right: 15%; background: linear-gradient(180deg, #00f0ff, transparent 80%); animation: sweepRight 6s ease-in-out infinite alternate; }
-    .beam-3 { left: 45%; background: linear-gradient(180deg, #a855f7, transparent 80%); animation: sweepCenter 7s ease-in-out infinite alternate; }
+    .beam { position: absolute; top: -20%; width: 240px; height: 155%; transform-origin: top center; filter: blur(32px); opacity: 0.32; }
+    .beam-1 { left: 12%; background: linear-gradient(180deg, #ff007f, transparent 80%); animation: sweepLeft 5.5s ease-in-out infinite alternate; }
+    .beam-2 { right: 12%; background: linear-gradient(180deg, #00f0ff, transparent 80%); animation: sweepRight 6.5s ease-in-out infinite alternate; }
+    .beam-3 { left: 46%; background: linear-gradient(180deg, #f59e0b, transparent 80%); animation: sweepCenter 7.5s ease-in-out infinite alternate; }
+    .bokeh { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0.28; animation: bokehFloat 8s ease-in-out infinite alternate; }
+    .bokeh-1 { width: 90px; height: 90px; top: 18%; left: 8%; background: radial-gradient(circle, #ff007f, transparent 70%); }
+    .bokeh-2 { width: 130px; height: 130px; top: 55%; right: 6%; background: radial-gradient(circle, #fde047, transparent 70%); animation-delay: 1.5s; }
+    .bokeh-3 { width: 110px; height: 110px; bottom: 12%; left: 22%; background: radial-gradient(circle, #00f0ff, transparent 70%); animation-delay: 3s; }
+    .bokeh-4 { width: 75px; height: 75px; top: 34%; right: 26%; background: radial-gradient(circle, #c084fc, transparent 70%); animation-delay: 2s; }
     @keyframes sweepLeft { 0% { transform: rotate(-28deg); } 100% { transform: rotate(22deg); } }
     @keyframes sweepRight { 0% { transform: rotate(28deg); } 100% { transform: rotate(-22deg); } }
     @keyframes sweepCenter { 0% { transform: rotate(-18deg); } 100% { transform: rotate(18deg); } }
+    @keyframes bokehFloat { 0% { transform: translateY(0) scale(0.95); opacity: 0.22; } 100% { transform: translateY(-22px) scale(1.1); opacity: 0.36; } }
 
-    .top-nav { position: relative; z-index: 50; height: 54px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12, 10, 34, 0.95); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 0, 127, 0.4); }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.5px; background: linear-gradient(90deg, #ff007f, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .menu-toggle { background: rgba(255,255,255,0.1); border: 1px solid rgba(0, 240, 255, 0.45); color: #fff; font-size: 1.35rem; line-height: 1; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
-    .nav-drawer { position: absolute; top: 100%; right: 12px; width: min(290px, 92vw); background: rgba(16, 13, 44, 0.98); backdrop-filter: blur(16px); border: 1px solid rgba(255, 0, 127, 0.55); border-radius: 14px; padding: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 6px; z-index: 60; }
-    .drawer-item { width: 100%; text-align: left; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid transparent; padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-    .drawer-item.active { background: linear-gradient(90deg, #ff007f, #7000ff); border-color: #ff4da6; }
+    .top-nav {
+      position: relative; z-index: 50; height: 54px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 16px;
+      background: linear-gradient(90deg, rgba(28, 8, 46, 0.94), rgba(15, 7, 30, 0.95));
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.45);
+      box-shadow: 0 4px 20px rgba(255, 0, 127, 0.16);
+    }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.6px; background: linear-gradient(90deg, #ff2a85, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 18px rgba(255, 0, 127, 0.25); }
+    .menu-toggle { background: rgba(255, 0, 127, 0.14); border: 1px solid rgba(253, 224, 71, 0.45); color: #fde047; font-size: 1.35rem; line-height: 1; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+    .nav-drawer {
+      position: absolute; top: 100%; right: 12px; width: min(295px, 92vw);
+      background: linear-gradient(180deg, rgba(29, 10, 48, 0.98), rgba(14, 7, 28, 0.98));
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 0, 127, 0.55); border-radius: 14px; padding: 10px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 24px rgba(255, 0, 127, 0.2);
+      display: flex; flex-direction: column; gap: 6px; z-index: 60;
+    }
+    .drawer-item { width: 100%; text-align: left; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.06); padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .drawer-item.active { background: linear-gradient(90deg, #ff007f, #7000ff); border-color: #fde047; box-shadow: 0 0 14px rgba(255, 0, 127, 0.35); }
 
-    .btn { background: linear-gradient(90deg, #ff007f, #7928ca); color: #fff; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+    .btn { background: linear-gradient(90deg, #ff007f, #7928ca); color: #fff; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 12px rgba(255, 0, 127, 0.25); }
     .btn:active { transform: scale(0.97); }
-    .btn:disabled, .btn.is-reserved { background: rgba(148, 163, 184, 0.22); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.35); cursor: not-allowed; pointer-events: none; transform: none; }
-    .btn-cyan { background: linear-gradient(90deg, #00c6ff, #0072ff); }
+    .btn:disabled, .btn.is-reserved { background: rgba(148, 163, 184, 0.22); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.35); box-shadow: none; cursor: not-allowed; pointer-events: none; transform: none; }
+    .btn-cyan { background: linear-gradient(90deg, #00c6ff, #0072ff); box-shadow: 0 3px 12px rgba(0, 198, 255, 0.25); }
     .btn-gold { background: linear-gradient(90deg, #f59e0b, #d97706); color: #fff; }
-    .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
+    .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); box-shadow: none; }
     .btn-danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
 
-    .card { background: rgba(20, 18, 48, 0.86); backdrop-filter: blur(10px); border: 1px solid rgba(0, 240, 255, 0.24); padding: 14px; border-radius: 16px; margin-bottom: 12px; width: 100%; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 13, 28, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
+    /* KTV Lounge Neon Cards Across All Tabs */
+    .card {
+      background: linear-gradient(160deg, rgba(32, 13, 54, 0.86), rgba(15, 9, 32, 0.9));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 0, 127, 0.32);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 15px; border-radius: 16px; margin-bottom: 12px; width: 100%;
+    }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 6, 22, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
 
     /* Locked Viewport Split Layout on Mobile */
     #host-view { display: flex; flex-direction: column; height: calc(100dvh - 54px); overflow: hidden; }
-    .stage-column { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 10px 12px 8px 12px; background: rgba(9, 6, 23, 0.97); border-bottom: 1px solid rgba(255, 0, 127, 0.35); z-index: 30; }
-    #stage { position: relative; background: #05030e; border-radius: 14px; border: 2px solid rgba(255, 0, 127, 0.5); box-shadow: 0 0 24px rgba(255, 0, 127, 0.25); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
+    .stage-column { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 10px 12px 8px 12px; background: rgba(14, 5, 26, 0.96); border-bottom: 1px solid rgba(255, 0, 127, 0.4); z-index: 30; }
+    #stage { position: relative; background: #05020c; border-radius: 14px; border: 2px solid rgba(255, 0, 127, 0.55); box-shadow: 0 0 26px rgba(255, 0, 127, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
     #yt-player-container { position: relative; width: 100%; height: 100%; }
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
 
     /* Retro Videoke Score Splash Overlay */
-    #videoke-score-overlay { position: absolute; inset: 0; z-index: 25; background: radial-gradient(circle, rgba(35, 10, 70, 0.96), rgba(6, 4, 18, 0.98)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; animation: popIn 0.3s ease-out; }
+    #videoke-score-overlay { position: absolute; inset: 0; z-index: 25; background: radial-gradient(circle, rgba(48, 10, 82, 0.96), rgba(8, 3, 20, 0.98)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 14px; animation: popIn 0.3s ease-out; }
     @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
     .score-number { font-size: clamp(2.6rem, 8vw, 4.5rem); font-weight: 900; line-height: 1; background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 
@@ -82,7 +117,7 @@
     body.stage-fullscreen #host-view { display: block !important; padding: 0 !important; width: 100vw !important; height: 100dvh !important; }
     body.stage-fullscreen .stage-column { position: fixed !important; inset: 0 !important; margin: 0 !important; padding: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 100 !important; background: #000 !important; gap: 0 !important; border: none !important; }
     body.stage-fullscreen #stage { flex: 1 !important; width: 100% !important; max-height: none !important; height: calc(100% - 44px) !important; aspect-ratio: auto !important; border-radius: 0 !important; border: none !important; }
-    body.stage-fullscreen .below-stage-bar { height: 44px; padding: 4px 12px; background: rgba(10, 8, 26, 0.95); border-top: 1px solid rgba(255, 0, 127, 0.35); }
+    body.stage-fullscreen .below-stage-bar { height: 44px; padding: 4px 12px; background: rgba(14, 5, 26, 0.95); border-top: 1px solid rgba(255, 0, 127, 0.4); }
     @media (max-width: 900px) and (orientation: portrait) {
       body.stage-fullscreen .stage-column {
         width: 100dvh !important; height: 100vw !important;
@@ -92,17 +127,17 @@
     }
 
     .party-stage-art { text-align: center; padding: 10px; max-width: 420px; }
-    .singer-svg { width: clamp(95px, 23vw, 185px); height: auto; filter: drop-shadow(0 0 16px rgba(255, 0, 127, 0.7)); }
+    .singer-svg { width: clamp(95px, 23vw, 185px); height: auto; filter: drop-shadow(0 0 18px rgba(255, 0, 127, 0.75)); }
     #reaction-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
     .floater { position: absolute; bottom: 10px; font-size: clamp(1.8rem, 4vw, 3rem); animation: floatUp 2.6s ease-out forwards; }
     @keyframes floatUp { 0% { transform: translateY(0) scale(0.7); opacity: 1; } 100% { transform: translateY(-280px) scale(1.35); opacity: 0; } }
 
     .controls-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .controls-row .btn { flex: 1; min-width: 72px; }
-    .queue-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .queue-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .queue-row:last-child { border-bottom: none; }
     .queue-text { flex: 1; min-width: 0; word-break: break-word; font-size: 0.88rem; }
-    .singer-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.3); margin-top: 3px; }
+    .singer-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35); margin-top: 3px; }
     .shoutout-tag { display: inline-block; font-size: 0.74rem; color: #fde047; margin-left: 6px; font-style: italic; }
 
     .search-bar { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -113,23 +148,31 @@
 
     #mobile-view { padding: 12px; max-width: 680px; margin: 0 auto; width: 100%; }
     .page-container { width: 100%; max-width: 680px; margin: 0 auto; padding: 14px; }
-    #qr-box { background: #fff; padding: 12px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; margin: 10px 0; }
+    #qr-box { background: #fff; padding: 12px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; margin: 10px 0; box-shadow: 0 0 22px rgba(255, 0, 127, 0.35); }
     #qr-box img, #qr-box canvas { max-width: 175px; height: auto !important; }
     .emoji-bar { display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; }
-    .emoji-btn { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 8px 0; font-size: 1.25rem; cursor: pointer; }
+    .emoji-btn { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255, 0, 127, 0.3); border-radius: 10px; padding: 8px 0; font-size: 1.25rem; cursor: pointer; }
     .sfx-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .sfx-btn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde047; border-radius: 10px; padding: 7px 4px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+    .sfx-btn { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(253, 224, 71, 0.45); color: #fde047; border-radius: 10px; padding: 7px 4px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
     .sfx-btn:active { transform: scale(0.95); }
     #qr-video { width: 100%; border-radius: 12px; background: #000; margin-top: 8px; max-height: 240px; object-fit: cover; }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 10px; }
-    .stat-box { background: rgba(12, 10, 32, 0.9); border: 1px solid rgba(255, 0, 127, 0.35); border-radius: 14px; padding: 14px; text-align: center; }
-    .stat-num { font-size: clamp(1.6rem, 4.5vw, 2.3rem); font-weight: 900; background: linear-gradient(90deg, #00f0ff, #ff007f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .stat-label { font-size: 0.78rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
+    .stat-box { background: rgba(14, 7, 29, 0.92); border: 1px solid rgba(255, 0, 127, 0.4); box-shadow: inset 0 0 18px rgba(255, 0, 127, 0.12); border-radius: 14px; padding: 14px; text-align: center; }
+    .stat-num { font-size: clamp(1.6rem, 4.5vw, 2.3rem); font-weight: 900; background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .stat-label { font-size: 0.78rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <div class="stage-lights"><div class="beam beam-1"></div><div class="beam beam-2"></div><div class="beam beam-3"></div></div>
+  <div class="stage-lights">
+    <div class="beam beam-1"></div>
+    <div class="beam beam-2"></div>
+    <div class="beam beam-3"></div>
+    <div class="bokeh bokeh-1"></div>
+    <div class="bokeh bokeh-2"></div>
+    <div class="bokeh bokeh-3"></div>
+    <div class="bokeh bokeh-4"></div>
+  </div>
   <div class="app-wrap">
     <nav class="top-nav">
       <div class="brand">🎤 SINGBARKADA</div>
@@ -137,8 +180,8 @@
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
         <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>📱 QR & Room Code</span></button>
-        <button id="nav-stats" class="drawer-item" onclick="navigateTo('stats')"><span>🏆 Top Songs & Visitors</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
-        <button id="nav-locations" class="drawer-item" onclick="navigateTo('locations')"><span>🌍 Visitor Locations</span></button>
+        <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
+        <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors & Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join</span></button>
       </div>
     </nav>
@@ -185,7 +228,7 @@
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <span style="font-size:0.78rem;color:#00f0ff;font-weight:800;">HOST DEVICE CONTROLS</span>
-              <span id="host-mini-code" style="font-size:0.85rem;font-weight:900;color:#ff4da6;letter-spacing:2px;">------</span>
+              <span id="host-mini-code" style="font-size:0.85rem;font-weight:900;color:#fde047;letter-spacing:2px;">------</span>
             </div>
             <div class="controls-row">
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
@@ -210,8 +253,8 @@
           </div>
 
           <div id="host-transfer-card" class="card hidden">
-            <h4 style="margin:0 0 6px;color:#f59e0b;">👑 Transfer Host</h4>
-            <p style="font-size:0.78rem;color:#94a3b8;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
+            <h4 style="margin:0 0 6px;color:#fde047;">👑 Transfer Host</h4>
+            <p style="font-size:0.78rem;color:#cbd5e1;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
             <div id="transfer-guests-area"></div>
           </div>
         </div>
@@ -219,10 +262,10 @@
 
       <div id="mobile-view" class="hidden">
         <div id="join-box" class="card">
-          <h3 style="margin-top:0;color:#ff4da6;">🎤 Join SingBarkada Party</h3>
-          <label style="font-size:0.8rem;color:#94a3b8;">Your Singer Name</label>
+          <h3 style="margin-top:0;color:#ff4da6;">🎤 Join SingBarkada Lounge</h3>
+          <label style="font-size:0.8rem;color:#cbd5e1;">Your Singer Name</label>
           <input type="text" id="nickname-input" placeholder="Enter your name..." style="margin:4px 0 10px;" />
-          <label style="font-size:0.8rem;color:#94a3b8;">6-Character Room Code (Manual Entry)</label>
+          <label style="font-size:0.8rem;color:#cbd5e1;">6-Character Room Code (Manual Entry)</label>
           <input type="text" id="manual-code-input" maxlength="6" placeholder="e.g. K9X4M2" style="margin:4px 0 10px;text-transform:uppercase;letter-spacing:3px;font-weight:800;" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="join-btn" class="btn" style="flex:1;">Join Room</button>
@@ -274,8 +317,8 @@
     <div id="view-qr" class="page-container hidden">
       <div class="card" style="text-align:center;">
         <h3 style="margin-top:0;color:#00f0ff;">📱 Scan QR or Enter Room Code</h3>
-        <p style="color:#cbd5e1;font-size:0.88rem;">Share this QR code or 6-character code so your barkada can reserve songs and send live reactions.</p>
-        <div style="font-size:0.75rem;color:#94a3b8;letter-spacing:1px;">MANUAL ROOM CODE</div>
+        <p style="color:#e2e8f0;font-size:0.88rem;">Share this QR code or 6-character code so your barkada can reserve songs and send live reactions.</p>
+        <div style="font-size:0.75rem;color:#fde047;letter-spacing:1.5px;font-weight:700;">MANUAL ROOM CODE</div>
         <div id="qr-tab-code" style="font-size:2.2rem;font-weight:900;letter-spacing:5px;color:#ff4da6;margin:4px 0;">------</div>
         <div id="qr-box"></div>
         <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
@@ -285,9 +328,18 @@
       </div>
     </div>
 
-    <div id="view-stats" class="page-container hidden">
+    <!-- Dedicated Top Songs Tab (Top 20, No Play Count) -->
+    <div id="view-topsongs" class="page-container hidden">
       <div class="card">
-        <h3 style="margin-top:0;color:#00f0ff;">📊 Party Visitor Counter (Last 30 Days)</h3>
+        <h3 style="margin-top:0;color:#fde047;">🏆 Top Songs</h3>
+        <div id="top-songs-list"><small style="color:#94a3b8;">No songs played yet</small></div>
+      </div>
+    </div>
+
+    <!-- Combined Visitor Counter + Visitor Locations Tab -->
+    <div id="view-visitors" class="page-container hidden">
+      <div class="card">
+        <h3 style="margin-top:0;color:#00f0ff;">📊 Party Visitor Counter</h3>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-num" id="stat-daily">0</div><div class="stat-label">Daily Visitors</div></div>
           <div class="stat-box"><div class="stat-num" id="stat-weekly">0</div><div class="stat-label">Weekly Visitors</div></div>
@@ -296,15 +348,7 @@
         </div>
       </div>
       <div class="card">
-        <h3 style="margin-top:0;color:#ff4da6;">🏆 Top Songs</h3>
-        <div id="top-songs-list"><small style="color:#94a3b8;">No songs played yet</small></div>
-      </div>
-    </div>
-
-    <div id="view-locations" class="page-container hidden">
-      <div class="card">
-        <h3 style="margin-top:0;color:#00f0ff;">🌍 Visitor Locations (Last 30 Days)</h3>
-        <p style="font-size:0.8rem;color:#94a3b8;margin:0 0 10px;">Locations older than 30 days are automatically removed.</p>
+        <h3 style="margin-top:0;color:#ff4da6;">🌍 Visitor Locations</h3>
         <div id="visitor-locations-list"><small style="color:#94a3b8;">No visitor locations recorded yet</small></div>
       </div>
     </div>
@@ -349,7 +393,6 @@
 
     document.getElementById("mob-user-id").textContent = userId;
 
-    // Web Audio Crowd Soundboard Synthesizer (No external MP3 files needed)
     function playPartySfx(type) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -414,7 +457,7 @@
       const valEl = document.getElementById("score-val");
       const msgEl = document.getElementById("score-msg");
       if (!overlay) return callback();
-      const score = Math.floor(91 + Math.random() * 10); // 91 to 100
+      const score = Math.floor(91 + Math.random() * 10);
       const messages = [
         "CONGRATULATIONS " + singerName.toUpperCase() + "! PANG-CONCERT!",
         "GOLDEN VOICE! GALING MO " + singerName.toUpperCase() + "!",
@@ -514,7 +557,6 @@
       });
     }
 
-    // Alternating Ticker: Now Singing <-> Next Song (#1) <-> Shoutout
     let nowSingingText = "Host Device Idle";
     let upNextText = "";
     let currentShoutoutText = "";
@@ -623,11 +665,11 @@
 
     function navigateTo(viewName) {
       toggleDrawer(false);
-      ["stage", "qr", "stats", "locations", "howto"].forEach(function(v) {
+      ["stage", "qr", "topsongs", "visitors", "howto"].forEach(function(v) {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== viewName);
         document.getElementById("nav-" + v).classList.toggle("active", v === viewName);
       });
-      if (viewName === "stats" || viewName === "locations") socket.emit("stats:get");
+      if (viewName === "topsongs" || viewName === "visitors") socket.emit("stats:get");
       if (viewName === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
     }
 
