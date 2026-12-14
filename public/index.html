@@ -8,69 +8,101 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; min-height: 100dvh; color: #f8fafc;
-      background:
-        radial-gradient(circle at 20% 15%, rgba(190, 24, 93, 0.34) 0%, transparent 45%),
-        radial-gradient(circle at 82% 20%, rgba(109, 40, 217, 0.38) 0%, transparent 50%),
-        radial-gradient(circle at 50% 85%, rgba(14, 116, 144, 0.25) 0%, transparent 55%),
-        linear-gradient(180deg, #1b062e 0%, #0d051a 52%, #06030d 100%);
-      background-attachment: fixed;
+    :root {
+      --bg-grad: radial-gradient(circle at 20% 15%, rgba(190, 24, 93, 0.34) 0%, transparent 45%),
+                 radial-gradient(circle at 82% 20%, rgba(109, 40, 217, 0.38) 0%, transparent 50%),
+                 radial-gradient(circle at 50% 85%, rgba(14, 116, 144, 0.25) 0%, transparent 55%),
+                 linear-gradient(180deg, #1b062e 0%, #0d051a 52%, #06030d 100%);
+      --card-bg: linear-gradient(160deg, rgba(32, 13, 54, 0.88), rgba(15, 9, 32, 0.92));
+      --accent-1: #ff007f;
+      --accent-2: #00f0ff;
+      --accent-gold: #fde047;
     }
+    body.theme-gold {
+      --bg-grad: radial-gradient(circle at 25% 15%, rgba(217, 119, 6, 0.32) 0%, transparent 48%),
+                 radial-gradient(circle at 80% 25%, rgba(180, 83, 9, 0.28) 0%, transparent 52%),
+                 linear-gradient(180deg, #1c1205 0%, #0e0903 55%, #050301 100%);
+      --card-bg: linear-gradient(160deg, rgba(38, 25, 8, 0.9), rgba(18, 12, 4, 0.94));
+      --accent-1: #f59e0b;
+      --accent-2: #fde047;
+      --accent-gold: #fffbeb;
+    }
+    body.theme-retro {
+      --bg-grad: radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.38) 0%, transparent 48%),
+                 radial-gradient(circle at 80% 75%, rgba(234, 179, 8, 0.24) 0%, transparent 52%),
+                 linear-gradient(180deg, #07193d 0%, #040d24 55%, #020612 100%);
+      --card-bg: linear-gradient(160deg, rgba(12, 33, 77, 0.88), rgba(6, 17, 43, 0.92));
+      --accent-1: #3b82f6;
+      --accent-2: #fde047;
+      --accent-gold: #fde047;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100dvh; color: #f8fafc; background: var(--bg-grad); background-attachment: fixed; }
     .hidden { display: none !important; }
     .app-wrap { position: relative; z-index: 1; width: 100%; min-height: 100dvh; display: flex; flex-direction: column; }
 
-    /* Karaoke Lounge Spotlights & Bokeh Lights */
+    /* Karaoke Lounge Spotlights, Disco Ball & Bokeh Lights */
     .stage-lights { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
     .beam { position: absolute; top: -20%; width: 240px; height: 155%; transform-origin: top center; filter: blur(32px); opacity: 0.32; }
-    .beam-1 { left: 12%; background: linear-gradient(180deg, #ff007f, transparent 80%); animation: sweepLeft 5.5s ease-in-out infinite alternate; }
-    .beam-2 { right: 12%; background: linear-gradient(180deg, #00f0ff, transparent 80%); animation: sweepRight 6.5s ease-in-out infinite alternate; }
+    .beam-1 { left: 12%; background: linear-gradient(180deg, var(--accent-1), transparent 80%); animation: sweepLeft 5.5s ease-in-out infinite alternate; }
+    .beam-2 { right: 12%; background: linear-gradient(180deg, var(--accent-2), transparent 80%); animation: sweepRight 6.5s ease-in-out infinite alternate; }
     .beam-3 { left: 46%; background: linear-gradient(180deg, #f59e0b, transparent 80%); animation: sweepCenter 7.5s ease-in-out infinite alternate; }
     .bokeh { position: absolute; border-radius: 50%; filter: blur(2px); opacity: 0.28; animation: bokehFloat 8s ease-in-out infinite alternate; }
-    .bokeh-1 { width: 90px; height: 90px; top: 18%; left: 8%; background: radial-gradient(circle, #ff007f, transparent 70%); }
+    .bokeh-1 { width: 90px; height: 90px; top: 18%; left: 8%; background: radial-gradient(circle, var(--accent-1), transparent 70%); }
     .bokeh-2 { width: 130px; height: 130px; top: 55%; right: 6%; background: radial-gradient(circle, #fde047, transparent 70%); animation-delay: 1.5s; }
-    .bokeh-3 { width: 110px; height: 110px; bottom: 12%; left: 22%; background: radial-gradient(circle, #00f0ff, transparent 70%); animation-delay: 3s; }
-    .bokeh-4 { width: 75px; height: 75px; top: 34%; right: 26%; background: radial-gradient(circle, #c084fc, transparent 70%); animation-delay: 2s; }
+    .bokeh-3 { width: 110px; height: 110px; bottom: 12%; left: 22%; background: radial-gradient(circle, var(--accent-2), transparent 70%); animation-delay: 3s; }
     @keyframes sweepLeft { 0% { transform: rotate(-28deg); } 100% { transform: rotate(22deg); } }
     @keyframes sweepRight { 0% { transform: rotate(28deg); } 100% { transform: rotate(-22deg); } }
     @keyframes sweepCenter { 0% { transform: rotate(-18deg); } 100% { transform: rotate(18deg); } }
     @keyframes bokehFloat { 0% { transform: translateY(0) scale(0.95); opacity: 0.22; } 100% { transform: translateY(-22px) scale(1.1); opacity: 0.36; } }
+
+    .disco-ball-wrap { position: absolute; top: 0; right: 14px; z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+    .disco-string { width: 2px; height: 14px; background: rgba(255,255,255,0.45); }
+    .disco-ball {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 35%, #64748b 75%, #1e293b 100%);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.65), 0 0 28px rgba(255, 0, 127, 0.45);
+      animation: discoSpin 4s linear infinite;
+    }
+    @keyframes discoSpin { 0% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(180deg) brightness(1.25); } 100% { filter: hue-rotate(360deg) brightness(1); } }
 
     .top-nav {
       position: relative; z-index: 50; height: 54px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: space-between; padding: 10px 16px;
       background: linear-gradient(90deg, rgba(28, 8, 46, 0.94), rgba(15, 7, 30, 0.95));
       backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(255, 0, 127, 0.45);
+      border-bottom: 1px solid var(--accent-1);
       box-shadow: 0 4px 20px rgba(255, 0, 127, 0.16);
     }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.6px; background: linear-gradient(90deg, #ff2a85, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 18px rgba(255, 0, 127, 0.25); }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.6px; background: linear-gradient(90deg, #ff2a85, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .menu-toggle { background: rgba(255, 0, 127, 0.14); border: 1px solid rgba(253, 224, 71, 0.45); color: #fde047; font-size: 1.35rem; line-height: 1; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
     .nav-drawer {
-      position: absolute; top: 100%; right: 12px; width: min(295px, 92vw);
+      position: absolute; top: 100%; right: 12px; width: min(305px, 92vw);
       background: linear-gradient(180deg, rgba(29, 10, 48, 0.98), rgba(14, 7, 28, 0.98));
       backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 0, 127, 0.55); border-radius: 14px; padding: 10px;
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 24px rgba(255, 0, 127, 0.2);
+      border: 1px solid var(--accent-1); border-radius: 14px; padding: 10px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
       display: flex; flex-direction: column; gap: 6px; z-index: 60;
     }
-    .drawer-item { width: 100%; text-align: left; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.06); padding: 11px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-    .drawer-item.active { background: linear-gradient(90deg, #ff007f, #7000ff); border-color: #fde047; box-shadow: 0 0 14px rgba(255, 0, 127, 0.35); }
+    .drawer-item { width: 100%; text-align: left; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.06); padding: 10px 13px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .drawer-item.active { background: linear-gradient(90deg, var(--accent-1), #7000ff); border-color: #fde047; }
+    .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .theme-chip { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 6px 4px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
 
-    .btn { background: linear-gradient(90deg, #ff007f, #7928ca); color: #fff; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; box-shadow: 0 3px 12px rgba(255, 0, 127, 0.25); }
+    .btn { background: linear-gradient(90deg, var(--accent-1), #7928ca); color: #fff; border: none; padding: 9px 13px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
     .btn:active { transform: scale(0.97); }
-    .btn:disabled, .btn.is-reserved { background: rgba(148, 163, 184, 0.22); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.35); box-shadow: none; cursor: not-allowed; pointer-events: none; transform: none; }
-    .btn-cyan { background: linear-gradient(90deg, #00c6ff, #0072ff); box-shadow: 0 3px 12px rgba(0, 198, 255, 0.25); }
+    .btn:disabled, .btn.is-reserved { background: rgba(148, 163, 184, 0.22); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.35); cursor: not-allowed; pointer-events: none; transform: none; }
+    .btn-cyan { background: linear-gradient(90deg, #00c6ff, #0072ff); }
     .btn-gold { background: linear-gradient(90deg, #f59e0b, #d97706); color: #fff; }
-    .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); box-shadow: none; }
+    .btn-green { background: linear-gradient(90deg, #10b981, #059669); color: #fff; }
+    .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
     .btn-danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
 
-    /* KTV Lounge Neon Cards Across All Tabs */
     .card {
-      background: linear-gradient(160deg, rgba(32, 13, 54, 0.86), rgba(15, 9, 32, 0.9));
+      background: var(--card-bg);
       backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 0, 127, 0.32);
+      border: 1px solid rgba(255, 0, 127, 0.35);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       padding: 15px; border-radius: 16px; margin-bottom: 12px; width: 100%;
     }
@@ -79,7 +111,7 @@
     /* Locked Viewport Split Layout on Mobile */
     #host-view { display: flex; flex-direction: column; height: calc(100dvh - 54px); overflow: hidden; }
     .stage-column { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 10px 12px 8px 12px; background: rgba(14, 5, 26, 0.96); border-bottom: 1px solid rgba(255, 0, 127, 0.4); z-index: 30; }
-    #stage { position: relative; background: #05020c; border-radius: 14px; border: 2px solid rgba(255, 0, 127, 0.55); box-shadow: 0 0 26px rgba(255, 0, 127, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
+    #stage { position: relative; background: #05020c; border-radius: 14px; border: 2px solid var(--accent-1); box-shadow: 0 0 26px rgba(255, 0, 127, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
     #yt-player-container { position: relative; width: 100%; height: 100%; }
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
@@ -107,7 +139,7 @@
     #host-sidebar { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px; }
 
     @media (min-width: 820px) {
-      #host-view { display: grid; grid-template-columns: minmax(0, 1fr) 350px; height: calc(100dvh - 54px); gap: 14px; padding: 14px; overflow: hidden; }
+      #host-view { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100dvh - 54px); gap: 14px; padding: 14px; overflow: hidden; }
       .stage-column { padding: 0; background: transparent; border-bottom: none; height: 100%; }
       #stage { aspect-ratio: auto; max-height: none; height: calc(100% - 46px); }
       #host-sidebar { height: 100%; padding: 0; overflow-y: auto; }
@@ -138,6 +170,7 @@
     .queue-row:last-child { border-bottom: none; }
     .queue-text { flex: 1; min-width: 0; word-break: break-word; font-size: 0.88rem; }
     .singer-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35); margin-top: 3px; }
+    .score-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: rgba(253, 224, 71, 0.16); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.45); }
     .shoutout-tag { display: inline-block; font-size: 0.74rem; color: #fde047; margin-left: 6px; font-style: italic; }
 
     .search-bar { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -171,7 +204,6 @@
     <div class="bokeh bokeh-1"></div>
     <div class="bokeh bokeh-2"></div>
     <div class="bokeh bokeh-3"></div>
-    <div class="bokeh bokeh-4"></div>
   </div>
   <div class="app-wrap">
     <nav class="top-nav">
@@ -180,9 +212,15 @@
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
         <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>📱 QR & Room Code</span></button>
+        <button id="nav-leaderboard" class="drawer-item" onclick="navigateTo('leaderboard')"><span>🏅 Barkada Leaderboard</span></button>
         <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
         <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors & Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join</span></button>
+        <div class="theme-row">
+          <button class="theme-chip" onclick="setLoungeTheme('')">Neon KTV</button>
+          <button class="theme-chip" onclick="setLoungeTheme('theme-gold')">VIP Gold</button>
+          <button class="theme-chip" onclick="setLoungeTheme('theme-retro')">90s Retro</button>
+        </div>
       </div>
     </nav>
 
@@ -190,11 +228,13 @@
       <div id="host-view" class="hidden">
         <div class="stage-column">
           <div id="stage">
+            <div class="disco-ball-wrap"><div class="disco-string"></div><div class="disco-ball"></div></div>
             <div id="reaction-layer"></div>
             <div id="videoke-score-overlay" class="hidden">
               <div style="font-size:0.85rem;color:#00f0ff;font-weight:800;letter-spacing:2px;">VIDEOKE SCORE</div>
               <div id="score-val" class="score-number">98</div>
               <div id="score-msg" style="font-size:0.95rem;font-weight:800;color:#fde047;margin-top:4px;">CONGRATULATIONS! PANG-CONCERT!</div>
+              <div style="font-size:0.72rem;color:#cbd5e1;margin-top:6px;">Scored from song completion & live crowd hype</div>
             </div>
             <div id="party-welcome-art" class="party-stage-art">
               <svg class="singer-svg" viewBox="0 0 240 160" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -230,10 +270,14 @@
               <span style="font-size:0.78rem;color:#00f0ff;font-weight:800;">HOST DEVICE CONTROLS</span>
               <span id="host-mini-code" style="font-size:0.85rem;font-weight:900;color:#fde047;letter-spacing:2px;">------</span>
             </div>
-            <div class="controls-row">
+            <div class="controls-row" style="margin-bottom:8px;">
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="hostCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
+            </div>
+            <div class="controls-row">
+              <button id="scoring-toggle-btn" class="btn btn-dark" onclick="toggleHostScoring()">🎯 Videoke Scoring: OFF</button>
+              <button class="btn btn-gold" onclick="spinRandomHit('host')">🎲 Random Hit</button>
             </div>
           </div>
 
@@ -243,7 +287,10 @@
               <input type="text" id="host-search-input" placeholder="Search karaoke song..." />
               <button type="submit" class="btn">Search</button>
             </form>
-            <input type="text" id="host-shoutout-input" maxlength="60" placeholder="Optional shoutout (e.g. Para kay birthday celebrant!)" style="margin-bottom:8px;font-size:0.82rem;padding:8px 10px;" />
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input type="text" id="host-duet-input" maxlength="30" placeholder="Duet partner (optional)" style="font-size:0.8rem;padding:7px 9px;" />
+              <input type="text" id="host-shoutout-input" maxlength="60" placeholder="Shoutout (optional)" style="font-size:0.8rem;padding:7px 9px;" />
+            </div>
             <div id="host-search-results"></div>
           </div>
 
@@ -288,6 +335,7 @@
               <button class="btn btn-cyan" onclick="sendCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="sendCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="sendCmd('skip')">⏭ Skip</button>
+              <button class="btn btn-gold" onclick="spinRandomHit('mobile')">🎲 Random Hit</button>
             </div>
             <div class="emoji-bar">
               <button class="emoji-btn" onclick="sendReaction('🔥')">🔥</button>
@@ -306,7 +354,10 @@
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">Search & Reserve Songs</h4>
             <form id="search-form" class="search-bar"><input type="text" id="search-input" placeholder="Song title or artist..." /><button type="submit" class="btn">Search</button></form>
-            <input type="text" id="mob-shoutout-input" maxlength="60" placeholder="Optional shoutout / dedication..." style="margin-bottom:8px;font-size:0.82rem;padding:8px 10px;" />
+            <div style="display:flex;gap:6px;margin-bottom:8px;">
+              <input type="text" id="mob-duet-input" maxlength="30" placeholder="Duet partner (optional)" style="font-size:0.8rem;padding:7px 9px;" />
+              <input type="text" id="mob-shoutout-input" maxlength="60" placeholder="Shoutout (optional)" style="font-size:0.8rem;padding:7px 9px;" />
+            </div>
             <div id="search-results"></div>
           </div>
           <div class="card"><h4 style="margin:0 0 8px;color:#ff4da6;">Reserved Lineup (FIFO)</h4><div id="mob-queue-list"></div></div>
@@ -328,6 +379,23 @@
       </div>
     </div>
 
+    <!-- Barkada Leaderboard Tab with Scoring Explanation & Social Media Poster Export -->
+    <div id="view-leaderboard" class="page-container hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3 style="margin:0;color:#fde047;">🏅 Barkada Leaderboard</h3>
+          <span id="lb-scoring-badge" class="singer-pill">Scoring: OFF</span>
+        </div>
+        <p style="font-size:0.82rem;color:#cbd5e1;line-height:1.5;margin:0 0 12px;background:rgba(0,0,0,0.28);padding:9px 11px;border-radius:10px;border-left:3px solid #fde047;">
+          <strong>How Scoring Works:</strong> When the Host turns <em>Videoke Scoring</em> ON, each completed song receives a score from <strong>91 to 100</strong> based on full song completion plus live crowd reactions and soundboard cheers during the performance. Both main singers and tagged duet partners earn points and appear ranked below.
+        </p>
+        <div id="barkada-leaderboard-list" style="margin-bottom:14px;">
+          <small style="color:#94a3b8;">No scored performances yet. Turn Videoke Scoring ON in Host Controls to start ranking singers!</small>
+        </div>
+        <button class="btn" style="width:100%;font-size:0.95rem;padding:11px;" onclick="downloadAndShareLeaderboard()">📸 Download & Share Recap Card</button>
+      </div>
+    </div>
+
     <!-- Dedicated Top Songs Tab (Top 20, No Play Count) -->
     <div id="view-topsongs" class="page-container hidden">
       <div class="card">
@@ -336,7 +404,7 @@
       </div>
     </div>
 
-    <!-- Combined Visitor Counter + Visitor Locations Tab -->
+    <!-- Combined Visitor Counter + Visitor Locations (30-Day Nation + Flag) Tab -->
     <div id="view-visitors" class="page-container hidden">
       <div class="card">
         <h3 style="margin-top:0;color:#00f0ff;">📊 Party Visitor Counter</h3>
@@ -360,7 +428,7 @@
           <li><strong>Start the Host Device:</strong> On the Party Stage screen, tap <em>Start Host Device</em> to generate your 6-character Room Code and QR code.</li>
           <li><strong>Open QR & Room Code:</strong> Tap <strong>☰ → QR & Room Code</strong> to display the scannable QR code on screen.</li>
           <li><strong>Join from Any Phone:</strong> Scan the QR code with your phone camera—or open this link with <code>?mode=join</code>, enter your name and the <strong>6-character code</strong>, and tap <em>Join Room</em>.</li>
-          <li><strong>Transfer Host:</strong> Under <em>Transfer Host</em>, select any connected guest ID and tap <em>Transfer Host</em>. Playback pauses immediately so the new Host can press Play to continue.</li>
+          <li><strong>Optional Videoke Scoring & Leaderboard:</strong> Toggle <em>Videoke Scoring: ON</em> in Host Controls to score completed performances and download a shareable <strong>Barkada Leaderboard</strong> recap card.</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
@@ -378,6 +446,7 @@
     let activeRoomId = null;
     let isHostDevice = !(roomParam || modeParam === "join");
     let joined = false;
+    let scoringEnabled = false;
     let ytPlayer = null;
     let ytApiReady = Boolean(window.YT && window.YT.Player);
     let pendingLoad = null;
@@ -390,8 +459,19 @@
     let activeReservedIds = new Set();
     let blockedYoutubeIds = new Set();
     let latestTopSongs = [];
+    let latestLeaderboard = [];
 
     document.getElementById("mob-user-id").textContent = userId;
+
+    // Apply saved lounge theme
+    const savedTheme = localStorage.getItem("k_theme") || "";
+    if (savedTheme) document.body.classList.add(savedTheme);
+    function setLoungeTheme(cls) {
+      document.body.classList.remove("theme-gold", "theme-retro");
+      if (cls) document.body.classList.add(cls);
+      localStorage.setItem("k_theme", cls);
+      toggleDrawer(false);
+    }
 
     function playPartySfx(type) {
       try {
@@ -452,12 +532,22 @@
       } catch (e) {}
     }
 
-    function showVideokeScoreSplash(singerName, callback) {
+    function burstConfetti() {
+      const emojis = ["🎊", "✨", "🎉", "⭐", "🎤"];
+      for (let i = 0; i < 12; i++) {
+        setTimeout(function() {
+          spawnFloater(emojis[Math.floor(Math.random() * emojis.length)]);
+        }, i * 110);
+      }
+    }
+
+    function showVideokeScoreSplash(scoreResult, callback) {
       const overlay = document.getElementById("videoke-score-overlay");
       const valEl = document.getElementById("score-val");
       const msgEl = document.getElementById("score-msg");
-      if (!overlay) return callback();
-      const score = Math.floor(91 + Math.random() * 10);
+      if (!overlay || !scoreResult) return callback();
+      const score = scoreResult.score;
+      const singerName = scoreResult.singerName;
       const messages = [
         "CONGRATULATIONS " + singerName.toUpperCase() + "! PANG-CONCERT!",
         "GOLDEN VOICE! GALING MO " + singerName.toUpperCase() + "!",
@@ -467,10 +557,174 @@
       msgEl.textContent = messages[Math.floor(Math.random() * messages.length)];
       overlay.classList.remove("hidden");
       playPartySfx("cheer");
+      if (score >= 95) burstConfetti();
       setTimeout(function() {
         overlay.classList.add("hidden");
         callback();
-      }, 2800);
+      }, 3000);
+    }
+
+    function updateScoringUi(enabled) {
+      scoringEnabled = Boolean(enabled);
+      const btn = document.getElementById("scoring-toggle-btn");
+      if (btn) {
+        btn.textContent = scoringEnabled ? "🎯 Videoke Scoring: ON" : "🎯 Videoke Scoring: OFF";
+        btn.classList.toggle("btn-green", scoringEnabled);
+        btn.classList.toggle("btn-dark", !scoringEnabled);
+      }
+      const badge = document.getElementById("lb-scoring-badge");
+      if (badge) {
+        badge.textContent = scoringEnabled ? "Scoring: ON" : "Scoring: OFF";
+        badge.style.color = scoringEnabled ? "#34d399" : "#94a3b8";
+      }
+    }
+
+    function toggleHostScoring() {
+      if (!activeRoomId) return alert("Tap Start Host Device first!");
+      socket.emit("room:toggleScoring", { roomId: activeRoomId, enabled: !scoringEnabled }, function(res) {
+        if (res && typeof res.scoringEnabled === "boolean") updateScoringUi(res.scoringEnabled);
+      });
+    }
+
+    function renderLeaderboard(list) {
+      latestLeaderboard = list || [];
+      const div = document.getElementById("barkada-leaderboard-list");
+      if (!div) return;
+      if (!latestLeaderboard.length) {
+        div.innerHTML = '<small style="color:#94a3b8;">No scored performances yet. Turn Videoke Scoring ON in Host Controls to start ranking singers!</small>';
+        return;
+      }
+      const medals = ["🥇", "🥈", "🥉"];
+      div.innerHTML = latestLeaderboard.map(function(entry, idx) {
+        const rankIcon = medals[idx] || ("#" + (idx + 1));
+        return '<div class="queue-row">' +
+          '<div class="queue-text"><strong>' + rankIcon + ' ' + entry.name + '</strong><br/>' +
+          '<small style="color:#94a3b8;">Songs Sung: ' + entry.songsSung + ' • Total Pts: ' + entry.totalPoints + '</small></div>' +
+          '<span class="score-pill">Best: ' + entry.bestScore + '</span>' +
+        '</div>';
+      }).join("");
+    }
+
+    async function downloadAndShareLeaderboard() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext("2d");
+
+      // KTV Lounge Background Gradient
+      const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+      bg.addColorStop(0, "#24073d");
+      bg.addColorStop(0.5, "#110624");
+      bg.addColorStop(1, "#05020d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Spotlight Glows
+      const glow1 = ctx.createRadialGradient(220, 180, 20, 220, 180, 460);
+      glow1.addColorStop(0, "rgba(255, 0, 127, 0.35)");
+      glow1.addColorStop(1, "rgba(255, 0, 127, 0)");
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      const glow2 = ctx.createRadialGradient(860, 260, 20, 860, 260, 480);
+      glow2.addColorStop(0, "rgba(0, 240, 255, 0.28)");
+      glow2.addColorStop(1, "rgba(0, 240, 255, 0)");
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Neon Outer Frame
+      ctx.strokeStyle = "#ff007f";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(42, 42, 996, 1266);
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(58, 58, 964, 1234);
+
+      // Webapp Logo Header
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 62px system-ui, sans-serif";
+      ctx.fillText("🎤 SINGBARKADA", 540, 150);
+
+      ctx.fillStyle = "#00f0ff";
+      ctx.font = "bold 36px system-ui, sans-serif";
+      ctx.fillText("BARKADA LEADERBOARD", 540, 212);
+
+      const dateStr = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "26px system-ui, sans-serif";
+      ctx.fillText(dateStr + (activeRoomId ? "  •  ROOM " + activeRoomId : ""), 540, 262);
+
+      // Divider
+      ctx.strokeStyle = "rgba(253, 224, 71, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(120, 300);
+      ctx.lineTo(960, 300);
+      ctx.stroke();
+
+      // Ranked Singers List
+      const rows = latestLeaderboard.slice(0, 8);
+      if (!rows.length) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 34px system-ui, sans-serif";
+        ctx.fillText("Ready for the next KTV showdown!", 540, 620);
+      } else {
+        const medals = ["🥇", "🥈", "🥉"];
+        rows.forEach(function(item, i) {
+          const y = 375 + i * 102;
+          ctx.fillStyle = i === 0 ? "rgba(253, 224, 71, 0.16)" : "rgba(255, 255, 255, 0.07)";
+          ctx.fillRect(100, y - 54, 880, 84);
+
+          ctx.textAlign = "left";
+          ctx.fillStyle = i === 0 ? "#fde047" : "#ffffff";
+          ctx.font = "bold 34px system-ui, sans-serif";
+          const label = (medals[i] || ("#" + (i + 1))) + "  " + item.name;
+          ctx.fillText(label.slice(0, 26), 125, y);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#00f0ff";
+          ctx.font = "bold 30px system-ui, sans-serif";
+          ctx.fillText("Best: " + item.bestScore + "  (" + item.songsSung + " sang)", 955, y);
+        });
+      }
+
+      // Website URL Footer Stamp
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ff4da6";
+      ctx.font = "bold 28px system-ui, sans-serif";
+      ctx.fillText("Sing with your barkada live at:", 540, 1210);
+
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 32px system-ui, sans-serif";
+      ctx.fillText(window.location.origin, 540, 1258);
+
+      canvas.toBlob(async function(blob) {
+        if (!blob) return;
+        const fileName = "SingBarkada-Leaderboard-" + Date.now() + ".png";
+        const file = new File([blob], fileName, { type: "image/png" });
+
+        // Trigger instant download first
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+
+        // Also open native mobile social share sheet if supported
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: "SingBarkada Leaderboard",
+              text: "Check out our SingBarkada karaoke scores! Join at " + window.location.origin,
+              files: [file]
+            });
+          } catch (e) {}
+        }
+      }, "image/png");
     }
 
     window.onYouTubeIframeAPIReady = function() {
@@ -626,9 +880,38 @@
           youtubeId: song.youtubeId,
           userId: userId,
           nickname: nickname || (isHostDevice ? "Host Device" : "Guest"),
+          duetPartner: "",
           shoutout: ""
         }
       });
+    }
+
+    async function spinRandomHit(source) {
+      if (!activeRoomId) return alert("Start or join a party room first!");
+      const randomQueries = [
+        "OPM karaoke hits", "90s karaoke hits", "party karaoke classics",
+        "videoke top hits", "80s rock karaoke", "pop karaoke hits"
+      ];
+      const q = randomQueries[Math.floor(Math.random() * randomQueries.length)];
+      try {
+        const res = await fetch("/api/search?q=" + encodeURIComponent(q));
+        const list = await res.json();
+        const available = list.filter(function(v) { return !activeReservedIds.has(v.youtubeId); });
+        if (!available.length) return alert("No unreserved songs found—try again!");
+        const pick = available[Math.floor(Math.random() * available.length)];
+        socket.emit("queue:add", {
+          roomId: activeRoomId,
+          song: {
+            title: pick.title,
+            youtubeId: pick.youtubeId,
+            userId: userId,
+            nickname: nickname || (isHostDevice ? "Host Device" : "Guest"),
+            duetPartner: "",
+            shoutout: "🎲 Random Barkada Hit!"
+          }
+        });
+        alert("🎲 Reserved Random Hit: " + pick.title);
+      } catch (e) {}
     }
 
     socket.emit("visitor:register", { visitorId: userId });
@@ -646,7 +929,7 @@
       if (locDiv) {
         locDiv.innerHTML = (s.locations && s.locations.length)
           ? s.locations.map(function(item, idx) {
-              return '<div class="queue-row"><div class="queue-text"><strong>' + (idx + 1) + '. 📍 ' + item.location + '</strong></div><span class="singer-pill">' + item.count + (item.count === 1 ? ' visitor' : ' visitors') + '</span></div>';
+              return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + item.flag + ' ' + item.nation + '</strong></div><span class="singer-pill">' + item.count + (item.count === 1 ? ' visitor' : ' visitors') + '</span></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No visitor locations recorded yet</small>';
       }
@@ -665,7 +948,7 @@
 
     function navigateTo(viewName) {
       toggleDrawer(false);
-      ["stage", "qr", "topsongs", "visitors", "howto"].forEach(function(v) {
+      ["stage", "qr", "leaderboard", "topsongs", "visitors", "howto"].forEach(function(v) {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== viewName);
         document.getElementById("nav-" + v).classList.toggle("active", v === viewName);
       });
@@ -755,6 +1038,10 @@
       }).join("");
     }
 
+    function formatSingerDisplay(item) {
+      return item.duetPartner ? (item.nickname + " & " + item.duetPartner) : item.nickname;
+    }
+
     function loadTrackOnHostStage(track, startPaused) {
       const box = document.getElementById("yt-player-container");
       const art = document.getElementById("party-welcome-art");
@@ -777,7 +1064,7 @@
       isLoadingTrack = !startPaused;
       if (!startPaused) setTimeout(function() { isLoadingTrack = false; }, 2500);
       art.classList.add("hidden"); box.classList.remove("hidden");
-      nowSingingText = (startPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + track.title + " (" + track.nickname + ")";
+      nowSingingText = (startPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + track.title + " (" + formatSingerDisplay(track) + ")";
       tickerStep = 0;
       updateStatusTicker(true);
       if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
@@ -865,8 +1152,8 @@
       if (!isHostDevice) return;
       const track = payload && payload.track !== undefined ? payload.track : payload;
       const startPaused = Boolean(payload && payload.startPaused);
-      if (payload && payload.showScore && payload.previousSinger) {
-        showVideokeScoreSplash(payload.previousSinger, function() {
+      if (payload && payload.scoreResult) {
+        showVideokeScoreSplash(payload.scoreResult, function() {
           loadTrackOnHostStage(track, startPaused);
         });
       } else {
@@ -889,14 +1176,16 @@
 
     socket.on("room:state", function(d) {
       syncReservedIds(d);
+      updateScoringUi(d.scoringEnabled);
+      renderLeaderboard(d.leaderboard || []);
       if (isHostDevice) {
         renderTransferGuests(d.guests || []);
         if (d.nowPlaying) {
-          nowSingingText = (d.isPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + d.nowPlaying.title + " (" + d.nowPlaying.nickname + ")";
+          nowSingingText = (d.isPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + d.nowPlaying.title + " (" + formatSingerDisplay(d.nowPlaying) + ")";
           updateStatusTicker(true);
         }
         if (d.queue.length > 0) {
-          upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + d.queue[0].nickname + ")";
+          upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + formatSingerDisplay(d.queue[0]) + ")";
         } else {
           upNextText = "";
           tickerStep = 0;
@@ -905,7 +1194,7 @@
         document.getElementById("host-queue-list").innerHTML = d.queue.length
           ? d.queue.map(function(item, i) {
               const shout = item.shoutout ? '<span class="shoutout-tag">“' + item.shoutout + '”</span>' : '';
-              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span>' + shout + '</div></div>';
+              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + formatSingerDisplay(item) + '</span>' + shout + '</div></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No songs reserved</small>';
       } else {
@@ -959,8 +1248,11 @@
       const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       const shoutInput = document.getElementById("host-shoutout-input");
+      const duetInput = document.getElementById("host-duet-input");
       const shoutout = shoutInput ? shoutInput.value.trim() : "";
+      const duetPartner = duetInput ? duetInput.value.trim() : "";
       if (shoutInput) shoutInput.value = "";
+      if (duetInput) duetInput.value = "";
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
       btn.disabled = true;
@@ -972,6 +1264,7 @@
           youtubeId: s.youtubeId,
           userId: userId,
           nickname: nickname || "Host Device",
+          duetPartner: duetPartner,
           shoutout: shoutout
         }
       });
@@ -1044,8 +1337,11 @@
       const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       const shoutInput = document.getElementById("mob-shoutout-input");
+      const duetInput = document.getElementById("mob-duet-input");
       const shoutout = shoutInput ? shoutInput.value.trim() : "";
+      const duetPartner = duetInput ? duetInput.value.trim() : "";
       if (shoutInput) shoutInput.value = "";
+      if (duetInput) duetInput.value = "";
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
       btn.disabled = true;
@@ -1057,6 +1353,7 @@
           youtubeId: s.youtubeId,
           userId: userId,
           nickname: nickname,
+          duetPartner: duetPartner,
           shoutout: shoutout
         }
       });
@@ -1067,12 +1364,14 @@
     function sendSfx(sfx) { socket.emit("party:sfx", { roomId: activeRoomId, sfx: sfx }); }
     function renderMobile(d) {
       syncReservedIds(d);
+      updateScoringUi(d.scoringEnabled);
+      renderLeaderboard(d.leaderboard || []);
       const statusPrefix = d.isPaused ? "⏸ Paused: " : "";
-      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
+      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + formatSingerDisplay(d.nowPlaying) : "Nothing playing";
       document.getElementById("mob-queue-list").innerHTML = d.queue.length
         ? d.queue.map(function(item, i) {
             const shout = item.shoutout ? '<span class="shoutout-tag">“' + item.shoutout + '”</span>' : '';
-            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span>' + shout + '</div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>';
+            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + formatSingerDisplay(item) + '</span>' + shout + '</div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>';
           }).join("")
         : '<small style="color:#94a3b8;">No songs reserved</small>';
     }
