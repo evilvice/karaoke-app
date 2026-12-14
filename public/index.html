@@ -65,7 +65,7 @@
       border-bottom: 1px solid var(--accent-1);
       box-shadow: 0 4px 20px rgba(255, 0, 127, 0.16);
     }
-    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.6px; background: linear-gradient(90deg, #ff2a85, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: clamp(1.05rem, 3vw, 1.35rem); letter-spacing: 0.6px; background: linear-gradient(90deg, #ff2a85, #fde047, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
     .menu-toggle { background: rgba(255, 0, 127, 0.14); border: 1px solid rgba(253, 224, 71, 0.45); color: #fde047; font-size: 1.35rem; line-height: 1; padding: 7px 12px; border-radius: 10px; cursor: pointer; }
     .nav-drawer {
       position: absolute; top: 100%; right: 12px; width: min(310px, 92vw);
@@ -114,6 +114,13 @@
       border: 1px solid rgba(255, 0, 127, 0.35);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       padding: 15px; border-radius: 16px; margin-bottom: 12px; width: 100%;
+    }
+    .page-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 6, 22, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
     input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #090616 inset !important; -webkit-text-fill-color: #fff !important; }
@@ -364,7 +371,7 @@
   </div>
   <div class="app-wrap">
     <nav class="top-nav">
-      <div class="brand">🎤 SINGBARKADA</div>
+      <div class="brand" onclick="navigateTo('stage')">🎤 SINGBARKADA</div>
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
@@ -525,7 +532,7 @@
         <div id="qr-box"></div>
         <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button id="refresh-qr-btn" class="btn btn-cyan" onclick="refreshHostQr()">🔄 Refresh QR (Keep Songs & Guests)</button>
-          <button class="btn btn-dark" onclick="navigateTo('stage')">Back to Stage</button>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
       </div>
     </div>
@@ -533,15 +540,22 @@
     <!-- Dedicated Top Songs Tab (Top 20, No Play Count) -->
     <div id="view-topsongs" class="page-container hidden">
       <div class="card">
-        <h3 style="margin-top:0;color:#fde047;">🏆 Top Songs</h3>
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#fde047;">🏆 Top Songs</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
         <div id="top-songs-list"><small style="color:#94a3b8;">No songs played yet</small></div>
+        <button class="btn" style="width:100%;margin-top:14px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
 
     <!-- Combined Visitor Counter + Visitor Locations (30-Day Nation + Flag) Tab -->
     <div id="view-visitors" class="page-container hidden">
       <div class="card">
-        <h3 style="margin-top:0;color:#00f0ff;">📊 Party Visitor Counter</h3>
+        <div class="page-header-row">
+          <h3 style="margin:0;color:#00f0ff;">📊 Party Visitor Counter</h3>
+          <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
+        </div>
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-num" id="stat-daily">0</div><div class="stat-label">Daily Visitors</div></div>
           <div class="stat-box"><div class="stat-num" id="stat-weekly">0</div><div class="stat-label">Weekly Visitors</div></div>
@@ -552,6 +566,7 @@
       <div class="card">
         <h3 style="margin-top:0;color:#ff4da6;">🌍 Visitor Locations</h3>
         <div id="visitor-locations-list"><small style="color:#94a3b8;">No visitor locations recorded yet</small></div>
+        <button class="btn" style="width:100%;margin-top:14px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
 
@@ -967,479 +982,4 @@
     });
 
     function toggleDrawer(forceState) {
-      const drawer = document.getElementById("nav-drawer");
-      if (typeof forceState === "boolean") drawer.classList.toggle("hidden", !forceState);
-      else drawer.classList.toggle("hidden");
-    }
-
-    document.addEventListener("click", function(e) {
-      const nav = document.querySelector(".top-nav");
-      if (nav && !nav.contains(e.target)) toggleDrawer(false);
-    });
-
-    function navigateTo(viewName) {
-      toggleDrawer(false);
-      ["stage", "qr", "topsongs", "visitors", "howto"].forEach(function(v) {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== viewName);
-        document.getElementById("nav-" + v).classList.toggle("active", v === viewName);
-      });
-      if (viewName === "topsongs" || viewName === "visitors") socket.emit("stats:get");
-      if (viewName === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    async function toggleFullscreen() {
-      const entering = !document.body.classList.contains("stage-fullscreen");
-      document.body.classList.toggle("stage-fullscreen", entering);
-      document.getElementById("fs-btn").textContent = entering ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
-      const isMobileOrTablet = window.innerWidth <= 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (entering) {
-        try {
-          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
-          }
-          if (isMobileOrTablet && screen.orientation && screen.orientation.lock) {
-            await screen.orientation.lock("landscape");
-          }
-        } catch (e) {}
-      } else {
-        try {
-          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-          if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
-        } catch (e) {}
-      }
-    }
-
-    function spawnFloater(emoji) {
-      const layer = document.getElementById("reaction-layer");
-      if (!layer) return;
-      const el = document.createElement("div");
-      el.className = "floater";
-      el.textContent = emoji;
-      el.style.left = (10 + Math.random() * 75) + "%";
-      layer.appendChild(el);
-      setTimeout(function() { el.remove(); }, 2600);
-    }
-
-    function renderQrGraphic(code) {
-      document.getElementById("qr-tab-code").textContent = code;
-      document.getElementById("host-mini-code").textContent = code;
-      const url = window.location.origin + "?room=" + code + "&t=" + Date.now();
-
-      const box = document.getElementById("qr-box");
-      box.innerHTML = "";
-      new QRCode(box, { text: url, width: 170, height: 170 });
-
-      const stageBadge = document.getElementById("stage-qr-badge");
-      const stageMiniQr = document.getElementById("stage-mini-qr");
-      const stageMiniCode = document.getElementById("stage-mini-code");
-      if (stageBadge && stageMiniQr && stageMiniCode) {
-        stageBadge.classList.remove("hidden");
-        stageMiniCode.textContent = code;
-        stageMiniQr.innerHTML = "";
-        new QRCode(stageMiniQr, { text: url, width: 84, height: 84 });
-      }
-
-      const footerQrCard = document.getElementById("footer-qr-card");
-      const footerQrBox = document.getElementById("footer-qr-box");
-      const footerQrCode = document.getElementById("footer-qr-code");
-      if (footerQrCard && footerQrBox && footerQrCode) {
-        footerQrCard.classList.remove("hidden");
-        footerQrCode.textContent = code;
-        footerQrBox.innerHTML = "";
-        new QRCode(footerQrBox, { text: url, width: 112, height: 112 });
-      }
-    }
-
-    function refreshHostQr() {
-      if (!activeRoomId) return alert("Start the Host Device on the Stage tab first.");
-      socket.emit("room:refresh", { roomId: activeRoomId }, function(res) {
-        if (res && res.roomId) {
-          renderQrGraphic(res.roomId);
-          const btn = document.getElementById("refresh-qr-btn");
-          btn.textContent = "✅ Refreshed!";
-          setTimeout(function() { btn.textContent = "🔄 Refresh QR (Keep Songs & Guests)"; }, 1500);
-        }
-      });
-    }
-
-    function applyLocalPlayerAction(action) {
-      if (!ytPlayer) return;
-      const eq = document.getElementById("stage-eq");
-      if (action === "pause" && typeof ytPlayer.pauseVideo === "function") {
-        ytPlayer.pauseVideo();
-        if (eq) eq.classList.remove("playing");
-      }
-      if (action === "resume" && typeof ytPlayer.playVideo === "function") {
-        ytPlayer.playVideo();
-        if (eq) eq.classList.add("playing");
-      }
-    }
-
-    function hostCmd(action) {
-      if (!activeRoomId) return alert("Tap Start Host Device first!");
-      applyLocalPlayerAction(action);
-      socket.emit("player:command", { roomId: activeRoomId, action: action });
-    }
-
-    function renderSearchResultsHtml(list, handlerName) {
-      const filtered = list.filter(function(v) { return !blockedYoutubeIds.has(v.youtubeId); });
-      if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
-      return filtered.map(function(v) {
-        const isRes = activeReservedIds.has(v.youtubeId);
-        return '<div class="result-item" data-ytid="' + v.youtubeId + '"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + v.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
-      }).join("");
-    }
-
-    function loadTrackOnHostStage(track, startPaused) {
-      const box = document.getElementById("yt-player-container");
-      const art = document.getElementById("party-welcome-art");
-      const eq = document.getElementById("stage-eq");
-      embedBlockedError = false;
-      if (!track) {
-        currentTrackId = null; currentYoutubeId = null; isLoadingTrack = false; pendingLoad = null;
-        if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
-        if (eq) eq.classList.remove("playing");
-        box.classList.add("hidden"); art.classList.remove("hidden");
-        nowSingingText = "Host Device Idle";
-        tickerStep = 0;
-        updateStatusTicker(true);
-        return;
-      }
-      currentTrackId = track.id;
-      currentYoutubeId = track.youtubeId;
-      isLoadingTrack = !startPaused;
-      if (!startPaused) setTimeout(function() { isLoadingTrack = false; }, 2500);
-      art.classList.add("hidden"); box.classList.remove("hidden");
-      nowSingingText = (startPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + track.title + " (" + track.nickname + ")";
-      tickerStep = 0;
-      updateStatusTicker(true);
-      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
-        if (startPaused && typeof ytPlayer.cueVideoById === "function") {
-          ytPlayer.cueVideoById(track.youtubeId);
-          if (eq) eq.classList.remove("playing");
-        } else {
-          ytPlayer.loadVideoById(track.youtubeId);
-        }
-      } else {
-        pendingLoad = { youtubeId: track.youtubeId, startPaused: Boolean(startPaused) };
-        createYtPlayerInstance();
-      }
-    }
-
-    function renderTransferGuests(guests) {
-      const area = document.getElementById("transfer-guests-area");
-      if (!area) return;
-      if (!guests || guests.length === 0) {
-        area.innerHTML = '<div style="font-size:0.82rem;color:#cbd5e1;padding:6px 0;">Waiting for guests to join the room...</div>';
-        return;
-      }
-      const currentSelect = document.getElementById("transfer-target-select");
-      const prevValue = currentSelect ? currentSelect.value : "";
-      const optionsHtml = guests.map(function(g) {
-        const selectedAttr = g.socketId === prevValue ? " selected" : "";
-        return '<option value="' + g.socketId + '"' + selectedAttr + '>' + g.nickname + ' (ID: ' + g.userId + ')</option>';
-      }).join("");
-      area.innerHTML =
-        '<div style="display:flex;gap:8px;align-items:center;">' +
-          '<select id="transfer-target-select" style="flex:1;">' + optionsHtml + '</select>' +
-          '<button class="btn btn-gold" onclick="confirmTransferHost()">👑 Transfer Host</button>' +
-        '</div>';
-    }
-
-    function confirmTransferHost() {
-      if (!activeRoomId) return;
-      const sel = document.getElementById("transfer-target-select");
-      if (!sel || !sel.value) return alert("Select a connected guest ID first.");
-      const targetSocketId = sel.value;
-      const targetLabel = sel.options[sel.selectedIndex].text;
-      if (!confirm("Transfer Host Device control to " + targetLabel + "? The video will pause immediately so they can press Play.")) return;
-      socket.emit("room:transferHost", { roomId: activeRoomId, targetSocketId: targetSocketId }, function(res) {
-        if (res && res.error) alert(res.error);
-      });
-    }
-
-    socket.on("host:roleChanged", function(data) {
-      if (data.role === "guest") {
-        isHostDevice = false;
-        joined = true;
-        activeRoomId = data.roomId;
-        sessionStorage.setItem("k_active_room", data.roomId);
-        if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
-        document.body.classList.remove("stage-fullscreen");
-        document.getElementById("stage-qr-badge").classList.add("hidden");
-        document.getElementById("host-view").classList.add("hidden");
-        document.getElementById("mobile-view").classList.remove("hidden");
-        document.getElementById("join-box").classList.add("hidden");
-        document.getElementById("remote-box").classList.remove("hidden");
-        document.getElementById("mob-room-code").textContent = data.roomId;
-        if (!nickname) nickname = "Previous Host";
-        renderMobile(data);
-        alert("Host Device transferred! You are now connected as a Guest Remote.");
-      } else if (data.role === "host") {
-        isHostDevice = true;
-        joined = false;
-        activeRoomId = data.roomId;
-        sessionStorage.removeItem("k_active_room");
-        document.getElementById("mobile-view").classList.add("hidden");
-        document.getElementById("host-view").classList.remove("hidden");
-        document.getElementById("start-host-btn").classList.add("hidden");
-        document.getElementById("host-transfer-card").classList.remove("hidden");
-        document.getElementById("idle-message").textContent = "🎶 You are now the Host Device! Press ▶ Play to resume.";
-        renderQrGraphic(activeRoomId);
-        if (ytApiReady || (window.YT && window.YT.Player)) createYtPlayerInstance();
-        loadTrackOnHostStage(data.nowPlaying, true);
-        alert("You are now the Host Device! The video is paused—tap ▶ Play whenever you are ready.");
-      }
-    });
-
-    socket.on("room:closed", function(d) {
-      sessionStorage.removeItem("k_active_room");
-      alert(d.reason || "The party room has been closed by the Host.");
-      window.location.href = window.location.pathname;
-    });
-
-    socket.on("player:load", function(payload) {
-      if (!isHostDevice) return;
-      const track = payload && payload.track !== undefined ? payload.track : payload;
-      const startPaused = Boolean(payload && payload.startPaused);
-      loadTrackOnHostStage(track, startPaused);
-    });
-
-    socket.on("player:command", function(d) {
-      if (!isHostDevice) return;
-      applyLocalPlayerAction(d.action);
-    });
-
-    socket.on("party:reaction", function(d) {
-      if (isHostDevice) spawnFloater(d.emoji);
-    });
-
-    socket.on("party:sfx", function(d) {
-      if (isHostDevice && d && d.sfx) playPartySfx(d.sfx);
-    });
-
-    socket.on("room:state", function(d) {
-      syncReservedIds(d);
-      if (isHostDevice) {
-        renderTransferGuests(d.guests || []);
-        if (d.nowPlaying) {
-          nowSingingText = (d.isPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + d.nowPlaying.title + " (" + d.nowPlaying.nickname + ")";
-          updateStatusTicker(true);
-        }
-        if (d.queue.length > 0) {
-          upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + d.queue[0].nickname + ")";
-        } else {
-          upNextText = "";
-          tickerStep = 0;
-          updateStatusTicker(true);
-        }
-        document.getElementById("host-queue-list").innerHTML = d.queue.length
-          ? d.queue.map(function(item, i) {
-              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div></div>';
-            }).join("")
-          : '<small style="color:#94a3b8;">No songs reserved</small>';
-      } else {
-        renderMobile(d);
-      }
-    });
-
-    document.getElementById("host-search-form").onsubmit = async function(e) {
-      e.preventDefault();
-      if (!activeRoomId) return alert("Tap Start Host Device first!");
-      const inp = document.getElementById("host-search-input");
-      const q = inp.value.trim();
-      if (!q) return;
-      inp.blur();
-      const div = document.getElementById("host-search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
-      const res = await fetch("/api/search?q=" + encodeURIComponent(q));
-      hostSearchCache = await res.json();
-      div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
-    };
-
-    document.getElementById("search-form").onsubmit = async function(e) {
-      e.preventDefault();
-      const inp = document.getElementById("search-input");
-      const q = inp.value.trim();
-      if (!q) return;
-      inp.blur();
-      const div = document.getElementById("search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
-      const res = await fetch("/api/search?q=" + encodeURIComponent(q));
-      searchCache = await res.json();
-      div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
-    };
-
-    if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
-
-    function initHostDevice() {
-      document.getElementById("host-view").classList.remove("hidden");
-      document.getElementById("start-host-btn").onclick = function() {
-        this.classList.add("hidden");
-        document.getElementById("host-transfer-card").classList.remove("hidden");
-        document.getElementById("idle-message").textContent = "🎶 Waiting for songs — scan the corner QR code or search below!";
-        if (ytApiReady || (window.YT && window.YT.Player)) {
-          createYtPlayerInstance();
-        }
-        socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(res) {
-          activeRoomId = res.roomId;
-          renderQrGraphic(activeRoomId);
-          if (!ytPlayer && window.YT && window.YT.Player) createYtPlayerInstance();
-        });
-      };
-    }
-
-    function hostReserveSong(ytId, btn) {
-      const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
-      if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId);
-      btn.textContent = "✓ Reserved";
-      btn.disabled = true;
-      btn.classList.add("is-reserved");
-      socket.emit("queue:add", {
-        roomId: activeRoomId,
-        song: {
-          title: s.title,
-          youtubeId: s.youtubeId,
-          userId: userId,
-          nickname: nickname || "Host Device"
-        }
-      });
-    }
-
-    function initJoinerDevice(prefillCode) {
-      document.getElementById("mobile-view").classList.remove("hidden");
-      document.getElementById("nickname-input").value = nickname;
-      document.getElementById("manual-code-input").value = prefillCode || "";
-
-      function attemptJoin(isAutoRetry) {
-        const val = document.getElementById("nickname-input").value.trim();
-        const code = document.getElementById("manual-code-input").value.toUpperCase().trim();
-        if (!val) {
-          if (!isAutoRetry) alert("Enter your singer name first.");
-          return;
-        }
-        if (code.length !== 6) {
-          if (!isAutoRetry) alert("Enter the 6-character Room Code from the Host Device.");
-          return;
-        }
-
-        const joinBtn = document.getElementById("join-btn");
-        joinBtn.disabled = true;
-        joinBtn.textContent = "Connecting...";
-        nickname = val;
-        localStorage.setItem("k_nick", nickname);
-
-        const sendJoin = function() {
-          socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
-            joinBtn.disabled = false;
-            joinBtn.textContent = "Join Room";
-            if (!res || res.error) {
-              sessionStorage.removeItem("k_active_room");
-              if (!isAutoRetry) {
-                alert("Room " + code + " not found or already closed. Ask the Host to check their screen.");
-              }
-              return;
-            }
-            activeRoomId = code;
-            joined = true;
-            sessionStorage.setItem("k_active_room", code);
-            document.getElementById("mob-room-code").textContent = code;
-            document.getElementById("join-box").classList.add("hidden");
-            document.getElementById("remote-box").classList.remove("hidden");
-            renderQrGraphic(code);
-            stopQrScanner();
-            renderMobile(res);
-          });
-        };
-
-        if (socket.connected) {
-          sendJoin();
-        } else {
-          socket.once("connect", sendJoin);
-        }
-      }
-
-      document.getElementById("join-btn").onclick = function() { attemptJoin(false); };
-
-      if (nickname && prefillCode && prefillCode.length === 6) {
-        attemptJoin(true);
-      }
-    }
-
-    function switchRoomPrompt() {
-      joined = false;
-      activeRoomId = null;
-      sessionStorage.removeItem("k_active_room");
-      document.getElementById("footer-qr-card").classList.add("hidden");
-      document.getElementById("remote-box").classList.add("hidden");
-      document.getElementById("join-box").classList.remove("hidden");
-    }
-
-    async function startQrScanner() {
-      if (!("BarcodeDetector" in window)) {
-        return alert("Your browser does not support in-page camera QR scanning. Open your phone Camera app to scan the QR code, or enter the 6-character code manually.");
-      }
-      try {
-        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        const video = document.getElementById("qr-video");
-        video.srcObject = qrStream; await video.play();
-        document.getElementById("scanner-wrap").classList.remove("hidden");
-        const detector = new BarcodeDetector({ formats: ["qr_code"] });
-        const scanLoop = async function() {
-          if (!qrStream) return;
-          try {
-            const codes = await detector.detect(video);
-            if (codes.length > 0) {
-              const raw = codes[0].rawValue;
-              const u = new URL(raw);
-              const r = (u.searchParams.get("room") || "").toUpperCase();
-              if (r.length === 6) { document.getElementById("manual-code-input").value = r; stopQrScanner(); }
-            }
-          } catch (e) {}
-          requestAnimationFrame(scanLoop);
-        };
-        scanLoop();
-      } catch (e) { alert("Camera permission denied. Please enter the 6-character code manually."); }
-    }
-
-    function stopQrScanner() {
-      if (qrStream) { qrStream.getTracks().forEach(function(t) { t.stop(); }); qrStream = null; }
-      document.getElementById("scanner-wrap").classList.add("hidden");
-    }
-
-    function queueSong(ytId, btn) {
-      const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
-      if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId);
-      btn.textContent = "✓ Reserved";
-      btn.disabled = true;
-      btn.classList.add("is-reserved");
-      socket.emit("queue:add", {
-        roomId: activeRoomId,
-        song: {
-          title: s.title,
-          youtubeId: s.youtubeId,
-          userId: userId,
-          nickname: nickname
-        }
-      });
-    }
-    function removeItem(id) { socket.emit("queue:remove", { roomId: activeRoomId, itemId: id, userId: userId }); }
-    function sendCmd(action) { socket.emit("player:command", { roomId: activeRoomId, action: action }); }
-    function sendReaction(emoji) { socket.emit("party:reaction", { roomId: activeRoomId, emoji: emoji }); }
-    function sendSfx(sfx) { socket.emit("party:sfx", { roomId: activeRoomId, sfx: sfx }); }
-    function renderMobile(d) {
-      syncReservedIds(d);
-      const statusPrefix = d.isPaused ? "⏸ Paused: " : "";
-      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
-      document.getElementById("mob-queue-list").innerHTML = d.queue.length
-        ? d.queue.map(function(item, i) {
-            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>';
-          }).join("")
-        : '<small style="color:#94a3b8;">No songs reserved</small>';
-    }
-  </script>
-</body>
-</html>
+      const drawer = document.getElementById("nav
