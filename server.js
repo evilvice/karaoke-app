@@ -16,10 +16,15 @@ const io = new Server(server, { cors: { origin: '*' } });
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-const REDIS_KEY = 'neon_karaoke_stats_v1';
+const REDIS_KEY = 'kantabay_stats_v2';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
-let statsData = { daily: {}, weekly: {}, monthly: {}, topSongs: {}, blockedVideos: [] };
+// Rolling 30-day storage: visitors are array of { id, ts, city, country }
+let statsData = {
+  visitors: [], // [{ id, ts, city, country }]
+  topSongs: {}, // { youtubeId: { title, count } }
+  blockedVideos: [] // [youtubeId]
+};
 let statsLoadedFromCloud = false;
 let lastDbError = null;
 
@@ -50,6 +55,18 @@ async function upstashCmd(commandArray) {
   }
 }
 
+function pruneOldData() {
+  const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+  if (Array.isArray(statsData.visitors)) {
+    statsData.visitors = statsData.visitors.filter(v => v && v.ts && v.ts >= thirtyDaysAgo);
+  } else {
+    statsData.visitors = [];
+  }
+  if (!Array.isArray(statsData.blockedVideos)) {
+    statsData.blockedVideos = [];
+  }
+}
+
 async function loadStats(force = false) {
   if (statsLoadedFromCloud && !force) return;
   if (UPSTASH_URL && UPSTASH_TOKEN) {
@@ -60,14 +77,13 @@ async function loadStats(force = false) {
         try {
           const parsed = JSON.parse(raw);
           statsData = {
-            daily: parsed.daily || {},
-            weekly: parsed.weekly || {},
-            monthly: parsed.monthly || {},
+            visitors: Array.isArray(parsed.visitors) ? parsed.visitors : [],
             topSongs: parsed.topSongs || {},
             blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
           };
+          pruneOldData();
         } catch (e) {
-          lastDbError = 'Invalid JSON in Redis key';
+          lastDbError = 'Invalid JSON in Redis';
         }
       }
       return;
@@ -77,17 +93,17 @@ async function loadStats(force = false) {
     if (fs.existsSync(STATS_FILE)) {
       const loaded = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
       statsData = {
-        daily: loaded.daily || {},
-        weekly: loaded.weekly || {},
-        monthly: loaded.monthly || {},
+        visitors: Array.isArray(loaded.visitors) ? loaded.visitors : [],
         topSongs: loaded.topSongs || {},
         blockedVideos: Array.isArray(loaded.blockedVideos) ? loaded.blockedVideos : []
       };
+      pruneOldData();
     }
   } catch (e) {}
 }
 
 async function saveStats() {
+  pruneOldData();
   try { fs.writeFileSync(STATS_FILE, JSON.stringify(statsData)); } catch (e) {}
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     await upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
@@ -110,7 +126,7 @@ async function isEmbeddable(youtubeId) {
   if (statsData.blockedVideos.includes(youtubeId)) return false;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 2000);
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}&format=json`,
       { signal: controller.signal }
@@ -126,38 +142,44 @@ async function isEmbeddable(youtubeId) {
   }
 }
 
-function getPeriodKeys() {
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = String(now.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(now.getUTCDate()).padStart(2, '0');
-
-  const tmp = new Date(Date.UTC(y, now.getUTCMonth(), now.getUTCDate()));
-  const dayNum = tmp.getUTCDay() || 7;
-  tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
-
-  return {
-    dayKey: `${y}-${m}-${d}`,
-    weekKey: `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`,
-    monthKey: `${y}-${m}`
-  };
+async function getIpLocation(ip) {
+  if (!ip || ip === '::1' || ip === '127.0.0.1' || ip.startsWith('192.168.') || ip.startsWith('10.')) {
+    return { city: 'Local Host', country: 'Philippines' };
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.status === 'success') {
+        return { city: data.city || 'Unknown City', country: data.country || 'Philippines' };
+      }
+    }
+  } catch (e) {}
+  return { city: 'Guest City', country: 'Philippines' };
 }
 
-async function recordVisitor(visitorId) {
+async function recordVisitor(visitorId, clientIp) {
   if (!visitorId) return;
   await loadStats();
-  const { dayKey, weekKey, monthKey } = getPeriodKeys();
-  statsData.daily[dayKey] = statsData.daily[dayKey] || [];
-  statsData.weekly[weekKey] = statsData.weekly[weekKey] || [];
-  statsData.monthly[monthKey] = statsData.monthly[monthKey] || [];
-
-  let changed = false;
-  if (!statsData.daily[dayKey].includes(visitorId)) { statsData.daily[dayKey].push(visitorId); changed = true; }
-  if (!statsData.weekly[weekKey].includes(visitorId)) { statsData.weekly[weekKey].push(visitorId); changed = true; }
-  if (!statsData.monthly[monthKey].includes(visitorId)) { statsData.monthly[monthKey].push(visitorId); changed = true; }
-  if (changed) await saveStats();
+  const now = Date.now();
+  
+  // Update timestamp if visitor already exists, or record fresh
+  let existing = statsData.visitors.find(v => v.id === visitorId);
+  if (existing) {
+    existing.ts = now;
+  } else {
+    const loc = await getIpLocation(clientIp);
+    statsData.visitors.push({
+      id: visitorId,
+      ts: now,
+      city: loc.city,
+      country: loc.country
+    });
+  }
+  await saveStats();
 }
 
 async function recordPlayedSong(song) {
@@ -171,18 +193,47 @@ async function recordPlayedSong(song) {
 }
 
 function getStatsSummary() {
-  const { dayKey, weekKey, monthKey } = getPeriodKeys();
+  pruneOldData();
+  const now = Date.now();
+  const dayAgo = now - (24 * 60 * 60 * 1000);
+  const weekAgo = now - (7 * 24 * 60 * 60 * 1000);
+  const monthAgo = now - (30 * 24 * 60 * 60 * 1000);
+
+  const dailySet = new Set();
+  const weeklySet = new Set();
+  const monthlySet = new Set();
+
+  const locationCounts = {}; // "City, Country": count
+
+  statsData.visitors.forEach(v => {
+    if (!v || !v.ts) return;
+    if (v.ts >= dayAgo) dailySet.add(v.id);
+    if (v.ts >= weekAgo) weeklySet.add(v.id);
+    if (v.ts >= monthAgo) monthlySet.add(v.id);
+
+    const locKey = `${v.city}, ${v.country}`;
+    locationCounts[locKey] = (locationCounts[locKey] || 0) + 1;
+  });
+
+  // Top 20 Songs sorted by count
   const topList = Object.entries(statsData.topSongs || {})
     .map(([youtubeId, info]) => ({ youtubeId, title: info.title, count: info.count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 20);
+
+  // Ranked Location List
+  const locList = Object.entries(locationCounts)
+    .map(([loc, count]) => ({ location: loc, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 15);
 
   return {
-    daily: (statsData.daily[dayKey] || []).length,
-    weekly: (statsData.weekly[weekKey] || []).length,
-    monthly: (statsData.monthly[monthKey] || []).length,
+    daily: dailySet.size,
+    weekly: weeklySet.size,
+    monthly: monthlySet.size,
     online: io.engine.clientsCount,
-    topSongs: topList
+    topSongs: topList,
+    locations: locList
   };
 }
 
@@ -195,11 +246,10 @@ app.get('/api/db-status', async (req, res) => {
     connected: ping === 'PONG',
     error: lastDbError,
     savedTopSongsCount: Object.keys(statsData.topSongs || {}).length,
-    blockedVideosCount: (statsData.blockedVideos || []).length
+    thirtyDayVisitorsCount: (statsData.visitors || []).length
   });
 });
 
-// --- ROOM & HOST TRANSFER MANAGEMENT ---
 const rooms = new Map();
 
 function generateRoomCode() {
@@ -283,8 +333,11 @@ app.get('/api/search', async (req, res) => {
 });
 
 io.on('connection', (socket) => {
+  const rawIp = socket.handshake.headers['x-forwarded-for'] || socket.handshake.address;
+  const ip = (rawIp || '').split(',')[0].trim();
+
   socket.on('visitor:register', async ({ visitorId }) => {
-    await recordVisitor(visitorId);
+    await recordVisitor(visitorId, ip);
     io.emit('stats:update', getStatsSummary());
   });
 
@@ -449,6 +502,13 @@ io.on('connection', (socket) => {
     const room = rooms.get(roomId);
     if (room && room.hostSocketId) {
       io.to(room.hostSocketId).emit('party:reaction', { emoji });
+    }
+  });
+
+  socket.on('party:sfx', ({ roomId, sfxName }) => {
+    const room = rooms.get(roomId);
+    if (room && room.hostSocketId) {
+      io.to(room.hostSocketId).emit('party:sfx', { sfxName });
     }
   });
 });
