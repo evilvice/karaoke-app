@@ -12,7 +12,11 @@ app.use(cors());
 app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server, {
+  cors: { origin: '*' },
+  pingTimeout: 60000,
+  pingInterval: 25000
+});
 
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
@@ -344,6 +348,8 @@ app.get('/api/db-status', async (req, res) => {
 
 // --- ROOM, SCORING & LEADERBOARD MANAGEMENT ---
 const rooms = new Map();
+const hostGraceTimers = new Map();
+const HOST_DISCONNECT_GRACE_MS = 90000; // Keep room alive 90s during Host slow-internet drops
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -383,6 +389,10 @@ function broadcastRoomState(roomId) {
 }
 
 function closeRoomPermanently(roomId, reason) {
+  if (hostGraceTimers.has(roomId)) {
+    clearTimeout(hostGraceTimers.get(roomId));
+    hostGraceTimers.delete(roomId);
+  }
   const room = rooms.get(roomId);
   if (!room) return;
   io.to(roomId).emit('room:closed', { reason: reason || 'The Host Device ended the party session.' });
@@ -506,7 +516,16 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     for (const [roomId, room] of rooms.entries()) {
       if (room.hostSocketId === socket.id) {
-        closeRoomPermanently(roomId, 'Host Device disconnected without transferring host.');
+        room.participants.delete(socket.id);
+        if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
+        const timer = setTimeout(() => {
+          const currentRoom = rooms.get(roomId);
+          if (currentRoom && currentRoom.hostSocketId === socket.id) {
+            closeRoomPermanently(roomId, 'Host Device disconnected without transferring host.');
+          }
+          hostGraceTimers.delete(roomId);
+        }, HOST_DISCONNECT_GRACE_MS);
+        hostGraceTimers.set(roomId, timer);
       } else if (room.participants.has(socket.id)) {
         room.participants.delete(socket.id);
         broadcastRoomState(roomId);
@@ -516,24 +535,68 @@ io.on('connection', (socket) => {
   });
 
   socket.on('room:create', ({ userId, nickname } = {}, cb) => {
+    const cleanUserId = userId || socket.id;
+    // Reclaim existing room if Host reconnected after slow internet
+    for (const [existingId, existingRoom] of rooms.entries()) {
+      if (existingRoom.hostUserId === cleanUserId) {
+        if (hostGraceTimers.has(existingId)) {
+          clearTimeout(hostGraceTimers.get(existingId));
+          hostGraceTimers.delete(existingId);
+        }
+        existingRoom.participants.delete(existingRoom.hostSocketId);
+        existingRoom.hostSocketId = socket.id;
+        existingRoom.participants.set(socket.id, {
+          userId: cleanUserId,
+          nickname: nickname || 'Host Device'
+        });
+        socket.join(existingId);
+        if (cb) cb({ roomId: existingId, reclaimed: true });
+        broadcastRoomState(existingId);
+        return;
+      }
+    }
+
     const roomId = generateRoomCode();
     const participants = new Map();
-    participants.set(socket.id, { userId: userId || socket.id, nickname: nickname || 'Host Device' });
+    participants.set(socket.id, { userId: cleanUserId, nickname: nickname || 'Host Device' });
     rooms.set(roomId, {
       roomId,
       hostSocketId: socket.id,
+      hostUserId: cleanUserId,
       participants,
       nowPlaying: null,
       isPaused: false,
-      scoringEnabled: false, // Default OFF per Host preference
+      scoringEnabled: false,
       currentSongHype: 0,
       leaderboard: new Map(),
       queue: [],
       lastAdvanceAt: 0
     });
     socket.join(roomId);
-    cb({ roomId });
+    if (cb) cb({ roomId });
     broadcastRoomState(roomId);
+  });
+
+  socket.on('room:reclaimHost', ({ roomId, userId }, cb) => {
+    const code = (roomId || '').toUpperCase().trim();
+    const room = rooms.get(code);
+    if (!room) return cb && cb({ error: 'Room not found' });
+    if (room.hostUserId !== userId) return cb && cb({ error: 'Not authorized as Host' });
+
+    if (hostGraceTimers.has(code)) {
+      clearTimeout(hostGraceTimers.get(code));
+      hostGraceTimers.delete(code);
+    }
+    const oldInfo = room.participants.get(room.hostSocketId);
+    room.participants.delete(room.hostSocketId);
+    room.hostSocketId = socket.id;
+    room.participants.set(socket.id, {
+      userId,
+      nickname: (oldInfo && oldInfo.nickname) || 'Host Device'
+    });
+    socket.join(code);
+    broadcastRoomState(code);
+    if (cb) cb({ ok: true, roomId: code });
   });
 
   socket.on('room:toggleScoring', ({ roomId, enabled }, cb) => {
@@ -558,22 +621,33 @@ io.on('connection', (socket) => {
   socket.on('room:join', ({ roomId, userId, nickname }, cb) => {
     const code = (roomId || '').toUpperCase().trim();
     const room = rooms.get(code);
-    if (!room) return cb({ error: 'Room not found or already closed.' });
+    if (!room) return cb && cb({ error: 'Room not found or already closed.' });
+
+    const cleanUserId = userId || socket.id;
+    // Remove stale socket entry if the same userId refreshed their browser
+    for (const [oldSockId, info] of room.participants.entries()) {
+      if (info.userId === cleanUserId && oldSockId !== socket.id && oldSockId !== room.hostSocketId) {
+        room.participants.delete(oldSockId);
+      }
+    }
+
     socket.join(code);
     room.participants.set(socket.id, {
-      userId: userId || socket.id,
+      userId: cleanUserId,
       nickname: (nickname || 'Guest').trim()
     });
     broadcastRoomState(code);
-    cb({
-      roomId: code,
-      nowPlaying: room.nowPlaying,
-      isPaused: room.isPaused,
-      scoringEnabled: room.scoringEnabled,
-      queue: room.queue,
-      guests: getConnectedGuestsList(room),
-      leaderboard: getSortedLeaderboard(room)
-    });
+    if (cb) {
+      cb({
+        roomId: code,
+        nowPlaying: room.nowPlaying,
+        isPaused: room.isPaused,
+        scoringEnabled: room.scoringEnabled,
+        queue: room.queue,
+        guests: getConnectedGuestsList(room),
+        leaderboard: getSortedLeaderboard(room)
+      });
+    }
   });
 
   socket.on('room:transferHost', ({ roomId, targetSocketId }, cb) => {
@@ -587,6 +661,7 @@ io.on('connection', (socket) => {
 
     room.isPaused = true;
     room.hostSocketId = targetSocketId;
+    room.hostUserId = newHostInfo.userId;
 
     io.to(oldHostSocketId).emit('player:command', { action: 'pause' });
     io.to(oldHostSocketId).emit('host:roleChanged', {
