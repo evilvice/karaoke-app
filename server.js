@@ -40,14 +40,12 @@ async function upstashCmd(commandArray) {
     const data = await res.json();
     if (!res.ok || data.error) {
       lastDbError = data.error || ('HTTP ' + res.status);
-      console.error('Upstash error:', lastDbError);
       return null;
     }
     lastDbError = null;
     return data.result;
   } catch (e) {
     lastDbError = e.message;
-    console.error('Upstash fetch failed:', e.message);
     return null;
   }
 }
@@ -154,7 +152,6 @@ function getStatsSummary() {
   };
 }
 
-// Diagnostic endpoint to verify Upstash Redis on Render
 app.get('/api/db-status', async (req, res) => {
   await loadStats(true);
   const ping = await upstashCmd(['PING']);
@@ -167,6 +164,7 @@ app.get('/api/db-status', async (req, res) => {
   });
 });
 
+// --- ROOM & HOST TRANSFER MANAGEMENT ---
 const rooms = new Map();
 
 function generateRoomCode() {
@@ -176,20 +174,47 @@ function generateRoomCode() {
   return rooms.has(code) ? generateRoomCode() : code;
 }
 
+function getConnectedGuestsList(room) {
+  const list = [];
+  for (const [sockId, info] of room.participants.entries()) {
+    if (sockId !== room.hostSocketId) {
+      list.push({ socketId: sockId, userId: info.userId, nickname: info.nickname });
+    }
+  }
+  return list;
+}
+
 function broadcastRoomState(roomId) {
   const room = rooms.get(roomId);
-  if (room) io.to(roomId).emit('room:state', { roomId: room.roomId, nowPlaying: room.nowPlaying, queue: room.queue });
+  if (!room) return;
+  io.to(roomId).emit('room:state', {
+    roomId: room.roomId,
+    nowPlaying: room.nowPlaying,
+    isPaused: room.isPaused,
+    queue: room.queue,
+    guests: getConnectedGuestsList(room)
+  });
+}
+
+function closeRoomPermanently(roomId, reason) {
+  const room = rooms.get(roomId);
+  if (!room) return;
+  io.to(roomId).emit('room:closed', { reason: reason || 'The Host Device ended the party session.' });
+  rooms.delete(roomId);
 }
 
 async function playNextFifo(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
   room.lastAdvanceAt = Date.now();
+  room.isPaused = false;
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
   if (room.nowPlaying) await recordPlayedSong(room.nowPlaying);
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
-  if (room.tvSocketId) io.to(room.tvSocketId).emit('player:load', room.nowPlaying);
+  if (room.hostSocketId) {
+    io.to(room.hostSocketId).emit('player:load', { track: room.nowPlaying, startPaused: false });
+  }
 }
 
 app.get('/api/search', async (req, res) => {
@@ -210,43 +235,119 @@ io.on('connection', (socket) => {
     await recordVisitor(visitorId);
     io.emit('stats:update', getStatsSummary());
   });
+
   socket.on('stats:get', async () => {
     await loadStats();
     socket.emit('stats:update', getStatsSummary());
   });
+
   socket.on('disconnect', () => {
+    for (const [roomId, room] of rooms.entries()) {
+      if (room.hostSocketId === socket.id) {
+        // Host left without transferring: close room permanently without retrieval
+        closeRoomPermanently(roomId, 'Host Device disconnected without transferring host.');
+      } else if (room.participants.has(socket.id)) {
+        room.participants.delete(socket.id);
+        broadcastRoomState(roomId);
+      }
+    }
     io.emit('stats:update', getStatsSummary());
   });
-  socket.on('room:create', ({ existingRoomId } = {}, cb) => {
-    const cleanExisting = (existingRoomId || '').toUpperCase().trim();
-    if (cleanExisting && rooms.has(cleanExisting)) {
-      const existing = rooms.get(cleanExisting);
-      existing.tvSocketId = socket.id;
-      socket.join(cleanExisting);
-      broadcastRoomState(cleanExisting);
-      if (existing.nowPlaying) socket.emit('player:load', existing.nowPlaying);
-      return cb({ roomId: cleanExisting });
-    }
+
+  // Always creates a fresh room (no old session retrieval)
+  socket.on('room:create', ({ userId, nickname } = {}, cb) => {
     const roomId = generateRoomCode();
-    rooms.set(roomId, { roomId, tvSocketId: socket.id, nowPlaying: null, queue: [], lastAdvanceAt: 0 });
+    const participants = new Map();
+    participants.set(socket.id, { userId: userId || socket.id, nickname: nickname || 'Host Device' });
+    rooms.set(roomId, {
+      roomId,
+      hostSocketId: socket.id,
+      participants,
+      nowPlaying: null,
+      isPaused: false,
+      queue: [],
+      lastAdvanceAt: 0
+    });
     socket.join(roomId);
     cb({ roomId });
+    broadcastRoomState(roomId);
   });
+
   socket.on('room:refresh', ({ roomId }, cb) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
-    room.tvSocketId = socket.id;
-    socket.join(roomId);
-    broadcastRoomState(roomId);
-    if (cb) cb({ roomId });
+    if (room.hostSocketId === socket.id) {
+      socket.join(roomId);
+      broadcastRoomState(roomId);
+      if (cb) cb({ roomId });
+    }
   });
-  socket.on('room:join', ({ roomId }, cb) => {
+
+  socket.on('room:join', ({ roomId, userId, nickname }, cb) => {
     const code = (roomId || '').toUpperCase().trim();
     const room = rooms.get(code);
-    if (!room) return cb({ error: 'Room not found' });
+    if (!room) return cb({ error: 'Room not found or already closed.' });
     socket.join(code);
-    cb({ roomId: code, nowPlaying: room.nowPlaying, queue: room.queue });
+    room.participants.set(socket.id, {
+      userId: userId || socket.id,
+      nickname: (nickname || 'Guest').trim()
+    });
+    broadcastRoomState(code);
+    cb({
+      roomId: code,
+      nowPlaying: room.nowPlaying,
+      isPaused: room.isPaused,
+      queue: room.queue,
+      guests: getConnectedGuestsList(room)
+    });
   });
+
+  // Transfer Host Device to another connected guest device
+  socket.on('room:transferHost', ({ roomId, targetSocketId }, cb) => {
+    const room = rooms.get(roomId);
+    if (!room) return cb && cb({ error: 'Room not found' });
+    if (room.hostSocketId !== socket.id) return cb && cb({ error: 'Only the current Host Device can transfer host.' });
+    if (!room.participants.has(targetSocketId)) return cb && cb({ error: 'Selected device is no longer connected.' });
+
+    const oldHostSocketId = room.hostSocketId;
+    const newHostInfo = room.participants.get(targetSocketId);
+
+    // Pause the current song immediately upon transfer
+    room.isPaused = true;
+    room.hostSocketId = targetSocketId;
+
+    // Stop playback on the previous Host Device and switch it to Guest view
+    io.to(oldHostSocketId).emit('player:command', { action: 'pause' });
+    io.to(oldHostSocketId).emit('host:roleChanged', {
+      role: 'guest',
+      roomId: room.roomId,
+      nowPlaying: room.nowPlaying,
+      isPaused: true,
+      queue: room.queue
+    });
+
+    // Promote the target device to Host Device with current song loaded in PAUSED state
+    io.to(targetSocketId).emit('host:roleChanged', {
+      role: 'host',
+      roomId: room.roomId,
+      nowPlaying: room.nowPlaying,
+      isPaused: true,
+      queue: room.queue,
+      newHostName: newHostInfo.nickname
+    });
+
+    broadcastRoomState(roomId);
+    if (cb) cb({ success: true, newHostName: newHostInfo.nickname });
+  });
+
+  // Close room explicitly when Host leaves with no transfer
+  socket.on('room:close', ({ roomId }) => {
+    const room = rooms.get(roomId);
+    if (room && room.hostSocketId === socket.id) {
+      closeRoomPermanently(roomId, 'The Host ended the party session.');
+    }
+  });
+
   socket.on('queue:add', async ({ roomId, song }) => {
     const room = rooms.get(roomId);
     if (!room) return;
@@ -254,12 +355,14 @@ io.on('connection', (socket) => {
     if (!room.nowPlaying) await playNextFifo(roomId);
     else broadcastRoomState(roomId);
   });
+
   socket.on('queue:remove', ({ roomId, itemId, userId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
     room.queue = room.queue.filter(i => !(i.id === itemId && i.userId === userId));
     broadcastRoomState(roomId);
   });
+
   socket.on('player:ended', async ({ roomId, endedTrackId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
@@ -267,16 +370,27 @@ io.on('connection', (socket) => {
     if (endedTrackId && room.nowPlaying && room.nowPlaying.id !== endedTrackId) return;
     await playNextFifo(roomId);
   });
+
   socket.on('player:command', async ({ roomId, action }) => {
     const room = rooms.get(roomId);
     if (!room) return;
-    if (action === 'skip') await playNextFifo(roomId);
-    else if (room.tvSocketId) io.to(room.tvSocketId).emit('player:command', { action });
+    if (action === 'skip') {
+      await playNextFifo(roomId);
+    } else if (action === 'pause') {
+      room.isPaused = true;
+      broadcastRoomState(roomId);
+      if (room.hostSocketId) io.to(room.hostSocketId).emit('player:command', { action: 'pause' });
+    } else if (action === 'resume') {
+      room.isPaused = false;
+      broadcastRoomState(roomId);
+      if (room.hostSocketId) io.to(room.hostSocketId).emit('player:command', { action: 'resume' });
+    }
   });
+
   socket.on('party:reaction', ({ roomId, emoji }) => {
     const room = rooms.get(roomId);
-    if (room && room.tvSocketId) {
-      io.to(room.tvSocketId).emit('party:reaction', { emoji });
+    if (room && room.hostSocketId) {
+      io.to(room.hostSocketId).emit('party:reaction', { emoji });
     }
   });
 });
