@@ -132,7 +132,6 @@
               <div class="video-click-shield"></div>
             </div>
           </div>
-          <!-- Alternating Now Playing / Next Song Bar + Fullscreen Button -->
           <div class="below-stage-bar">
             <div id="host-status-ticker">Host Device Idle</div>
             <button id="fs-btn" class="btn btn-cyan" onclick="toggleFullscreen()">⛶ Fullscreen</button>
@@ -273,14 +272,47 @@
     let isHostDevice = !(roomParam || modeParam === "join");
     let joined = false;
     let ytPlayer = null;
+    let ytApiReady = Boolean(window.YT && window.YT.Player);
+    let pendingYoutubeId = null;
     let currentTrackId = null;
     let isLoadingTrack = false;
     let searchCache = [];
     let hostSearchCache = [];
     let qrStream = null;
-
-    // Tracks all YouTube video IDs currently playing or queued so Reserve buttons stay locked
     let activeReservedIds = new Set();
+
+    window.onYouTubeIframeAPIReady = function() {
+      ytApiReady = true;
+      if (isHostDevice && activeRoomId && !ytPlayer) {
+        createYtPlayerInstance();
+      }
+    };
+
+    function createYtPlayerInstance() {
+      if (ytPlayer || !window.YT || !window.YT.Player) return;
+      ytPlayer = new YT.Player("yt-player", {
+        width: "100%", height: "100%",
+        playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1 },
+        events: {
+          onReady: function() {
+            if (pendingYoutubeId && ytPlayer && ytPlayer.loadVideoById) {
+              ytPlayer.loadVideoById(pendingYoutubeId);
+              pendingYoutubeId = null;
+            }
+          },
+          onStateChange: function(e) {
+            if (e.data === YT.PlayerState.PLAYING) { isLoadingTrack = false; }
+            if (e.data === YT.PlayerState.ENDED && !isLoadingTrack && currentTrackId) {
+              socket.emit("player:ended", { roomId: activeRoomId, endedTrackId: currentTrackId });
+            }
+          },
+          onError: function() {
+            embedBlockedError = true;
+            updateStatusTicker(true);
+          }
+        }
+      });
+    }
 
     function syncReservedIds(d) {
       const nextSet = new Set();
@@ -426,8 +458,20 @@
       });
     }
 
+    function applyLocalPlayerAction(action) {
+      if (!ytPlayer) return;
+      if (action === "pause" && typeof ytPlayer.pauseVideo === "function") {
+        ytPlayer.pauseVideo();
+      }
+      if (action === "resume" && typeof ytPlayer.playVideo === "function") {
+        ytPlayer.playVideo();
+      }
+    }
+
     function hostCmd(action) {
-      if (activeRoomId) socket.emit("player:command", { roomId: activeRoomId, action: action });
+      if (!activeRoomId) return alert("Tap Start Host Device first!");
+      applyLocalPlayerAction(action);
+      socket.emit("player:command", { roomId: activeRoomId, action: action });
     }
 
     function renderSearchResultsHtml(list, handlerName) {
@@ -440,29 +484,25 @@
     function initHostDevice() {
       document.getElementById("host-view").classList.remove("hidden");
       const savedHostRoom = sessionStorage.getItem("k_host_room");
+
+      socket.on("connect", function() {
+        socket.emit("visitor:register", { visitorId: userId });
+        if (activeRoomId) {
+          socket.emit("room:refresh", { roomId: activeRoomId });
+        }
+      });
+
       document.getElementById("start-host-btn").onclick = function() {
         this.classList.add("hidden");
         document.getElementById("idle-message").textContent = "🎶 Waiting for songs — open ☰ menu for QR code or search below!";
-        ytPlayer = new YT.Player("yt-player", {
-          width: "100%", height: "100%",
-          playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1 },
-          events: {
-            onStateChange: function(e) {
-              if (e.data === YT.PlayerState.PLAYING) { isLoadingTrack = false; }
-              if (e.data === YT.PlayerState.ENDED && !isLoadingTrack && currentTrackId) {
-                socket.emit("player:ended", { roomId: activeRoomId, endedTrackId: currentTrackId });
-              }
-            },
-            onError: function() {
-              embedBlockedError = true;
-              updateStatusTicker(true);
-            }
-          }
-        });
+        if (ytApiReady || (window.YT && window.YT.Player)) {
+          createYtPlayerInstance();
+        }
         socket.emit("room:create", { existingRoomId: savedHostRoom }, function(res) {
           activeRoomId = res.roomId;
           sessionStorage.setItem("k_host_room", activeRoomId);
           renderQrGraphic(activeRoomId);
+          if (!ytPlayer && window.YT && window.YT.Player) createYtPlayerInstance();
         });
       };
 
@@ -483,8 +523,8 @@
         const art = document.getElementById("party-welcome-art");
         embedBlockedError = false;
         if (!track) {
-          currentTrackId = null; isLoadingTrack = false;
-          if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+          currentTrackId = null; isLoadingTrack = false; pendingYoutubeId = null;
+          if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
           box.classList.add("hidden"); art.classList.remove("hidden");
           nowSingingText = "Host Device Idle";
           showingNextTicker = false;
@@ -497,13 +537,16 @@
         nowSingingText = "🎤 Now Singing: " + track.title + " (" + track.nickname + ")";
         showingNextTicker = false;
         updateStatusTicker(true);
-        if (ytPlayer && ytPlayer.loadVideoById) ytPlayer.loadVideoById(track.youtubeId);
+        if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+          ytPlayer.loadVideoById(track.youtubeId);
+        } else {
+          pendingYoutubeId = track.youtubeId;
+          createYtPlayerInstance();
+        }
       });
 
       socket.on("player:command", function(d) {
-        if (!ytPlayer) return;
-        if (d.action === "pause") ytPlayer.pauseVideo();
-        if (d.action === "resume") ytPlayer.playVideo();
+        applyLocalPlayerAction(d.action);
       });
 
       socket.on("party:reaction", function(d) { spawnFloater(d.emoji); });
@@ -622,22 +665,4 @@
     function queueSong(idx, btn) {
       const s = searchCache[idx];
       if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId);
-      btn.textContent = "✓ Reserved";
-      btn.disabled = true;
-      btn.classList.add("is-reserved");
-      socket.emit("queue:add", { roomId: activeRoomId, song: { title: s.title, youtubeId: s.youtubeId, userId: userId, nickname: nickname } });
-    }
-    function removeItem(id) { socket.emit("queue:remove", { roomId: activeRoomId, itemId: id, userId: userId }); }
-    function sendCmd(action) { socket.emit("player:command", { roomId: activeRoomId, action: action }); }
-    function sendReaction(emoji) { socket.emit("party:reaction", { roomId: activeRoomId, emoji: emoji }); }
-    function renderMobile(d) {
-      syncReservedIds(d);
-      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
-      document.getElementById("mob-queue-list").innerHTML = d.queue.length
-        ? d.queue.map(function(item, i) { return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><small style="color:#00f0ff;">🎤 ' + item.nickname + '</small></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>'; }).join("")
-        : '<small style="color:#94a3b8;">No songs reserved</small>';
-    }
-  </script>
-</body>
-</html>
+      activeReservedIds.add(s.youtubeId
