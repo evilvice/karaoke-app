@@ -39,7 +39,6 @@
     .card { background: rgba(20, 18, 48, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(0, 240, 255, 0.22); padding: 14px; border-radius: 16px; margin-bottom: 12px; width: 100%; }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 13, 28, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
 
-    /* Locked Viewport Split Layout on Mobile: Top Video Stage Fixed, Bottom Controls/Search Scrollable */
     #host-view { display: flex; flex-direction: column; height: calc(100dvh - 54px); overflow: hidden; }
     .stage-column { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 10px 12px 8px 12px; background: rgba(9, 6, 23, 0.97); border-bottom: 1px solid rgba(255, 0, 127, 0.35); z-index: 30; }
     #stage { position: relative; background: #05030e; border-radius: 14px; border: 2px solid rgba(255, 0, 127, 0.45); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
@@ -47,7 +46,6 @@
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
 
-    /* Bottom Status Bar: Switches Between Now Playing & Next Song (Only #1) */
     .below-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     #host-status-ticker { font-size: 0.85rem; font-weight: 800; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.3s ease, color 0.3s ease; color: #38bdf8; }
     #host-status-ticker.show-next { color: #ff4da6; }
@@ -122,7 +120,6 @@
 
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
-        <!-- Pinned Top Video Stage (Stays on top while scrolling below) -->
         <div class="stage-column">
           <div id="stage">
             <div id="reaction-layer"></div>
@@ -153,7 +150,6 @@
           </div>
         </div>
 
-        <!-- Scrollable Controls, Search & Transfer Host Section -->
         <div id="host-sidebar">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -181,7 +177,6 @@
             <div id="host-queue-list"></div>
           </div>
 
-          <!-- Transfer Host Card (Replaces End/Close Room) -->
           <div id="host-transfer-card" class="card hidden">
             <h4 style="margin:0 0 6px;color:#f59e0b;">👑 Transfer Host</h4>
             <p style="font-size:0.78rem;color:#94a3b8;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
@@ -296,11 +291,13 @@
     let ytApiReady = Boolean(window.YT && window.YT.Player);
     let pendingLoad = null;
     let currentTrackId = null;
+    let currentYoutubeId = null;
     let isLoadingTrack = false;
     let searchCache = [];
     let hostSearchCache = [];
     let qrStream = null;
     let activeReservedIds = new Set();
+    let blockedYoutubeIds = new Set();
 
     document.getElementById("mob-user-id").textContent = userId;
 
@@ -336,10 +333,31 @@
           onError: function() {
             embedBlockedError = true;
             updateStatusTicker(true);
+            if (currentYoutubeId) {
+              const badId = currentYoutubeId;
+              blockedYoutubeIds.add(badId);
+              removeBlockedFromResults(badId);
+              setTimeout(function() {
+                socket.emit("video:blocked", { roomId: activeRoomId, youtubeId: badId });
+              }, 1400);
+            }
           }
         }
       });
     }
+
+    function removeBlockedFromResults(badYoutubeId) {
+      hostSearchCache = hostSearchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
+      searchCache = searchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
+      document.querySelectorAll('.result-item[data-ytid="' + badYoutubeId + '"]').forEach(function(el) { el.remove(); });
+    }
+
+    socket.on("video:blocked", function(d) {
+      if (d && d.youtubeId) {
+        blockedYoutubeIds.add(d.youtubeId);
+        removeBlockedFromResults(d.youtubeId);
+      }
+    });
 
     function syncReservedIds(d) {
       const nextSet = new Set();
@@ -361,7 +379,6 @@
       });
     }
 
-    // Alternating Ticker State: Switches between Now Singing and Next Song (Only #1)
     let nowSingingText = "Host Device Idle";
     let upNextText = "";
     let showingNextTicker = false;
@@ -372,7 +389,7 @@
       if (!el) return;
       if (embedBlockedError) {
         el.classList.remove("show-next", "fading");
-        el.innerHTML = '<span style="color:#f87171;">⚠️ Video blocked by YouTube — tap Skip!</span>';
+        el.innerHTML = '<span style="color:#f87171;">⚠️ Blocked by YouTube — removing & skipping...</span>';
         return;
       }
       if (!upNextText) showingNextTicker = false;
@@ -500,9 +517,11 @@
     }
 
     function renderSearchResultsHtml(list, handlerName) {
-      return list.map(function(v, idx) {
+      const filtered = list.filter(function(v) { return !blockedYoutubeIds.has(v.youtubeId); });
+      if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
+      return filtered.map(function(v) {
         const isRes = activeReservedIds.has(v.youtubeId);
-        return '<div class="result-item"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(' + idx + ', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
+        return '<div class="result-item" data-ytid="' + v.youtubeId + '"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + v.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
       }).join("");
     }
 
@@ -511,7 +530,7 @@
       const art = document.getElementById("party-welcome-art");
       embedBlockedError = false;
       if (!track) {
-        currentTrackId = null; isLoadingTrack = false; pendingLoad = null;
+        currentTrackId = null; currentYoutubeId = null; isLoadingTrack = false; pendingLoad = null;
         if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
         box.classList.add("hidden"); art.classList.remove("hidden");
         nowSingingText = "Host Device Idle";
@@ -520,6 +539,7 @@
         return;
       }
       currentTrackId = track.id;
+      currentYoutubeId = track.youtubeId;
       isLoadingTrack = !startPaused;
       if (!startPaused) setTimeout(function() { isLoadingTrack = false; }, 2500);
       art.classList.add("hidden"); box.classList.remove("hidden");
@@ -570,7 +590,6 @@
       });
     }
 
-    // Handle Dynamic Role Changes (Host <-> Guest)
     socket.on("host:roleChanged", function(data) {
       if (data.role === "guest") {
         isHostDevice = false;
@@ -607,7 +626,6 @@
       window.location.href = window.location.pathname;
     });
 
-    // Shared Host Socket Listeners
     socket.on("player:load", function(payload) {
       if (!isHostDevice) return;
       const track = payload && payload.track !== undefined ? payload.track : payload;
@@ -647,14 +665,13 @@
       }
     });
 
-    // Shared Search Forms (Always Active Even After Role Switch)
     document.getElementById("host-search-form").onsubmit = async function(e) {
       e.preventDefault();
       if (!activeRoomId) return alert("Tap Start Host Device first!");
       const q = document.getElementById("host-search-input").value.trim();
       if (!q) return;
       const div = document.getElementById("host-search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching...</small>';
+      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
       hostSearchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
@@ -665,7 +682,7 @@
       const q = document.getElementById("search-input").value.trim();
       if (!q) return;
       const div = document.getElementById("search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching...</small>';
+      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
       searchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
@@ -690,8 +707,8 @@
       };
     }
 
-    function hostReserveSong(idx, btn) {
-      const s = hostSearchCache[idx];
+    function hostReserveSong(ytId, btn) {
+      const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
@@ -763,8 +780,8 @@
       document.getElementById("scanner-wrap").classList.add("hidden");
     }
 
-    function queueSong(idx, btn) {
-      const s = searchCache[idx];
+    function queueSong(ytId, btn) {
+      const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
