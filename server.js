@@ -19,7 +19,7 @@ const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const REDIS_KEY = 'neon_karaoke_stats_v1';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
-let statsData = { daily: {}, weekly: {}, monthly: {}, topSongs: {} };
+let statsData = { daily: {}, weekly: {}, monthly: {}, topSongs: {}, blockedVideos: [] };
 let statsLoadedFromCloud = false;
 let lastDbError = null;
 
@@ -63,7 +63,8 @@ async function loadStats(force = false) {
             daily: parsed.daily || {},
             weekly: parsed.weekly || {},
             monthly: parsed.monthly || {},
-            topSongs: parsed.topSongs || {}
+            topSongs: parsed.topSongs || {},
+            blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
           };
         } catch (e) {
           lastDbError = 'Invalid JSON in Redis key';
@@ -79,7 +80,8 @@ async function loadStats(force = false) {
         daily: loaded.daily || {},
         weekly: loaded.weekly || {},
         monthly: loaded.monthly || {},
-        topSongs: loaded.topSongs || {}
+        topSongs: loaded.topSongs || {},
+        blockedVideos: Array.isArray(loaded.blockedVideos) ? loaded.blockedVideos : []
       };
     }
   } catch (e) {}
@@ -89,6 +91,38 @@ async function saveStats() {
   try { fs.writeFileSync(STATS_FILE, JSON.stringify(statsData)); } catch (e) {}
   if (UPSTASH_URL && UPSTASH_TOKEN) {
     await upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
+  }
+}
+
+async function markVideoBlocked(youtubeId) {
+  if (!youtubeId) return;
+  await loadStats();
+  if (!statsData.blockedVideos.includes(youtubeId)) {
+    statsData.blockedVideos.push(youtubeId);
+    if (statsData.blockedVideos.length > 500) {
+      statsData.blockedVideos = statsData.blockedVideos.slice(-500);
+    }
+    await saveStats();
+  }
+}
+
+async function isEmbeddable(youtubeId) {
+  if (statsData.blockedVideos.includes(youtubeId)) return false;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}&format=json`,
+      { signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      await markVideoBlocked(youtubeId);
+      return false;
+    }
+    return res.ok;
+  } catch (e) {
+    return true;
   }
 }
 
@@ -160,7 +194,8 @@ app.get('/api/db-status', async (req, res) => {
     hasToken: Boolean(UPSTASH_TOKEN),
     connected: ping === 'PONG',
     error: lastDbError,
-    savedTopSongsCount: Object.keys(statsData.topSongs || {}).length
+    savedTopSongsCount: Object.keys(statsData.topSongs || {}).length,
+    blockedVideosCount: (statsData.blockedVideos || []).length
   });
 });
 
@@ -221,10 +256,27 @@ app.get('/api/search', async (req, res) => {
   const q = (req.query.q || '').trim();
   if (!q) return res.json([]);
   try {
+    await loadStats();
     const result = await yts(q.toLowerCase().includes('karaoke') ? q : q + ' karaoke');
-    res.json(result.videos.slice(0, 10).map(v => ({
-      youtubeId: v.videoId, title: v.title, duration: v.timestamp, thumbnail: v.thumbnail
-    })));
+    const candidates = result.videos
+      .filter(v => !statsData.blockedVideos.includes(v.videoId))
+      .slice(0, 14);
+
+    const checks = await Promise.all(
+      candidates.map(async (v) => ((await isEmbeddable(v.videoId)) ? v : null))
+    );
+
+    const playable = checks
+      .filter(Boolean)
+      .slice(0, 10)
+      .map(v => ({
+        youtubeId: v.videoId,
+        title: v.title,
+        duration: v.timestamp,
+        thumbnail: v.thumbnail
+      }));
+
+    res.json(playable);
   } catch (err) {
     res.status(500).json({ error: 'Search failed' });
   }
@@ -241,10 +293,20 @@ io.on('connection', (socket) => {
     socket.emit('stats:update', getStatsSummary());
   });
 
+  socket.on('video:blocked', async ({ roomId, youtubeId }) => {
+    await markVideoBlocked(youtubeId);
+    io.emit('video:blocked', { youtubeId });
+    if (roomId) {
+      const room = rooms.get(roomId);
+      if (room && room.nowPlaying && room.nowPlaying.youtubeId === youtubeId) {
+        await playNextFifo(roomId);
+      }
+    }
+  });
+
   socket.on('disconnect', () => {
     for (const [roomId, room] of rooms.entries()) {
       if (room.hostSocketId === socket.id) {
-        // Host left without transferring: close room permanently without retrieval
         closeRoomPermanently(roomId, 'Host Device disconnected without transferring host.');
       } else if (room.participants.has(socket.id)) {
         room.participants.delete(socket.id);
@@ -254,7 +316,6 @@ io.on('connection', (socket) => {
     io.emit('stats:update', getStatsSummary());
   });
 
-  // Always creates a fresh room (no old session retrieval)
   socket.on('room:create', ({ userId, nickname } = {}, cb) => {
     const roomId = generateRoomCode();
     const participants = new Map();
@@ -302,7 +363,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // Transfer Host Device to another connected guest device
   socket.on('room:transferHost', ({ roomId, targetSocketId }, cb) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
@@ -312,11 +372,9 @@ io.on('connection', (socket) => {
     const oldHostSocketId = room.hostSocketId;
     const newHostInfo = room.participants.get(targetSocketId);
 
-    // Pause the current song immediately upon transfer
     room.isPaused = true;
     room.hostSocketId = targetSocketId;
 
-    // Stop playback on the previous Host Device and switch it to Guest view
     io.to(oldHostSocketId).emit('player:command', { action: 'pause' });
     io.to(oldHostSocketId).emit('host:roleChanged', {
       role: 'guest',
@@ -326,7 +384,6 @@ io.on('connection', (socket) => {
       queue: room.queue
     });
 
-    // Promote the target device to Host Device with current song loaded in PAUSED state
     io.to(targetSocketId).emit('host:roleChanged', {
       role: 'host',
       roomId: room.roomId,
@@ -340,7 +397,6 @@ io.on('connection', (socket) => {
     if (cb) cb({ success: true, newHostName: newHostInfo.nickname });
   });
 
-  // Close room explicitly when Host leaves with no transfer
   socket.on('room:close', ({ roomId }) => {
     const room = rooms.get(roomId);
     if (room && room.hostSocketId === socket.id) {
@@ -351,6 +407,8 @@ io.on('connection', (socket) => {
   socket.on('queue:add', async ({ roomId, song }) => {
     const room = rooms.get(roomId);
     if (!room) return;
+    await loadStats();
+    if (statsData.blockedVideos.includes(song.youtubeId)) return;
     room.queue.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...song });
     if (!room.nowPlaying) await playNextFifo(roomId);
     else broadcastRoomState(roomId);
