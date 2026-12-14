@@ -42,7 +42,7 @@
     .hidden { display: none !important; }
     .app-wrap { position: relative; z-index: 1; width: 100%; min-height: 100dvh; display: flex; flex-direction: column; }
 
-    /* Karaoke Lounge Spotlights, Disco Ball & Bokeh Lights */
+    /* Karaoke Lounge Spotlights & Bokeh Lights */
     .stage-lights { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
     .beam { position: absolute; top: -20%; width: 240px; height: 155%; transform-origin: top center; filter: blur(32px); opacity: 0.32; }
     .beam-1 { left: 12%; background: linear-gradient(180deg, var(--accent-1), transparent 80%); animation: sweepLeft 5.5s ease-in-out infinite alternate; }
@@ -56,16 +56,6 @@
     @keyframes sweepRight { 0% { transform: rotate(28deg); } 100% { transform: rotate(-22deg); } }
     @keyframes sweepCenter { 0% { transform: rotate(-18deg); } 100% { transform: rotate(18deg); } }
     @keyframes bokehFloat { 0% { transform: translateY(0) scale(0.95); opacity: 0.22; } 100% { transform: translateY(-22px) scale(1.1); opacity: 0.36; } }
-
-    .disco-ball-wrap { position: absolute; top: 0; right: 14px; z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: center; }
-    .disco-string { width: 2px; height: 14px; background: rgba(255,255,255,0.45); }
-    .disco-ball {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 35%, #64748b 75%, #1e293b 100%);
-      box-shadow: 0 0 18px rgba(0, 240, 255, 0.65), 0 0 28px rgba(255, 0, 127, 0.45);
-      animation: discoSpin 4s linear infinite;
-    }
-    @keyframes discoSpin { 0% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(180deg) brightness(1.25); } 100% { filter: hue-rotate(360deg) brightness(1); } }
 
     .top-nav {
       position: relative; z-index: 50; height: 54px; flex-shrink: 0;
@@ -99,6 +89,26 @@
     .btn-dark { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
     .btn-danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
 
+    /* Clean Mobile-Safe Toggle Switch for Videoke Scoring */
+    .scoring-switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(9, 6, 22, 0.72); border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 10px; padding: 8px 11px; margin-top: 8px;
+    }
+    .scoring-switch-label { font-size: 0.83rem; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 6px; }
+    .switch-btn {
+      position: relative; width: 52px; height: 28px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28); border: 1px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer; padding: 0; flex-shrink: 0; transition: background 0.22s ease, border-color 0.22s ease;
+    }
+    .switch-btn.is-on { background: linear-gradient(90deg, #10b981, #059669); border-color: #6ee7b7; }
+    .switch-knob {
+      position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+      transition: transform 0.22s ease;
+    }
+    .switch-btn.is-on .switch-knob { transform: translateX(24px); }
+
     .card {
       background: var(--card-bg);
       backdrop-filter: blur(12px);
@@ -107,6 +117,7 @@
       padding: 15px; border-radius: 16px; margin-bottom: 12px; width: 100%;
     }
     input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(0, 240, 255, 0.35); background: rgba(9, 6, 22, 0.92); color: #fff; font-size: 0.95rem; min-width: 0; outline: none; }
+    input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #090616 inset !important; -webkit-text-fill-color: #fff !important; }
 
     /* Locked Viewport Split Layout on Mobile */
     #host-view { display: flex; flex-direction: column; height: calc(100dvh - 54px); overflow: hidden; }
@@ -165,7 +176,7 @@
     @keyframes floatUp { 0% { transform: translateY(0) scale(0.7); opacity: 1; } 100% { transform: translateY(-280px) scale(1.35); opacity: 0; } }
 
     .controls-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .controls-row .btn { flex: 1; min-width: 72px; }
+    .controls-row .btn { flex: 1; min-width: 68px; }
     .queue-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
     .queue-row:last-child { border-bottom: none; }
     .queue-text { flex: 1; min-width: 0; word-break: break-word; font-size: 0.88rem; }
@@ -228,7 +239,6 @@
       <div id="host-view" class="hidden">
         <div class="stage-column">
           <div id="stage">
-            <div class="disco-ball-wrap"><div class="disco-string"></div><div class="disco-ball"></div></div>
             <div id="reaction-layer"></div>
             <div id="videoke-score-overlay" class="hidden">
               <div style="font-size:0.85rem;color:#00f0ff;font-weight:800;letter-spacing:2px;">VIDEOKE SCORE</div>
@@ -270,21 +280,24 @@
               <span style="font-size:0.78rem;color:#00f0ff;font-weight:800;">HOST DEVICE CONTROLS</span>
               <span id="host-mini-code" style="font-size:0.85rem;font-weight:900;color:#fde047;letter-spacing:2px;">------</span>
             </div>
-            <div class="controls-row" style="margin-bottom:8px;">
+            <div class="controls-row">
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="hostCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
+              <button class="btn btn-gold" onclick="spinRandomHit('host')">🎲 Hit</button>
             </div>
-            <div class="controls-row">
-              <button id="scoring-toggle-btn" class="btn btn-dark" onclick="toggleHostScoring()">🎯 Videoke Scoring: OFF</button>
-              <button class="btn btn-gold" onclick="spinRandomHit('host')">🎲 Random Hit</button>
+            <div class="scoring-switch-row">
+              <span class="scoring-switch-label">🎯 Videoke Scoring <span id="scoring-state-text" style="color:#94a3b8;font-size:0.76rem;">(OFF)</span></span>
+              <button type="button" id="scoring-switch-btn" class="switch-btn" role="switch" aria-checked="false" onclick="toggleHostScoring()">
+                <span class="switch-knob"></span>
+              </button>
             </div>
           </div>
 
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">🔍 Search & Reserve (Host Device)</h4>
             <form id="host-search-form" class="search-bar">
-              <input type="text" id="host-search-input" placeholder="Search karaoke song..." />
+              <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
               <button type="submit" class="btn">Search</button>
             </form>
             <div style="display:flex;gap:6px;margin-bottom:8px;">
@@ -335,7 +348,7 @@
               <button class="btn btn-cyan" onclick="sendCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="sendCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="sendCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit('mobile')">🎲 Random Hit</button>
+              <button class="btn btn-gold" onclick="spinRandomHit('mobile')">🎲 Hit</button>
             </div>
             <div class="emoji-bar">
               <button class="emoji-btn" onclick="sendReaction('🔥')">🔥</button>
@@ -353,7 +366,10 @@
           </div>
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">Search & Reserve Songs</h4>
-            <form id="search-form" class="search-bar"><input type="text" id="search-input" placeholder="Song title or artist..." /><button type="submit" class="btn">Search</button></form>
+            <form id="search-form" class="search-bar">
+              <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
+              <button type="submit" class="btn">Search</button>
+            </form>
             <div style="display:flex;gap:6px;margin-bottom:8px;">
               <input type="text" id="mob-duet-input" maxlength="30" placeholder="Duet partner (optional)" style="font-size:0.8rem;padding:7px 9px;" />
               <input type="text" id="mob-shoutout-input" maxlength="60" placeholder="Shoutout (optional)" style="font-size:0.8rem;padding:7px 9px;" />
@@ -428,7 +444,7 @@
           <li><strong>Start the Host Device:</strong> On the Party Stage screen, tap <em>Start Host Device</em> to generate your 6-character Room Code and QR code.</li>
           <li><strong>Open QR & Room Code:</strong> Tap <strong>☰ → QR & Room Code</strong> to display the scannable QR code on screen.</li>
           <li><strong>Join from Any Phone:</strong> Scan the QR code with your phone camera—or open this link with <code>?mode=join</code>, enter your name and the <strong>6-character code</strong>, and tap <em>Join Room</em>.</li>
-          <li><strong>Optional Videoke Scoring & Leaderboard:</strong> Toggle <em>Videoke Scoring: ON</em> in Host Controls to score completed performances and download a shareable <strong>Barkada Leaderboard</strong> recap card.</li>
+          <li><strong>Optional Videoke Scoring & Leaderboard:</strong> Switch <em>Videoke Scoring</em> ON in Host Controls to score completed performances and download a shareable <strong>Barkada Leaderboard</strong> recap card.</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
@@ -463,7 +479,6 @@
 
     document.getElementById("mob-user-id").textContent = userId;
 
-    // Apply saved lounge theme
     const savedTheme = localStorage.getItem("k_theme") || "";
     if (savedTheme) document.body.classList.add(savedTheme);
     function setLoungeTheme(cls) {
@@ -566,11 +581,15 @@
 
     function updateScoringUi(enabled) {
       scoringEnabled = Boolean(enabled);
-      const btn = document.getElementById("scoring-toggle-btn");
-      if (btn) {
-        btn.textContent = scoringEnabled ? "🎯 Videoke Scoring: ON" : "🎯 Videoke Scoring: OFF";
-        btn.classList.toggle("btn-green", scoringEnabled);
-        btn.classList.toggle("btn-dark", !scoringEnabled);
+      const swBtn = document.getElementById("scoring-switch-btn");
+      const stText = document.getElementById("scoring-state-text");
+      if (swBtn) {
+        swBtn.classList.toggle("is-on", scoringEnabled);
+        swBtn.setAttribute("aria-checked", scoringEnabled ? "true" : "false");
+      }
+      if (stText) {
+        stText.textContent = scoringEnabled ? "(ON)" : "(OFF)";
+        stText.style.color = scoringEnabled ? "#34d399" : "#94a3b8";
       }
       const badge = document.getElementById("lb-scoring-badge");
       if (badge) {
@@ -611,7 +630,6 @@
       canvas.height = 1350;
       const ctx = canvas.getContext("2d");
 
-      // KTV Lounge Background Gradient
       const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
       bg.addColorStop(0, "#24073d");
       bg.addColorStop(0.5, "#110624");
@@ -619,7 +637,6 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1080, 1350);
 
-      // Spotlight Glows
       const glow1 = ctx.createRadialGradient(220, 180, 20, 220, 180, 460);
       glow1.addColorStop(0, "rgba(255, 0, 127, 0.35)");
       glow1.addColorStop(1, "rgba(255, 0, 127, 0)");
@@ -632,7 +649,6 @@
       ctx.fillStyle = glow2;
       ctx.fillRect(0, 0, 1080, 1350);
 
-      // Neon Outer Frame
       ctx.strokeStyle = "#ff007f";
       ctx.lineWidth = 8;
       ctx.strokeRect(42, 42, 996, 1266);
@@ -640,7 +656,6 @@
       ctx.lineWidth = 3;
       ctx.strokeRect(58, 58, 964, 1234);
 
-      // Webapp Logo Header
       ctx.textAlign = "center";
       ctx.fillStyle = "#fde047";
       ctx.font = "bold 62px system-ui, sans-serif";
@@ -655,7 +670,6 @@
       ctx.font = "26px system-ui, sans-serif";
       ctx.fillText(dateStr + (activeRoomId ? "  •  ROOM " + activeRoomId : ""), 540, 262);
 
-      // Divider
       ctx.strokeStyle = "rgba(253, 224, 71, 0.45)";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -663,7 +677,6 @@
       ctx.lineTo(960, 300);
       ctx.stroke();
 
-      // Ranked Singers List
       const rows = latestLeaderboard.slice(0, 8);
       if (!rows.length) {
         ctx.fillStyle = "#e2e8f0";
@@ -689,7 +702,6 @@
         });
       }
 
-      // Website URL Footer Stamp
       ctx.textAlign = "center";
       ctx.fillStyle = "#ff4da6";
       ctx.font = "bold 28px system-ui, sans-serif";
@@ -704,7 +716,6 @@
         const fileName = "SingBarkada-Leaderboard-" + Date.now() + ".png";
         const file = new File([blob], fileName, { type: "image/png" });
 
-        // Trigger instant download first
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -714,7 +725,6 @@
         a.remove();
         setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
 
-        // Also open native mobile social share sheet if supported
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
@@ -1205,8 +1215,10 @@
     document.getElementById("host-search-form").onsubmit = async function(e) {
       e.preventDefault();
       if (!activeRoomId) return alert("Tap Start Host Device first!");
-      const q = document.getElementById("host-search-input").value.trim();
+      const inp = document.getElementById("host-search-input");
+      const q = inp.value.trim();
       if (!q) return;
+      inp.blur();
       const div = document.getElementById("host-search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
@@ -1216,8 +1228,10 @@
 
     document.getElementById("search-form").onsubmit = async function(e) {
       e.preventDefault();
-      const q = document.getElementById("search-input").value.trim();
+      const inp = document.getElementById("search-input");
+      const q = inp.value.trim();
       if (!q) return;
+      inp.blur();
       const div = document.getElementById("search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
