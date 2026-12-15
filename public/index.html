@@ -4,7 +4,70 @@
   <meta name="google-site-verification" content="0i2Euy-s-Ijm6BrEqm0NXgW-5F2Lt86di7gaRJu8IGA" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SingBarkada — Online KTV &amp; Videoke Lounge</title>
+  <title>SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge with Friends</title>
+  <meta name="description" content="SingBarkada is 100% free to use—no subscription, no app download, and no signup required. Create an online KTV &amp; videoke room, scan a QR code from your phone, queue songs, and sing together free!" />
+  <meta name="keywords" content="free online karaoke, free videoke online, SingBarkada, free KTV room online, Pinoy videoke free, online karaoke with friends, browser karaoke queue" />
+  <link rel="canonical" href="https://singbarkada.onrender.com/" />
+
+  <!-- Social & Link Preview Tags -->
+  <meta property="og:title" content="SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge" />
+  <meta property="og:description" content="Sing karaoke online 100% free with friends! No download or signup—just open a room, scan the QR code, and reserve songs from your phone." />
+  <meta property="og:url" content="https://singbarkada.onrender.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://singbarkada.onrender.com/logo.png" />
+
+  <!-- Structured Data (WebApplication + Visible FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "SingBarkada",
+        "url": "https://singbarkada.onrender.com/",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Web Browser",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "100% free browser-based online KTV and videoke lounge where friends scan a QR code from their phones to queue songs and send live reactions."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is SingBarkada really free to use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, SingBarkada is 100% free for both hosts and guests with no subscriptions, no paywalls, no app downloads, and no account registration required."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do friends join and reserve songs from their phones?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tap Start Host Device to open a karaoke room, then have friends scan the on-screen QR code or enter the 6-character room code on their phone browser to search and queue songs."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to install an app to use SingBarkada?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No installation is required. SingBarkada runs directly in Chrome, Microsoft Edge, Safari, and mobile browsers on phones, tablets, laptops, and Smart TVs."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <link rel="icon" type="image/png" href="/logo.png" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -356,11 +419,41 @@
       flex-direction: column;
     }
     .footer-tagline {
-      margin: 18px 0 32px;
-      max-width: 440px;
+      margin: 18px 0 26px;
+      max-width: 480px;
       font-size: 0.96rem;
       line-height: 1.65;
       color: #a1a1aa;
+    }
+    .footer-faq-box {
+      margin-bottom: 28px;
+      background: rgba(24, 24, 30, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #e2e8f0;
+    }
+    .footer-faq-summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: #fde047;
+      list-style: none;
+    }
+    .footer-faq-summary::-webkit-details-marker { display: none; }
+    .footer-faq-body {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .footer-faq-body h3 {
+      margin: 12px 0 4px;
+      font-size: 0.9rem;
+      color: #38bdf8;
+    }
+    .footer-faq-body p {
+      margin: 0 0 8px;
     }
     .footer-links-grid {
       display: grid;
@@ -807,8 +900,31 @@
         </div>
 
         <p class="footer-tagline">
-          A portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions.
+          A 100% free portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions—no app download or signup required.
         </p>
+
+        <section aria-label="About SingBarkada Free Online Videoke">
+          <details class="footer-faq-box">
+            <summary class="footer-faq-summary">🎤 About SingBarkada — 100% Free Online Videoke &amp; KTV Room (FAQ)</summary>
+            <div class="footer-faq-body">
+              <p>
+                <strong>SingBarkada is completely free to use</strong>—there are no subscriptions, no paywalls, no app downloads, and no account signups required. Turn any laptop, smart TV, tablet, or phone into a live videoke stage and let friends join from their own phones using a QR code or 6-letter room code.
+              </p>
+              <h3>Is SingBarkada really free to use?</h3>
+              <p>
+                Yes! SingBarkada is 100% free for both hosts and guests. You can create unlimited karaoke rooms, search songs, and queue tracks without paying or registering.
+              </p>
+              <h3>How do friends reserve songs from their phones?</h3>
+              <p>
+                Tap <strong>Start Host Device</strong> to open a room, then have your barkada scan the QR code on the stage or enter the 6-character room code to search and reserve songs in the live FIFO queue.
+              </p>
+              <h3>Do I need to install an app?</h3>
+              <p>
+                No installation is needed. SingBarkada runs directly in Chrome, Microsoft Edge, Safari, and mobile browsers.
+              </p>
+            </div>
+          </details>
+        </section>
 
         <div class="footer-links-grid">
           <div class="footer-links-col">
@@ -869,7 +985,7 @@
 
         <div class="footer-bottom-bar">
           <div class="footer-copy-stack">
-            <span>© 2026 SingBarkada</span>
+            <span>© 2026 SingBarkada — 100% Free Online KTV &amp; Videoke</span>
             <span>Built for barkadas who love to sing together.</span>
           </div>
           <button type="button" class="message-us-btn" onclick="navigateTo('contact')">
@@ -952,7 +1068,7 @@
         : window.location.origin;
       const shareText = activeRoomId
         ? ("🎤 Tara kantahan sa SingBarkada! Join our KTV room (" + activeRoomId + ") and reserve your songs:")
-        : "🎤 SingBarkada — Free online KTV & videoke party lounge! Connect your TV, PC, or phone and sing with your barkada:";
+        : "🎤 SingBarkada — 100% Free online KTV & videoke party lounge! Connect your TV, PC, or phone and sing with your barkada:";
       const encodedUrl = encodeURIComponent(shareUrl);
       const encodedFull = encodeURIComponent(shareText + " " + shareUrl);
 
