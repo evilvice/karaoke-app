@@ -17,11 +17,18 @@
     }
     .stage-news-wrap.hidden { display: none !important; }
 
-    /* Keep the video stage pinned below the top navbar when scrolling on mobile */
+    /* Fix ancestor overflow & flex-stretch so .stage-column stays pinned below header on mobile */
     @media (max-width: 819px) {
-      #view-stage,
-      #host-view {
+      html, body, #view-stage, #host-view, .main-container {
         overflow: visible !important;
+        overflow-x: clip !important;
+      }
+      #host-view {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        height: auto !important;
+        min-height: 0 !important;
       }
       body.has-stage-news .stage-column {
         padding-top: 0 !important;
@@ -30,8 +37,10 @@
         position: -webkit-sticky !important;
         position: sticky !important;
         top: var(--sb-header-h, 58px) !important;
-        z-index: 20 !important;
-        background: #070312;
+        align-self: flex-start !important;
+        width: 100% !important;
+        z-index: 25 !important;
+        background: #070312 !important;
         padding-bottom: 6px;
       }
     }
@@ -225,13 +234,14 @@
   `;
   document.head.appendChild(style);
 
-  // Sync exact top navbar height so sticky video stage locks right below it
+  // Sync exact top navbar bottom offset so sticky video stage locks right below it
   function syncHeaderHeightVar() {
     const headerEl = document.querySelector('header, .topbar, .navbar');
     if (headerEl) {
-      const h = Math.round(headerEl.getBoundingClientRect().height);
-      if (h > 30) {
-        document.documentElement.style.setProperty('--sb-header-h', h + 'px');
+      const rect = headerEl.getBoundingClientRect();
+      const offset = Math.round(rect.height || rect.bottom);
+      if (offset > 30) {
+        document.documentElement.style.setProperty('--sb-header-h', offset + 'px');
       }
     }
   }
