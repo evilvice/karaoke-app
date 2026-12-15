@@ -9,6 +9,7 @@ const yts = require('yt-search');
 const app = express();
 app.set('trust proxy', true);
 app.use(cors());
+app.use(express.json({ limit: '100kb' }));
 
 // Ensure strict-origin-when-cross-origin Referrer-Policy for YouTube IFrame Player API compliance
 app.use((req, res, next) => {
@@ -28,6 +29,7 @@ const io = new Server(server, {
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || 'barkada2026').trim();
 const REDIS_KEY = 'singbarkada_stats_v3';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
@@ -38,6 +40,9 @@ const PH_OFFSET_MS = 8 * 60 * 60 * 1000; // Asia/Manila (UTC+8)
 let statsData = {
   visitors: {},
   topSongs: {},
+  topSearches: {},
+  messages: [],
+  stageNews: '',
   blockedVideos: []
 };
 let statsLoadedFromCloud = false;
@@ -118,6 +123,17 @@ function pruneExpiredData() {
   return pruned;
 }
 
+function normalizeLoadedStats(parsed) {
+  return {
+    visitors: parsed.visitors || {},
+    topSongs: parsed.topSongs || {},
+    topSearches: parsed.topSearches || {},
+    messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+    stageNews: typeof parsed.stageNews === 'string' ? parsed.stageNews : '',
+    blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
+  };
+}
+
 async function loadStats(force = false) {
   if (statsLoadedFromCloud && !force) {
     if (pruneExpiredData()) await saveStats();
@@ -129,12 +145,7 @@ async function loadStats(force = false) {
       statsLoadedFromCloud = true;
       if (raw) {
         try {
-          const parsed = JSON.parse(raw);
-          statsData = {
-            visitors: parsed.visitors || {},
-            topSongs: parsed.topSongs || {},
-            blockedVideos: Array.isArray(parsed.blockedVideos) ? parsed.blockedVideos : []
-          };
+          statsData = normalizeLoadedStats(JSON.parse(raw));
         } catch (e) {
           lastDbError = 'Invalid JSON in Redis key';
         }
@@ -145,12 +156,7 @@ async function loadStats(force = false) {
   }
   try {
     if (fs.existsSync(STATS_FILE)) {
-      const loaded = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
-      statsData = {
-        visitors: loaded.visitors || {},
-        topSongs: loaded.topSongs || {},
-        blockedVideos: Array.isArray(loaded.blockedVideos) ? loaded.blockedVideos : []
-      };
+      statsData = normalizeLoadedStats(JSON.parse(fs.readFileSync(STATS_FILE, 'utf8')));
       pruneExpiredData();
     }
   } catch (e) {}
@@ -274,6 +280,19 @@ async function recordPlayedSong(song) {
   await saveStats();
 }
 
+async function recordSearchQuery(rawQuery) {
+  const clean = (rawQuery || '').trim().replace(/\s+/g, ' ');
+  if (!clean || clean.length < 2) return;
+  await loadStats();
+  const key = clean.toLowerCase();
+  const entry = statsData.topSearches[key] || { query: clean, count: 0, lastSearched: 0 };
+  entry.query = clean;
+  entry.count += 1;
+  entry.lastSearched = Date.now();
+  statsData.topSearches[key] = entry;
+  await saveStats();
+}
+
 function getStatsSummary() {
   pruneExpiredData();
   const now = Date.now();
@@ -316,7 +335,8 @@ function getStatsSummary() {
     monthly,
     online: io.engine.clientsCount,
     topSongs: topList,
-    locations
+    locations,
+    stageNews: (statsData.stageNews || '').trim()
   };
 }
 
@@ -352,6 +372,92 @@ async function isEmbeddable(youtubeId) {
   }
 }
 
+// --- HIDDEN ADMIN ROUTES & API ---
+function requireAdminAuth(req, res, next) {
+  const pass = (req.headers['x-admin-password'] || req.query.pass || '').toString().trim();
+  if (!pass || pass !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Unauthorized: Invalid admin password' });
+  }
+  next();
+}
+
+app.get('/admin', (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/api/news', async (req, res) => {
+  await loadStats();
+  res.json({ news: (statsData.stageNews || '').trim() });
+});
+
+app.post('/api/contact', async (req, res) => {
+  const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
+  const topic = String((req.body && req.body.topic) || 'General').trim().slice(0, 80);
+  const message = String((req.body && req.body.message) || '').trim().slice(0, 1500);
+
+  if (!name || !message) {
+    return res.status(400).json({ error: 'Name and message are required.' });
+  }
+
+  await loadStats();
+  const item = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    name,
+    topic,
+    message,
+    createdAt: Date.now()
+  };
+  statsData.messages.unshift(item);
+  if (statsData.messages.length > 200) {
+    statsData.messages = statsData.messages.slice(0, 200);
+  }
+  await saveStats();
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
+  await loadStats(true);
+  const ping = await upstashCmd(['PING']);
+  const summary = getStatsSummary();
+
+  const topSearches = Object.values(statsData.topSearches || {})
+    .sort((a, b) => b.count - a.count || (b.lastSearched || 0) - (a.lastSearched || 0))
+    .slice(0, 30);
+
+  res.json({
+    dbConnected: ping === 'PONG',
+    dbError: lastDbError,
+    activeRooms: rooms.size,
+    stats: summary,
+    topSearches,
+    messages: statsData.messages || [],
+    stageNews: (statsData.stageNews || '').trim()
+  });
+});
+
+app.post('/api/admin/news', requireAdminAuth, async (req, res) => {
+  const newsText = String((req.body && req.body.news) || '').trim().slice(0, 300);
+  await loadStats();
+  statsData.stageNews = newsText;
+  await saveStats();
+  io.emit('news:update', { news: newsText });
+  io.emit('stats:update', getStatsSummary());
+  res.json({ ok: true, news: newsText });
+});
+
+app.delete('/api/admin/messages/:id', requireAdminAuth, async (req, res) => {
+  await loadStats();
+  const targetId = req.params.id;
+  if (targetId === 'all') {
+    statsData.messages = [];
+  } else {
+    statsData.messages = (statsData.messages || []).filter(m => m.id !== targetId);
+  }
+  await saveStats();
+  res.json({ ok: true });
+});
+
 // --- SEO (ROBOTS.TXT & SITEMAP.XML) + HEALTH / KEEP-ALIVE ENDPOINTS ---
 function getBaseUrl(req) {
   const configured = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
@@ -368,6 +474,7 @@ app.get('/robots.txt', (req, res) => {
 `User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
 Disallow: /socket.io/
 
 Sitemap: ${baseUrl}/sitemap.xml`
@@ -534,7 +641,7 @@ app.get('/api/search', async (req, res) => {
   const q = (req.query.q || '').trim();
   if (!q) return res.json([]);
   try {
-    await loadStats();
+    await recordSearchQuery(q);
     const result = await yts(q.toLowerCase().includes('karaoke') ? q : q + ' karaoke');
     const candidates = result.videos
       .filter(v => !statsData.blockedVideos.includes(v.videoId))
@@ -565,7 +672,9 @@ io.on('connection', (socket) => {
 
   socket.on('visitor:register', async ({ visitorId }) => {
     await recordVisitor(visitorId, socket, clientIp);
-    io.emit('stats:update', getStatsSummary());
+    const summary = getStatsSummary();
+    io.emit('stats:update', summary);
+    socket.emit('news:update', { news: summary.stageNews });
   });
 
   socket.on('stats:get', async () => {
