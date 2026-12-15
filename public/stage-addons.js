@@ -1,5 +1,5 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS
+  // 1. Inject Stage News Banner + Right-to-Left Marquee + Search Box Floating Note Bubbles CSS
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
@@ -68,6 +68,53 @@
       font-weight: 900; font-size: 0.8rem; cursor: pointer;
       flex-shrink: 0;
     }
+
+    /* Floating Music Note Bubbles inside Search Input Box */
+    .sb-search-note-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+    .sb-search-note-wrap > input {
+      width: 100%;
+    }
+    .sb-search-note-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 10px;
+      z-index: 2;
+    }
+    .sb-note-bubble {
+      position: absolute;
+      right: 12px;
+      font-weight: 900;
+      user-select: none;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: sbNoteDrift var(--note-dur, 3.6s) ease-out forwards;
+    }
+    @keyframes sbNoteDrift {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 6px, 0) scale(0.65) rotate(0deg);
+      }
+      18% {
+        opacity: 0.85;
+      }
+      55% {
+        opacity: 0.45;
+        transform: translate3d(calc(var(--note-travel, -110px) * 0.6), var(--note-wobble, -7px), 0) scale(1) rotate(-10deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--note-travel, -110px), calc(var(--note-wobble, -7px) * -0.8), 0) scale(1.15) rotate(12deg);
+      }
+    }
   `;
   document.head.appendChild(style);
 
@@ -97,7 +144,6 @@
   let currentNewsText = '';
   let lastViewportWidth = window.innerWidth;
 
-  // Measure actual header bottom vs wrapper top so top and bottom gaps match equally
   function centerNewsVerticalGap() {
     const wrap = document.getElementById('stage-news-wrap');
     if (!wrap || wrap.classList.contains('hidden')) return;
@@ -171,7 +217,58 @@
     }
   });
 
-  // 3. Inject Email Field into the "Message Us" form
+  // 3. Add Floating Music-Note Bubbles to "Search karaoke song..." Input Box
+  function attachSearchNoteBubbles() {
+    const searchInput =
+      document.getElementById('search-input') ||
+      document.querySelector('input[placeholder*="Search karaoke"]');
+    if (!searchInput || searchInput.dataset.noteBubblesAttached) return;
+    searchInput.dataset.noteBubblesAttached = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'sb-search-note-wrap';
+    searchInput.parentNode.insertBefore(wrap, searchInput);
+    wrap.appendChild(searchInput);
+
+    const layer = document.createElement('div');
+    layer.className = 'sb-search-note-layer';
+    wrap.appendChild(layer);
+
+    const symbols = ['♪', '♫', '♬', '♩'];
+    const colors = ['#ff4da6', '#00f0ff', '#fde047', '#c084fc'];
+
+    setInterval(() => {
+      if (document.hidden) return;
+      const boxW = layer.clientWidth;
+      if (!boxW) return;
+
+      // Travel from right corner toward the middle (~45% to 52% of box width) and fade out
+      const travelPx = -Math.round(boxW * (0.45 + Math.random() * 0.08));
+      const startTop = 18 + Math.round(Math.random() * 44); // 18% to 62% height
+      const wobble = (Math.random() > 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 5));
+      const dur = (3.0 + Math.random() * 1.1).toFixed(2) + 's';
+      const size = (12 + Math.round(Math.random() * 4)) + 'px';
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const sym = symbols[Math.floor(Math.random() * symbols.length)];
+
+      const note = document.createElement('span');
+      note.className = 'sb-note-bubble';
+      note.textContent = sym;
+      note.style.top = startTop + '%';
+      note.style.fontSize = size;
+      note.style.color = color;
+      note.style.textShadow = '0 0 8px ' + color;
+      note.style.setProperty('--note-travel', travelPx + 'px');
+      note.style.setProperty('--note-wobble', wobble + 'px');
+      note.style.setProperty('--note-dur', dur);
+
+      layer.appendChild(note);
+      setTimeout(() => note.remove(), 4300);
+    }, 850);
+  }
+  attachSearchNoteBubbles();
+
+  // 4. Inject Email Field into the "Message Us" form
   const contactForm = document.getElementById('contact-form');
   if (contactForm && !document.getElementById('contact-email')) {
     const nameInput = document.getElementById('contact-name');
@@ -186,7 +283,7 @@
     }
   }
 
-  // 4. Fetch initial news & listen for live updates from /admin
+  // 5. Fetch initial news & listen for live updates from /admin
   fetch('/api/news')
     .then(r => r.json())
     .then(d => applyStageNews(d && d.news))
@@ -199,7 +296,7 @@
     });
   }
 
-  // 5. Wire Message Us form (with Email) to POST /api/contact
+  // 6. Wire Message Us form (with Email) to POST /api/contact
   window.submitContactMessage = async function (e) {
     e.preventDefault();
     const nameEl = document.getElementById('contact-name');
