@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge with Friends</title>
   <meta name="description" content="SingBarkada is 100% free to use—no subscription, no app download, and no signup required. Create an online KTV &amp; videoke room, scan a QR code from your phone, queue songs, and sing together free!" />
-  <meta name="keywords" content="free online karaoke, free videoke online, SingBarkada, free KTV room online, Pinoy videoke free, online karaoke with friends, browser karaoke queue" />
   <link rel="canonical" href="https://singbarkada.onrender.com/" />
 
   <!-- Social & Link Preview Tags -->
@@ -268,17 +267,6 @@
       border: 1px solid rgba(255, 0, 127, 0.45); margin-bottom: 10px;
     }
 
-    .ad-slot-box {
-      margin: 10px 0; padding: 10px; border-radius: 12px;
-      background: rgba(10, 5, 22, 0.75);
-      border: 1px dashed rgba(255, 255, 255, 0.18);
-      text-align: center; min-height: 60px;
-    }
-    .ad-slot-label {
-      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1px;
-      color: #64748b; margin-bottom: 4px;
-    }
-
     /* Host Stage Layout */
     #host-view { display: flex; flex-direction: column; width: 100%; flex: 1; }
     .stage-column { position: sticky; top: 58px; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: rgba(10, 4, 26, 0.96); border-bottom: 1px solid rgba(255, 0, 127, 0.4); z-index: 30; }
@@ -287,7 +275,7 @@
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
 
-    /* Permanent Mini QR Code Corner Overlay for PC & Smart TV Stage */
+    /* Stage QR Corner Overlay */
     .stage-qr-badge {
       display: none;
       position: absolute; top: 14px; right: 14px; z-index: 18;
@@ -304,14 +292,9 @@
     }
     body.stage-fullscreen .stage-qr-badge { display: flex; flex-direction: column; align-items: center; }
     .stage-qr-header {
-      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      width: 100%; display: flex; align-items: center; justify-content: center;
       font-size: 0.62rem; font-weight: 900; letter-spacing: 0.8px; color: #00f0ff;
       text-transform: uppercase; margin-bottom: 5px;
-    }
-    .stage-qr-toggle {
-      background: rgba(255, 255, 255, 0.14); border: none; color: #fde047;
-      border-radius: 5px; font-size: 0.68rem; font-weight: 900; line-height: 1;
-      padding: 2px 5px; cursor: pointer;
     }
     .stage-qr-canvas {
       background: #ffffff; padding: 5px; border-radius: 8px;
@@ -322,10 +305,6 @@
       margin-top: 5px; font-size: 0.76rem; font-weight: 900;
       letter-spacing: 1.8px; color: #fde047;
     }
-    .stage-qr-badge.is-minimized { width: auto; padding: 6px 10px; }
-    .stage-qr-badge.is-minimized .stage-qr-header { margin-bottom: 0; gap: 6px; }
-    .stage-qr-badge.is-minimized .stage-qr-canvas,
-    .stage-qr-badge.is-minimized .stage-qr-code { display: none; }
 
     /* Equalizer Bars + Alternating Status Ticker */
     .below-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -488,26 +467,6 @@
       gap: 18px;
       margin-bottom: 28px;
     }
-    .footer-qr-card {
-      background: #18181d;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 12px 14px;
-      text-align: center;
-    }
-    .footer-qr-title {
-      font-size: 0.7rem; font-weight: 800; color: #00f0ff;
-      letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px;
-    }
-    .footer-qr-box {
-      background: #ffffff; padding: 6px; border-radius: 8px;
-      display: inline-flex; align-items: center; justify-content: center;
-    }
-    .footer-qr-box img, .footer-qr-box canvas { width: 98px !important; height: 98px !important; display: block; }
-    .footer-qr-code {
-      margin-top: 6px; font-size: 0.9rem; font-weight: 900; letter-spacing: 2.5px; color: #fde047;
-    }
-
     .footer-social-section { display: flex; flex-direction: column; gap: 9px; }
     .footer-social-label {
       font-size: 0.75rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #a1a1aa;
@@ -608,18 +567,17 @@
           <div id="stage">
             <div id="reaction-layer"></div>
 
-            <!-- Permanent Mini QR Code Corner Overlay for PC & Smart TV Stage -->
+            <!-- Mini QR Code Corner Overlay for Stage -->
             <div id="stage-qr-badge" class="stage-qr-badge hidden">
               <div class="stage-qr-header">
                 <span>Scan to Sing</span>
-                <button type="button" id="stage-qr-toggle-btn" class="stage-qr-toggle" title="Minimize/Expand QR" onclick="toggleStageQrBadge()">−</button>
               </div>
               <div id="stage-mini-qr" class="stage-qr-canvas"></div>
               <div id="stage-mini-code" class="stage-qr-code">------</div>
             </div>
 
             <div id="party-welcome-art" class="party-stage-art">
-              <img src="/logo.png" alt="SingBarkada" class="stage-logo-hero" />
+              <img src="/logo.png" alt="SingBarkada" class="stage-logo-hero" fetchpriority="high" />
               <div id="idle-message" style="color:#e2e8f0;font-size:0.88rem;margin:8px 0 10px;font-weight:600;">Ready to light up the SingBarkada stage!</div>
               <button id="start-host-btn" class="btn" style="font-size:1rem;padding:11px 20px;">✨ Start Host Device</button>
             </div>
@@ -645,7 +603,7 @@
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="hostCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit('host')">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
             </div>
             <form id="host-search-form" class="search-bar">
               <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
@@ -663,11 +621,6 @@
             <h4 style="margin:0 0 6px;color:#fde047;">👑 Transfer Host</h4>
             <p style="font-size:0.78rem;color:#cbd5e1;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
             <div id="transfer-guests-area"></div>
-          </div>
-
-          <div id="ad-slot-sidebar" class="ad-slot-box hidden">
-            <div class="ad-slot-label">Sponsored</div>
-            <div id="ad-slot-sidebar-content"></div>
           </div>
         </div>
       </div>
@@ -700,7 +653,7 @@
               <button class="btn btn-cyan" onclick="sendCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="sendCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="sendCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit('mobile')">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
             </div>
             <div class="emoji-bar">
               <button class="emoji-btn" onclick="sendReaction('🔥')">🔥</button>
@@ -782,7 +735,7 @@
         </div>
         <ol style="padding-left:20px;line-height:1.7;color:#e2e8f0;font-size:0.92rem;">
           <li><strong>Start the Host Device:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Host Device</em> to generate your 6-character Room Code and QR code.</li>
-          <li><strong>Open QR &amp; Room Code:</strong> On PC or Smart TV, scan the mini QR code right in the top-right corner of the stage—or scroll down to the footer / tap <strong>☰ → QR &amp; Room Code</strong> on mobile.</li>
+          <li><strong>Open QR &amp; Room Code:</strong> Scan the QR badge right on the stage—or tap <strong>☰ → Join Room Here</strong> on mobile.</li>
           <li><strong>Join from Any Phone:</strong> Scan the QR code with your phone camera—or open this link with <code>?mode=join</code>, enter your name and the <strong>6-character code</strong>, and tap <em>Join Room</em>.</li>
           <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis &amp; soundboard cheers to the stage!</li>
         </ol>
@@ -861,7 +814,7 @@
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
         <p>Have feedback, feature ideas, bug reports, or copyright inquiries? Send us a quick message below.</p>
-        <form id="contact-form" onsubmit="submitContactMessage(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+        <form id="contact-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
           <div>
             <label style="font-size:0.8rem;color:#cbd5e1;">Your Name or Nickname</label>
             <input type="text" id="contact-name" required placeholder="e.g. Alex" style="margin-top:4px;" />
@@ -892,7 +845,7 @@
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="brand-lockup" onclick="navigateTo('stage')">
-          <img src="/logo.png" alt="SingBarkada Logo" class="brand-emblem-lg" />
+          <img src="/logo.png" alt="SingBarkada Logo" class="brand-emblem-lg" loading="lazy" />
           <div class="brand-text-stack">
             <div class="brand-title-line" style="font-size:1.25rem;">SING <span>BARKADA</span></div>
             <div class="brand-sub-line">ONLINE KTV &amp; VIDEOKE LOUNGE</div>
@@ -975,12 +928,6 @@
             </div>
             <div id="share-toast" class="share-toast hidden"></div>
           </div>
-
-          <div id="footer-qr-card" class="footer-qr-card hidden">
-            <div class="footer-qr-title">📱 Scan QR to Join</div>
-            <div id="footer-qr-box" class="footer-qr-box"></div>
-            <div id="footer-qr-code" class="footer-qr-code">------</div>
-          </div>
         </div>
 
         <div class="footer-bottom-bar">
@@ -992,11 +939,6 @@
             <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><line x1="9" y1="9" x2="15" y2="9"></line><line x1="9" y1="13" x2="13" y2="13"></line></svg>
             <span>Message us</span>
           </button>
-        </div>
-
-        <div id="ad-slot-footer" class="ad-slot-box hidden" style="margin-top:22px;margin-bottom:0;">
-          <div class="ad-slot-label">Advertisement</div>
-          <div id="ad-slot-footer-content"></div>
         </div>
       </div>
     </footer>
@@ -1035,23 +977,6 @@
     let latestTopSongs = [];
 
     document.getElementById("mob-user-id").textContent = userId;
-
-    ["sidebar", "footer"].forEach(function(slotName) {
-      const box = document.getElementById("ad-slot-" + slotName);
-      const content = document.getElementById("ad-slot-" + slotName + "-content");
-      if (box && content) {
-        const obs = new MutationObserver(function() {
-          if (content.innerHTML.trim().length > 0) box.classList.remove("hidden");
-        });
-        obs.observe(content, { childList: true, subtree: true });
-      }
-    });
-
-    function submitContactMessage(e) {
-      e.preventDefault();
-      document.getElementById("contact-form").reset();
-      document.getElementById("contact-sent-banner").classList.remove("hidden");
-    }
 
     function showShareToast(msg) {
       const toast = document.getElementById("share-toast");
@@ -1116,14 +1041,6 @@
       } catch (e) {
         prompt("Copy and share this SingBarkada link with your friends:", shareUrl);
       }
-    }
-
-    function toggleStageQrBadge() {
-      const badge = document.getElementById("stage-qr-badge");
-      const btn = document.getElementById("stage-qr-toggle-btn");
-      if (!badge || !btn) return;
-      const minimized = badge.classList.toggle("is-minimized");
-      btn.textContent = minimized ? "+" : "−";
     }
 
     function updateThemeButtons(cls) {
@@ -1366,7 +1283,7 @@
       });
     }
 
-    async function spinRandomHit(source) {
+    async function spinRandomHit() {
       if (!activeRoomId) return alert("Start or join a party room first!");
       const randomQueries = [
         "OPM karaoke hits", "90s karaoke hits", "party karaoke classics",
@@ -1515,16 +1432,6 @@
         stageMiniQr.innerHTML = "";
         new QRCode(stageMiniQr, { text: url, width: 84, height: 84 });
       }
-
-      const footerQrCard = document.getElementById("footer-qr-card");
-      const footerQrBox = document.getElementById("footer-qr-box");
-      const footerQrCode = document.getElementById("footer-qr-code");
-      if (footerQrCard && footerQrBox && footerQrCode) {
-        footerQrCard.classList.remove("hidden");
-        footerQrCode.textContent = code;
-        footerQrBox.innerHTML = "";
-        new QRCode(footerQrBox, { text: url, width: 98, height: 98 });
-      }
     }
 
     function refreshHostQr() {
@@ -1563,7 +1470,7 @@
       if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
       return filtered.map(function(v) {
         const isRes = activeReservedIds.has(v.youtubeId);
-        return '<div class="result-item" data-ytid="' + v.youtubeId + '"><img src="' + v.thumbnail + '" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + v.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
+        return '<div class="result-item" data-ytid="' + v.youtubeId + '"><img src="' + v.thumbnail + '" loading="lazy" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + v.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
       }).join("");
     }
 
@@ -1850,7 +1757,6 @@
       joined = false;
       activeRoomId = null;
       sessionStorage.removeItem("k_active_room");
-      document.getElementById("footer-qr-card").classList.add("hidden");
       document.getElementById("remote-box").classList.add("hidden");
       document.getElementById("join-box").classList.remove("hidden");
     }
