@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SingBarkada — Admin Console</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #070312;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 0, 127, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(0, 240, 255, 0.18), transparent 42%);
+      color: #f8fafc;
+      min-height: 100dvh;
+    }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      background: rgba(12, 6, 26, 0.95);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.45);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.05rem; }
+    .brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #ff007f; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: rgba(16, 8, 34, 0.9);
+      border: 1px solid rgba(255, 0, 127, 0.38);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 1.02rem; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(9, 4, 20, 0.95); color: #fff; font-size: 0.94rem;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #ff007f; }
+    .btn {
+      background: linear-gradient(135deg, #ff007f, #a855f7);
+      color: #fff; border: none; padding: 9px 14px; border-radius: 10px;
+      font-weight: 700; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, #00f0ff); color: #05020c; }
+    .btn-danger { background: linear-gradient(135deg, #be123c, #f43f5e); }
+    .btn-dark { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .stat-box {
+      background: rgba(12, 6, 26, 0.95);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .stat-num {
+      font-size: 1.9rem; font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 0.74rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) { .two-col { grid-template-columns: 1fr 1fr; } }
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.88rem;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+      background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+    .msg-card {
+      background: rgba(10, 5, 22, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.82rem; color: #00f0ff; }
+    .msg-body { font-size: 0.9rem; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <img src="/logo.png" alt="SingBarkada" />
+      <span>SINGBARKADA <span style="color:#00f0ff;">ADMIN</span></span>
+    </div>
+    <div id="topbar-actions" class="hidden" style="display:flex;gap:8px;">
+      <button class="btn btn-cyan" onclick="loadDashboard()">↻ Refresh</button>
+      <button class="btn btn-dark" onclick="logoutAdmin()">Lock</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- Login Card -->
+    <div id="login-card" class="card" style="max-width:420px;margin:40px auto;">
+      <h3 style="color:#ff4da6;">🔐 Admin Access</h3>
+      <p style="font-size:0.86rem;color:#cbd5e1;margin:0 0 12px;">Enter your admin password to view Upstash analytics, visitor messages, and broadcast stage news.</p>
+      <form onsubmit="submitLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="admin-pass-input" placeholder="Admin password..." required />
+        <button type="submit" class="btn">Unlock Dashboard</button>
+      </form>
+      <div id="login-error" class="hidden" style="color:#f87171;font-size:0.84rem;margin-top:8px;"></div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard-area" class="hidden">
+      <!-- Upstash Status + Visitor Counts -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h3 style="margin:0;color:#00f0ff;">📊 Upstash Live Metrics</h3>
+          <span id="db-status-badge" style="font-size:0.8rem;font-weight:700;">Checking Upstash...</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-num" id="ad-daily">0</div><div class="stat-label">Daily Visitors</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-weekly">0</div><div class="stat-label">Weekly Visitors</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-monthly">0</div><div class="stat-label">Monthly (30d)</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-online">0</div><div class="stat-label">Online Now</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-rooms">0</div><div class="stat-label">Active Rooms</div></div>
+        </div>
+      </div>
+
+      <!-- Stage News Broadcaster -->
+      <div class="card">
+        <h3 style="color:#fde047;">📢 Live Stage News Banner</h3>
+        <p style="font-size:0.84rem;color:#cbd5e1;margin:0 0 10px;">Write a message below and tap <strong>Publish News</strong> to pop it up on the Party Stage &amp; Join screens immediately. Leave it blank and save to hide the news bar completely.</p>
+        <textarea id="news-input" rows="2" maxlength="300" placeholder="Type announcement here (leave blank for no news banner)..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+          <button class="btn btn-cyan" onclick="saveStageNews()">📣 Publish News</button>
+          <button class="btn btn-dark" onclick="clearStageNews()">✕ Clear (Hide Banner)</button>
+          <span id="news-status" style="font-size:0.82rem;color:#38bdf8;"></span>
+        </div>
+      </div>
+
+      <!-- Top Searched Songs + Top Played Songs -->
+      <div class="two-col">
+        <div class="card">
+          <h3 style="color:#ff4da6;">🔍 Top Searched Songs</h3>
+          <div id="ad-top-searches"><small style="color:#94a3b8;">No searches recorded yet</small></div>
+        </div>
+        <div class="card">
+          <h3 style="color:#fde047;">🏆 Top Played Songs</h3>
+          <div id="ad-top-songs"><small style="color:#94a3b8;">No songs played yet</small></div>
+        </div>
+      </div>
+
+      <!-- Visitor Locations + Contact Inbox -->
+      <div class="two-col">
+        <div class="card">
+          <h3 style="color:#00f0ff;">🌍 Visitor Locations</h3>
+          <div id="ad-locations"><small style="color:#94a3b8;">No locations recorded yet</small></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox</h3>
+            <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="deleteMessage('all')">Clear All</button>
+          </div>
+          <div id="ad-messages"><small style="color:#94a3b8;">No messages received yet</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let adminPass = sessionStorage.getItem('sb_admin_pass') || '';
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      adminPass = document.getElementById('admin-pass-input').value.trim();
+      await loadDashboard(true);
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('sb_admin_pass');
+      adminPass = '';
+      document.getElementById('dashboard-area').classList.add('hidden');
+      document.getElementById('topbar-actions').classList.add('hidden');
+      document.getElementById('login-card').classList.remove('hidden');
+    }
+
+    async function loadDashboard(isLoginAttempt) {
+      if (!adminPass) return;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/admin/overview', {
+          headers: { 'x-admin-password': adminPass }
+        });
+        if (res.status === 401) {
+          sessionStorage.removeItem('sb_admin_pass');
+          if (isLoginAttempt) {
+            errEl.textContent = 'Incorrect admin password.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        const data = await res.json();
+        sessionStorage.setItem('sb_admin_pass', adminPass);
+
+        document.getElementById('login-card').classList.add('hidden');
+        document.getElementById('dashboard-area').classList.remove('hidden');
+        document.getElementById('topbar-actions').classList.remove('hidden');
+
+        const badge = document.getElementById('db-status-badge');
+        badge.innerHTML = data.dbConnected
+          ? '<span class="status-dot" style="background:#22c55e;"></span><span style="color:#4ade80;">Upstash Connected</span>'
+          : '<span class="status-dot" style="background:#ef4444;"></span><span style="color:#f87171;">Local Fallback (' + escHtml(data.dbError || 'Not connected') + ')</span>';
+
+        document.getElementById('ad-daily').textContent = data.stats.daily;
+        document.getElementById('ad-weekly').textContent = data.stats.weekly;
+        document.getElementById('ad-monthly').textContent = data.stats.monthly;
+        document.getElementById('ad-online').textContent = data.stats.online;
+        document.getElementById('ad-rooms').textContent = data.activeRooms;
+        document.getElementById('news-input').value = data.stageNews || '';
+
+        const searchesEl = document.getElementById('ad-top-searches');
+        searchesEl.innerHTML = (data.topSearches && data.topSearches.length)
+          ? data.topSearches.map((s, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.query) + '</div><span class="pill">' + s.count + 'x</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No searches recorded yet</small>';
+
+        const songsEl = document.getElementById('ad-top-songs');
+        songsEl.innerHTML = (data.stats.topSongs && data.stats.topSongs.length)
+          ? data.stats.topSongs.map((s, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.title) + '</div><span class="pill">' + s.count + ' plays</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No songs played yet</small>';
+
+        const locEl = document.getElementById('ad-locations');
+        locEl.innerHTML = (data.stats.locations && data.stats.locations.length)
+          ? data.stats.locations.map((l, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + l.count + '</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No locations recorded yet</small>';
+
+        const msgEl = document.getElementById('ad-messages');
+        msgEl.innerHTML = (data.messages && data.messages.length)
+          ? data.messages.map(m => {
+              const dt = new Date(m.createdAt).toLocaleString();
+              return '<div class="msg-card">' +
+                '<div class="msg-head">' +
+                  '<span><strong>' + escHtml(m.name) + '</strong> • ' + escHtml(m.topic) + '</span>' +
+                  '<button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteMessage(\'' + escHtml(m.id) + '\')">Delete</button>' +
+                '</div>' +
+                '<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:6px;">' + escHtml(dt) + '</div>' +
+                '<div class="msg-body">' + escHtml(m.message) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<small style="color:#94a3b8;">No messages received yet</small>';
+      } catch (e) {
+        if (isLoginAttempt) {
+          errEl.textContent = 'Connection error. Please try again.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function saveStageNews() {
+      const news = document.getElementById('news-input').value.trim();
+      const status = document.getElementById('news-status');
+      status.textContent = 'Saving...';
+      const res = await fetch('/api/admin/news', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPass
+        },
+        body: JSON.stringify({ news })
+      });
+      if (res.ok) {
+        status.textContent = news ? '✅ Live news published to stage!' : '✅ News cleared (banner hidden).';
+        setTimeout(() => { status.textContent = ''; }, 3000);
+      }
+    }
+
+    async function clearStageNews() {
+      document.getElementById('news-input').value = '';
+      await saveStageNews();
+    }
+
+    async function deleteMessage(id) {
+      if (id === 'all' && !confirm('Delete all messages from your inbox?')) return;
+      await fetch('/api/admin/messages/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'x-admin-password': adminPass }
+      });
+      await loadDashboard(false);
+    }
+
+    if (adminPass) loadDashboard(false);
+  </script>
+</body>
+</html>
