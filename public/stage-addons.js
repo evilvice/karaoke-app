@@ -1,5 +1,5 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee + Search Box Floating Note Bubbles CSS
+  // 1. Inject Stage News Banner + Right-to-Left Marquee + Bright Floating Note Bubbles CSS
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
@@ -69,7 +69,7 @@
       flex-shrink: 0;
     }
 
-    /* Floating Music Note Bubbles inside Search Input Box */
+    /* Bright Floating Music Note Bubbles inside Search Input Box */
     .sb-search-note-wrap {
       position: relative;
       flex: 1;
@@ -79,6 +79,8 @@
     }
     .sb-search-note-wrap > input {
       width: 100%;
+      position: relative;
+      z-index: 1;
     }
     .sb-search-note-layer {
       position: absolute;
@@ -86,33 +88,33 @@
       overflow: hidden;
       pointer-events: none;
       border-radius: 10px;
-      z-index: 2;
+      z-index: 5;
     }
     .sb-note-bubble {
       position: absolute;
-      right: 12px;
+      right: 10px;
       font-weight: 900;
       user-select: none;
       pointer-events: none;
       opacity: 0;
       will-change: transform, opacity;
-      animation: sbNoteDrift var(--note-dur, 3.6s) ease-out forwards;
+      animation: sbNoteDrift var(--note-dur, 3.4s) ease-out forwards;
     }
     @keyframes sbNoteDrift {
       0% {
         opacity: 0;
-        transform: translate3d(0, 6px, 0) scale(0.65) rotate(0deg);
+        transform: translate3d(0, 6px, 0) scale(0.75) rotate(0deg);
       }
-      18% {
-        opacity: 0.85;
+      15% {
+        opacity: 1;
       }
       55% {
-        opacity: 0.45;
-        transform: translate3d(calc(var(--note-travel, -110px) * 0.6), var(--note-wobble, -7px), 0) scale(1) rotate(-10deg);
+        opacity: 0.65;
+        transform: translate3d(calc(var(--note-travel, -110px) * 0.6), var(--note-wobble, -7px), 0) scale(1.05) rotate(-10deg);
       }
       100% {
         opacity: 0;
-        transform: translate3d(var(--note-travel, -110px), calc(var(--note-wobble, -7px) * -0.8), 0) scale(1.15) rotate(12deg);
+        transform: translate3d(var(--note-travel, -110px), calc(var(--note-wobble, -7px) * -0.8), 0) scale(1.2) rotate(12deg);
       }
     }
   `;
@@ -217,25 +219,23 @@
     }
   });
 
-  // 3. Add Floating Music-Note Bubbles to "Search karaoke song..." Input Box
-  function attachSearchNoteBubbles() {
-    const searchInput =
-      document.getElementById('search-input') ||
-      document.querySelector('input[placeholder*="Search karaoke"]');
-    if (!searchInput || searchInput.dataset.noteBubblesAttached) return;
-    searchInput.dataset.noteBubblesAttached = '1';
+  // 3. Add Bright Light-Colored Floating Music-Note Bubbles to Karaoke Search Boxes
+  function bindNoteEmitterToInput(inputEl) {
+    if (!inputEl || inputEl.dataset.noteBubblesAttached) return;
+    inputEl.dataset.noteBubblesAttached = '1';
 
     const wrap = document.createElement('div');
     wrap.className = 'sb-search-note-wrap';
-    searchInput.parentNode.insertBefore(wrap, searchInput);
-    wrap.appendChild(searchInput);
+    inputEl.parentNode.insertBefore(wrap, inputEl);
+    wrap.appendChild(inputEl);
 
     const layer = document.createElement('div');
     layer.className = 'sb-search-note-layer';
     wrap.appendChild(layer);
 
     const symbols = ['♪', '♫', '♬', '♩'];
-    const colors = ['#ff4da6', '#00f0ff', '#fde047', '#c084fc'];
+    // Bright, high-contrast light colors for dark background
+    const colors = ['#ffffff', '#fef08a', '#67e8f9', '#f9a8d4', '#e9d5ff'];
 
     setInterval(() => {
       if (document.hidden) return;
@@ -244,10 +244,10 @@
 
       // Travel from right corner toward the middle (~45% to 52% of box width) and fade out
       const travelPx = -Math.round(boxW * (0.45 + Math.random() * 0.08));
-      const startTop = 18 + Math.round(Math.random() * 44); // 18% to 62% height
+      const startTop = 16 + Math.round(Math.random() * 46);
       const wobble = (Math.random() > 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 5));
-      const dur = (3.0 + Math.random() * 1.1).toFixed(2) + 's';
-      const size = (12 + Math.round(Math.random() * 4)) + 'px';
+      const dur = (2.9 + Math.random() * 1.1).toFixed(2) + 's';
+      const size = (14 + Math.round(Math.random() * 4)) + 'px';
       const color = colors[Math.floor(Math.random() * colors.length)];
       const sym = symbols[Math.floor(Math.random() * symbols.length)];
 
@@ -257,16 +257,24 @@
       note.style.top = startTop + '%';
       note.style.fontSize = size;
       note.style.color = color;
-      note.style.textShadow = '0 0 8px ' + color;
+      note.style.textShadow = '0 0 6px #ffffff, 0 0 12px ' + color;
       note.style.setProperty('--note-travel', travelPx + 'px');
       note.style.setProperty('--note-wobble', wobble + 'px');
       note.style.setProperty('--note-dur', dur);
 
       layer.appendChild(note);
-      setTimeout(() => note.remove(), 4300);
-    }, 850);
+      setTimeout(() => note.remove(), 4200);
+    }, 750);
   }
-  attachSearchNoteBubbles();
+
+  function attachAllSearchNoteBubbles() {
+    const candidates = document.querySelectorAll(
+      '#search-input, #guest-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
+    );
+    candidates.forEach(bindNoteEmitterToInput);
+  }
+  attachAllSearchNoteBubbles();
+  setTimeout(attachAllSearchNoteBubbles, 600);
 
   // 4. Inject Email Field into the "Message Us" form
   const contactForm = document.getElementById('contact-form');
