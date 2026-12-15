@@ -1,7 +1,10 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee + Search Box Notes + Stage QR Overlay CSS
+  // 1. Inject Stage News Banner + Sticky Video Stage + Search Notes + Stage QR CSS
   const style = document.createElement('style');
   style.textContent = `
+    :root {
+      --sb-header-h: 58px;
+    }
     .stage-news-wrap {
       width: 100%;
       padding: 8px 12px;
@@ -9,11 +12,30 @@
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
+      position: relative;
+      z-index: 10;
     }
     .stage-news-wrap.hidden { display: none !important; }
-    body.has-stage-news .stage-column {
-      padding-top: 0 !important;
+
+    /* Keep the video stage pinned below the top navbar when scrolling on mobile */
+    @media (max-width: 819px) {
+      #view-stage,
+      #host-view {
+        overflow: visible !important;
+      }
+      body.has-stage-news .stage-column {
+        padding-top: 0 !important;
+      }
+      .stage-column {
+        position: -webkit-sticky !important;
+        position: sticky !important;
+        top: var(--sb-header-h, 58px) !important;
+        z-index: 20 !important;
+        background: #070312;
+        padding-bottom: 6px;
+      }
     }
+
     @media (min-width: 820px) {
       .stage-news-wrap {
         padding: 10px 14px;
@@ -203,6 +225,18 @@
   `;
   document.head.appendChild(style);
 
+  // Sync exact top navbar height so sticky video stage locks right below it
+  function syncHeaderHeightVar() {
+    const headerEl = document.querySelector('header, .topbar, .navbar');
+    if (headerEl) {
+      const h = Math.round(headerEl.getBoundingClientRect().height);
+      if (h > 30) {
+        document.documentElement.style.setProperty('--sb-header-h', h + 'px');
+      }
+    }
+  }
+  syncHeaderHeightVar();
+
   // 2. Rename "QR & Room Code" menu item to "Join Room Here"
   function renameQrNavItems() {
     const navQr = document.getElementById('nav-qr');
@@ -233,7 +267,6 @@
       stageHasActiveRoom = true;
     }
 
-    // Should be visible ONLY when a room exists AND (no song is playing OR song is paused)
     const shouldShow = stageHasActiveRoom && (!stageHasTrack || stageIsPaused);
 
     badge.classList.toggle('sb-qr-playing-hidden', !shouldShow);
@@ -243,14 +276,12 @@
     stageEl.classList.toggle('sb-stage-has-qr', shouldShow);
   }
 
-  // Watch #host-mini-code for room creation / reclaim
   const miniCodeNode = document.getElementById('host-mini-code');
   if (miniCodeNode) {
     const codeObs = new MutationObserver(() => syncStageQrVisibility());
     codeObs.observe(miniCodeNode, { childList: true, characterData: true, subtree: true });
   }
 
-  // Watch #stage-eq ("playing" class) so YouTube Play / Pause / Ended events also sync QR immediately
   const stageEqNode = document.getElementById('stage-eq');
   if (stageEqNode) {
     const eqObs = new MutationObserver(() => {
@@ -293,6 +324,7 @@
   let lastViewportWidth = window.innerWidth;
 
   function centerNewsVerticalGap() {
+    syncHeaderHeightVar();
     const wrap = document.getElementById('stage-news-wrap');
     if (!wrap || wrap.classList.contains('hidden')) return;
 
@@ -304,7 +336,7 @@
     const wrapTop = wrap.getBoundingClientRect().top;
     const extraTopGap = wrapTop - headerBottom;
 
-    if (extraTopGap > 1) {
+    if (extraTopGap > 1 && window.scrollY === 0) {
       wrap.style.marginTop = (-Math.round(extraTopGap)) + 'px';
     }
   }
@@ -355,6 +387,7 @@
   }
 
   window.addEventListener('resize', () => {
+    syncHeaderHeightVar();
     const newWidth = window.innerWidth;
     if (newWidth === lastViewportWidth) return;
     lastViewportWidth = newWidth;
