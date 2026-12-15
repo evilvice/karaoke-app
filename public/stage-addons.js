@@ -1,12 +1,13 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Vertically centered & aligned)
+  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Centered equal top/bottom gap)
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
       width: 100%;
-      padding: 8px 12px;
+      padding: 10px 12px;
       display: flex;
       align-items: center;
+      justify-content: center;
     }
     .stage-news-wrap.hidden { display: none !important; }
     body.has-stage-news .stage-column {
@@ -17,7 +18,7 @@
         padding: 12px 14px;
       }
       body.has-stage-news #host-view {
-        height: calc(100dvh - 114px) !important;
+        height: calc(100dvh - 118px) !important;
         padding-top: 0 !important;
       }
     }
@@ -126,7 +127,6 @@
       return;
     }
 
-    // Do not reset running marquee if the exact same news text is re-emitted
     if (clean === currentNewsText && !wrap.classList.contains('hidden')) {
       return;
     }
@@ -138,7 +138,6 @@
     requestAnimationFrame(updateMarqueeState);
   }
 
-  // Only recalculate marquee if screen WIDTH changes (ignores mobile browser toolbar scroll resize)
   window.addEventListener('resize', () => {
     const newWidth = window.innerWidth;
     if (newWidth === lastViewportWidth) return;
