@@ -1,4 +1,4 @@
-  // 0. KADA MOONWALK SPLASH SCREEN (Minimum 2 Seconds, 0% Left -> 100% Right)
+  // 0. KADA MOONWALK SPLASH SCREEN (Minimum 5 Seconds, 0% Left -> 100% Right)
   (function initKadaMoonwalkSplash() {
     if (document.getElementById('sb-kada-splash')) return;
 
@@ -8,7 +8,7 @@
     if (sessionStorage.getItem('sb_splash_shown') === '1') return;
     sessionStorage.setItem('sb_splash_shown', '1');
 
-    const MIN_DURATION_MS = 2000; // Minimum 2 seconds even if page loads faster
+    const MIN_DURATION_MS = 5000; // Minimum 5 seconds even if page loads faster
     const startTime = performance.now();
     let pageLoaded = document.readyState === 'complete';
     if (!pageLoaded) {
@@ -233,10 +233,10 @@
 
     function tick(now) {
       const elapsed = now - startTime;
-      // Time-based progress guarantees a full 2.0s moonwalk even on instant loads
+      // Time-based progress guarantees a full 5.0s moonwalk even on instant loads
       let pct = Math.min(100, Math.floor((elapsed / MIN_DURATION_MS) * 100));
 
-      // Hold at 99% only if network assets haven't finished loading after 2 seconds
+      // Hold at 99% only if network assets haven't finished loading after 5 seconds
       if (pct >= 100 && !pageLoaded) {
         pct = 99;
       }
