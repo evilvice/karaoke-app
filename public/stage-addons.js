@@ -1,5 +1,5 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee + Bright Floating Note Bubbles CSS
+  // 1. Inject Stage News Banner + Right-to-Left Marquee + Search Box Notes + Stage QR Overlay CSS
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
@@ -117,10 +117,156 @@
         transform: translate3d(var(--note-travel, -110px), calc(var(--note-wobble, -7px) * -0.8), 0) scale(1.2) rotate(12deg);
       }
     }
+
+    /* Hide bottom footer QR card (moved onto the stage box) */
+    #footer-qr-card {
+      display: none !important;
+    }
+
+    /* Stage QR Badge (Visible on BOTH Mobile & Wide Screens when room is active & idle/paused) */
+    #stage #stage-qr-badge {
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      z-index: 22;
+      background: rgba(12, 5, 24, 0.90);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid #00f0ff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78), 0 0 14px rgba(0, 240, 255, 0.32);
+      border-radius: 12px;
+      padding: 7px 8px;
+      width: 104px;
+      text-align: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #stage #stage-qr-badge.hidden,
+    #stage #stage-qr-badge.sb-qr-playing-hidden {
+      display: none !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #stage #stage-qr-badge .stage-qr-header {
+      justify-content: center;
+      margin-bottom: 4px;
+      font-size: 0.6rem;
+    }
+    #stage #stage-qr-badge .stage-qr-toggle {
+      display: none !important;
+    }
+    #stage #stage-qr-badge .stage-qr-canvas {
+      padding: 4px;
+    }
+    #stage #stage-qr-badge .stage-qr-canvas img,
+    #stage #stage-qr-badge .stage-qr-canvas canvas {
+      width: 78px !important;
+      height: 78px !important;
+    }
+    #stage #stage-qr-badge .stage-qr-code {
+      margin-top: 4px;
+      font-size: 0.76rem;
+      letter-spacing: 1.8px;
+    }
+    @media (min-width: 820px) {
+      #stage #stage-qr-badge {
+        top: 16px;
+        right: 16px;
+        transform: none;
+        width: 122px;
+        padding: 9px;
+      }
+      #stage #stage-qr-badge .stage-qr-canvas img,
+      #stage #stage-qr-badge .stage-qr-canvas canvas {
+        width: 94px !important;
+        height: 94px !important;
+      }
+    }
+
+    /* Shift idle stage logo to the left when the QR badge is visible on the right */
+    #stage.sb-stage-has-qr #party-welcome-art {
+      padding-right: 118px;
+      max-width: 100%;
+    }
+    #stage.sb-stage-has-qr #party-welcome-art .stage-logo-hero {
+      width: clamp(86px, 20vw, 175px);
+    }
+    @media (min-width: 820px) {
+      #stage.sb-stage-has-qr #party-welcome-art {
+        padding-right: 0;
+        max-width: 420px;
+      }
+    }
   `;
   document.head.appendChild(style);
 
-  // 2. Inject Aligned Stage News Wrapper at the top of #view-stage
+  // 2. Rename "QR & Room Code" menu item to "Join Room Here"
+  function renameQrNavItems() {
+    const navQr = document.getElementById('nav-qr');
+    if (navQr) {
+      navQr.innerHTML = '<span>📱 Join Room Here</span>';
+    }
+    document.querySelectorAll('.footer-editorial-link').forEach(btn => {
+      if (btn.textContent.trim().toLowerCase().includes('qr & room code')) {
+        btn.textContent = 'Join Room Here';
+      }
+    });
+  }
+  renameQrNavItems();
+
+  // 3. Control Stage QR Visibility Based on Playback State (Show on Create/Idle/Pause, Hide on Playing)
+  let stageHasActiveRoom = false;
+  let stageHasTrack = false;
+  let stageIsPaused = false;
+
+  function syncStageQrVisibility() {
+    const stageEl = document.getElementById('stage');
+    const badge = document.getElementById('stage-qr-badge');
+    const miniCodeEl = document.getElementById('host-mini-code');
+    if (!stageEl || !badge) return;
+
+    const codeText = miniCodeEl ? miniCodeEl.textContent.trim() : '';
+    if (codeText && codeText !== '------') {
+      stageHasActiveRoom = true;
+    }
+
+    // Should be visible ONLY when a room exists AND (no song is playing OR song is paused)
+    const shouldShow = stageHasActiveRoom && (!stageHasTrack || stageIsPaused);
+
+    badge.classList.toggle('sb-qr-playing-hidden', !shouldShow);
+    if (shouldShow) {
+      badge.classList.remove('hidden');
+    }
+    stageEl.classList.toggle('sb-stage-has-qr', shouldShow);
+  }
+
+  // Watch #host-mini-code for room creation / reclaim
+  const miniCodeNode = document.getElementById('host-mini-code');
+  if (miniCodeNode) {
+    const codeObs = new MutationObserver(() => syncStageQrVisibility());
+    codeObs.observe(miniCodeNode, { childList: true, characterData: true, subtree: true });
+  }
+
+  // Watch #stage-eq ("playing" class) so YouTube Play / Pause / Ended events also sync QR immediately
+  const stageEqNode = document.getElementById('stage-eq');
+  if (stageEqNode) {
+    const eqObs = new MutationObserver(() => {
+      const isEqPlaying = stageEqNode.classList.contains('playing');
+      if (isEqPlaying) {
+        stageHasTrack = true;
+        stageIsPaused = false;
+      } else if (stageHasTrack) {
+        stageIsPaused = true;
+      }
+      syncStageQrVisibility();
+    });
+    eqObs.observe(stageEqNode, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // 4. Inject Aligned Stage News Wrapper at the top of #view-stage
   const viewStage = document.getElementById('view-stage');
   let newsWrap = document.getElementById('stage-news-wrap');
   if (viewStage && !newsWrap) {
@@ -219,7 +365,7 @@
     }
   });
 
-  // 3. Add Bright Light-Colored Floating Music-Note Bubbles to Karaoke Search Boxes
+  // 5. Add Bright Light-Colored Floating Music-Note Bubbles to Karaoke Search Boxes
   function bindNoteEmitterToInput(inputEl) {
     if (!inputEl || inputEl.dataset.noteBubblesAttached) return;
     inputEl.dataset.noteBubblesAttached = '1';
@@ -234,7 +380,6 @@
     wrap.appendChild(layer);
 
     const symbols = ['♪', '♫', '♬', '♩'];
-    // Bright, high-contrast light colors for dark background
     const colors = ['#ffffff', '#fef08a', '#67e8f9', '#f9a8d4', '#e9d5ff'];
 
     setInterval(() => {
@@ -242,7 +387,6 @@
       const boxW = layer.clientWidth;
       if (!boxW) return;
 
-      // Travel from right corner toward the middle (~45% to 52% of box width) and fade out
       const travelPx = -Math.round(boxW * (0.45 + Math.random() * 0.08));
       const startTop = 16 + Math.round(Math.random() * 46);
       const wobble = (Math.random() > 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 5));
@@ -269,14 +413,14 @@
 
   function attachAllSearchNoteBubbles() {
     const candidates = document.querySelectorAll(
-      '#search-input, #guest-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
+      '#search-input, #host-search-input, #guest-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
     );
     candidates.forEach(bindNoteEmitterToInput);
   }
   attachAllSearchNoteBubbles();
   setTimeout(attachAllSearchNoteBubbles, 600);
 
-  // 4. Inject Email Field into the "Message Us" form
+  // 6. Inject Email Field into the "Message Us" form
   const contactForm = document.getElementById('contact-form');
   if (contactForm && !document.getElementById('contact-email')) {
     const nameInput = document.getElementById('contact-name');
@@ -291,7 +435,7 @@
     }
   }
 
-  // 5. Fetch initial news & listen for live updates from /admin
+  // 7. Fetch initial news & listen for Socket.IO room/player/news events
   fetch('/api/news')
     .then(r => r.json())
     .then(d => applyStageNews(d && d.news))
@@ -302,9 +446,44 @@
     socket.on('stats:update', s => {
       if (s && typeof s.stageNews === 'string') applyStageNews(s.stageNews);
     });
+
+    socket.on('room:state', d => {
+      if (!d) return;
+      if (d.roomId) stageHasActiveRoom = true;
+      stageHasTrack = Boolean(d.nowPlaying);
+      stageIsPaused = Boolean(d.isPaused);
+      syncStageQrVisibility();
+    });
+
+    socket.on('player:load', payload => {
+      const track = payload && payload.track !== undefined ? payload.track : payload;
+      stageHasTrack = Boolean(track);
+      stageIsPaused = Boolean(payload && payload.startPaused);
+      syncStageQrVisibility();
+    });
+
+    socket.on('player:command', d => {
+      if (!d) return;
+      if (d.action === 'pause') {
+        stageIsPaused = true;
+        syncStageQrVisibility();
+      } else if (d.action === 'resume') {
+        stageIsPaused = false;
+        syncStageQrVisibility();
+      }
+    });
+
+    socket.on('host:roleChanged', d => {
+      if (d && d.role === 'host') {
+        stageHasActiveRoom = true;
+        stageHasTrack = Boolean(d.nowPlaying);
+        stageIsPaused = true;
+        syncStageQrVisibility();
+      }
+    });
   }
 
-  // 6. Wire Message Us form (with Email) to POST /api/contact
+  // 8. Wire Message Us form (with Email) to POST /api/contact
   window.submitContactMessage = async function (e) {
     e.preventDefault();
     const nameEl = document.getElementById('contact-name');
