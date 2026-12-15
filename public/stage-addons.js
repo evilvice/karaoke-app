@@ -1,18 +1,24 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Mobile + Wide Screen aligned)
+  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Vertically centered & aligned)
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
       width: 100%;
-      padding: 8px 12px 0;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
     }
     .stage-news-wrap.hidden { display: none !important; }
+    body.has-stage-news .stage-column {
+      padding-top: 0 !important;
+    }
     @media (min-width: 820px) {
       .stage-news-wrap {
-        padding: 12px 14px 0;
+        padding: 12px 14px;
       }
       body.has-stage-news #host-view {
         height: calc(100dvh - 114px) !important;
+        padding-top: 0 !important;
       }
     }
     body.stage-fullscreen .stage-news-wrap { display: none !important; }
@@ -20,11 +26,12 @@
     .stage-news-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       width: 100%;
-      padding: 9px 12px; border-radius: 12px;
+      padding: 8px 12px; border-radius: 12px;
       background: linear-gradient(90deg, rgba(255, 0, 127, 0.22), rgba(0, 240, 255, 0.18));
       border: 1px solid rgba(253, 224, 71, 0.55);
       box-shadow: 0 4px 18px rgba(255, 0, 127, 0.25);
       color: #fef08a; font-size: 0.88rem; font-weight: 700;
+      line-height: 1.25;
     }
     .stage-news-viewport {
       flex: 1;
@@ -38,6 +45,7 @@
     .stage-news-track {
       display: inline-block;
       white-space: nowrap;
+      line-height: 1.25;
       will-change: transform;
     }
     .stage-news-track.is-scrolling {
@@ -53,7 +61,9 @@
     }
     .stage-news-close {
       background: rgba(255, 255, 255, 0.14); border: none; color: #fff;
-      border-radius: 6px; padding: 3px 8px; font-weight: 900; cursor: pointer;
+      border-radius: 6px; width: 24px; height: 24px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.8rem; cursor: pointer;
       flex-shrink: 0;
     }
   `;
@@ -68,7 +78,7 @@
     newsWrap.className = 'stage-news-wrap hidden';
     newsWrap.innerHTML = `
       <div id="stage-news-banner" class="stage-news-banner">
-        <span style="flex-shrink:0;line-height:1;">📢</span>
+        <span style="flex-shrink:0;display:inline-flex;align-items:center;line-height:1;">📢</span>
         <div id="stage-news-viewport" class="stage-news-viewport">
           <span id="stage-news-text" class="stage-news-track"></span>
         </div>
@@ -81,6 +91,9 @@
     };
     viewStage.insertBefore(newsWrap, viewStage.firstChild);
   }
+
+  let currentNewsText = '';
+  let lastViewportWidth = window.innerWidth;
 
   function updateMarqueeState() {
     const viewport = document.getElementById('stage-news-viewport');
@@ -104,19 +117,32 @@
     const textEl = document.getElementById('stage-news-text');
     if (!wrap || !textEl) return;
     const clean = (newsText || '').trim();
+
     if (!clean) {
+      currentNewsText = '';
       textEl.textContent = '';
       wrap.classList.add('hidden');
       document.body.classList.remove('has-stage-news');
-    } else {
-      textEl.textContent = clean;
-      wrap.classList.remove('hidden');
-      document.body.classList.add('has-stage-news');
-      requestAnimationFrame(updateMarqueeState);
+      return;
     }
+
+    // Do not reset running marquee if the exact same news text is re-emitted
+    if (clean === currentNewsText && !wrap.classList.contains('hidden')) {
+      return;
+    }
+
+    currentNewsText = clean;
+    textEl.textContent = clean;
+    wrap.classList.remove('hidden');
+    document.body.classList.add('has-stage-news');
+    requestAnimationFrame(updateMarqueeState);
   }
 
+  // Only recalculate marquee if screen WIDTH changes (ignores mobile browser toolbar scroll resize)
   window.addEventListener('resize', () => {
+    const newWidth = window.innerWidth;
+    if (newWidth === lastViewportWidth) return;
+    lastViewportWidth = newWidth;
     const wrap = document.getElementById('stage-news-wrap');
     if (wrap && !wrap.classList.contains('hidden')) {
       updateMarqueeState();
