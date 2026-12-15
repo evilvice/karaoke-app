@@ -46,6 +46,7 @@
       background: linear-gradient(135deg, #ff007f, #a855f7);
       color: #fff; border: none; padding: 9px 14px; border-radius: 10px;
       font-weight: 700; cursor: pointer; font-size: 0.85rem;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn-cyan { background: linear-gradient(135deg, #0284c7, #00f0ff); color: #05020c; }
     .btn-danger { background: linear-gradient(135deg, #be123c, #f43f5e); }
@@ -80,8 +81,9 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 10px; padding: 12px; margin-bottom: 10px;
     }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.82rem; color: #00f0ff; }
-    .msg-body { font-size: 0.9rem; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+    .msg-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 0.84rem; color: #00f0ff; }
+    .msg-email-link { color: #fde047; text-decoration: underline; font-weight: 700; word-break: break-all; }
+    .msg-body { font-size: 0.92rem; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
     .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
   </style>
 </head>
@@ -111,7 +113,7 @@
 
     <!-- Main Dashboard -->
     <div id="dashboard-area" class="hidden">
-      <!-- Upstash Status + Visitor Counts -->
+      <!-- 1. Upstash Status + Visitor Counts -->
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
           <h3 style="margin:0;color:#00f0ff;">📊 Upstash Live Metrics</h3>
@@ -126,10 +128,19 @@
         </div>
       </div>
 
-      <!-- Stage News Broadcaster -->
+      <!-- 2. Message Us Inbox (Priority Placement Right Below Counter) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox <span id="ad-msg-count" class="pill" style="margin-left:6px;">0</span></h3>
+          <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="deleteMessage('all')">Clear All</button>
+        </div>
+        <div id="ad-messages"><small style="color:#94a3b8;">No messages received yet</small></div>
+      </div>
+
+      <!-- 3. Stage News Broadcaster -->
       <div class="card">
         <h3 style="color:#fde047;">📢 Live Stage News Banner</h3>
-        <p style="font-size:0.84rem;color:#cbd5e1;margin:0 0 10px;">Write a message below and tap <strong>Publish News</strong> to pop it up on the Party Stage &amp; Join screens immediately. Leave it blank and save to hide the news bar completely.</p>
+        <p style="font-size:0.84rem;color:#cbd5e1;margin:0 0 10px;">Write a message below and tap <strong>Publish News</strong> to pop it up on the Party Stage &amp; Join screens immediately. Long messages automatically scroll right-to-left. Leave blank and save to hide the bar.</p>
         <textarea id="news-input" rows="2" maxlength="300" placeholder="Type announcement here (leave blank for no news banner)..."></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
           <button class="btn btn-cyan" onclick="saveStageNews()">📣 Publish News</button>
@@ -138,7 +149,7 @@
         </div>
       </div>
 
-      <!-- Top Searched Songs + Top Played Songs -->
+      <!-- 4. Top Searched Songs + Top Played Songs -->
       <div class="two-col">
         <div class="card">
           <h3 style="color:#ff4da6;">🔍 Top Searched Songs</h3>
@@ -150,19 +161,10 @@
         </div>
       </div>
 
-      <!-- Visitor Locations + Contact Inbox -->
-      <div class="two-col">
-        <div class="card">
-          <h3 style="color:#00f0ff;">🌍 Visitor Locations</h3>
-          <div id="ad-locations"><small style="color:#94a3b8;">No locations recorded yet</small></div>
-        </div>
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox</h3>
-            <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="deleteMessage('all')">Clear All</button>
-          </div>
-          <div id="ad-messages"><small style="color:#94a3b8;">No messages received yet</small></div>
-        </div>
+      <!-- 5. Visitor Locations -->
+      <div class="card">
+        <h3 style="color:#00f0ff;">🌍 Visitor Locations</h3>
+        <div id="ad-locations"><small style="color:#94a3b8;">No locations recorded yet</small></div>
       </div>
     </div>
   </div>
@@ -228,6 +230,34 @@
         document.getElementById('ad-rooms').textContent = data.activeRooms;
         document.getElementById('news-input').value = data.stageNews || '';
 
+        const msgs = data.messages || [];
+        document.getElementById('ad-msg-count').textContent = msgs.length;
+        const msgEl = document.getElementById('ad-messages');
+        msgEl.innerHTML = msgs.length
+          ? msgs.map(m => {
+              const dt = new Date(m.createdAt).toLocaleString();
+              const cleanEmail = (m.email || '').trim();
+              const mailSubject = encodeURIComponent('Re: SingBarkada (' + (m.topic || 'Message') + ')');
+              const emailBadge = cleanEmail
+                ? '<div style="margin-top:3px;">📧 <a class="msg-email-link" href="mailto:' + escHtml(cleanEmail) + '?subject=' + mailSubject + '">' + escHtml(cleanEmail) + '</a></div>'
+                : '<div style="margin-top:3px;font-size:0.75rem;color:#64748b;">No email provided</div>';
+              const replyBtn = cleanEmail
+                ? '<a class="btn btn-cyan" style="padding:3px 9px;font-size:0.72rem;" href="mailto:' + escHtml(cleanEmail) + '?subject=' + mailSubject + '">↩ Reply</a>'
+                : '';
+              return '<div class="msg-card">' +
+                '<div class="msg-head">' +
+                  '<div><strong>' + escHtml(m.name) + '</strong> • ' + escHtml(m.topic) + emailBadge + '</div>' +
+                  '<div style="display:flex;gap:6px;">' +
+                    replyBtn +
+                    '<button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteMessage(\'' + escHtml(m.id) + '\')">Delete</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:6px;">' + escHtml(dt) + '</div>' +
+                '<div class="msg-body">' + escHtml(m.message) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<small style="color:#94a3b8;">No messages received yet</small>';
+
         const searchesEl = document.getElementById('ad-top-searches');
         searchesEl.innerHTML = (data.topSearches && data.topSearches.length)
           ? data.topSearches.map((s, idx) =>
@@ -248,21 +278,6 @@
               '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + l.count + '</span></div>'
             ).join('')
           : '<small style="color:#94a3b8;">No locations recorded yet</small>';
-
-        const msgEl = document.getElementById('ad-messages');
-        msgEl.innerHTML = (data.messages && data.messages.length)
-          ? data.messages.map(m => {
-              const dt = new Date(m.createdAt).toLocaleString();
-              return '<div class="msg-card">' +
-                '<div class="msg-head">' +
-                  '<span><strong>' + escHtml(m.name) + '</strong> • ' + escHtml(m.topic) + '</span>' +
-                  '<button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteMessage(\'' + escHtml(m.id) + '\')">Delete</button>' +
-                '</div>' +
-                '<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:6px;">' + escHtml(dt) + '</div>' +
-                '<div class="msg-body">' + escHtml(m.message) + '</div>' +
-              '</div>';
-            }).join('')
-          : '<small style="color:#94a3b8;">No messages received yet</small>';
       } catch (e) {
         if (isLoginAttempt) {
           errEl.textContent = 'Connection error. Please try again.';
