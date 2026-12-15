@@ -1,13 +1,14 @@
 (function () {
-  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Centered equal top/bottom gap)
+  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS
   const style = document.createElement('style');
   style.textContent = `
     .stage-news-wrap {
       width: 100%;
-      padding: 10px 12px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: center;
+      box-sizing: border-box;
     }
     .stage-news-wrap.hidden { display: none !important; }
     body.has-stage-news .stage-column {
@@ -15,10 +16,10 @@
     }
     @media (min-width: 820px) {
       .stage-news-wrap {
-        padding: 12px 14px;
+        padding: 10px 14px;
       }
       body.has-stage-news #host-view {
-        height: calc(100dvh - 118px) !important;
+        height: calc(100dvh - 116px) !important;
         padding-top: 0 !important;
       }
     }
@@ -96,6 +97,24 @@
   let currentNewsText = '';
   let lastViewportWidth = window.innerWidth;
 
+  // Measure actual header bottom vs wrapper top so top and bottom gaps match equally
+  function centerNewsVerticalGap() {
+    const wrap = document.getElementById('stage-news-wrap');
+    if (!wrap || wrap.classList.contains('hidden')) return;
+
+    wrap.style.marginTop = '0px';
+    const headerEl = document.querySelector('header, .topbar, .navbar');
+    if (!headerEl) return;
+
+    const headerBottom = headerEl.getBoundingClientRect().bottom;
+    const wrapTop = wrap.getBoundingClientRect().top;
+    const extraTopGap = wrapTop - headerBottom;
+
+    if (extraTopGap > 1) {
+      wrap.style.marginTop = (-Math.round(extraTopGap)) + 'px';
+    }
+  }
+
   function updateMarqueeState() {
     const viewport = document.getElementById('stage-news-viewport');
     const track = document.getElementById('stage-news-text');
@@ -135,7 +154,10 @@
     textEl.textContent = clean;
     wrap.classList.remove('hidden');
     document.body.classList.add('has-stage-news');
-    requestAnimationFrame(updateMarqueeState);
+    requestAnimationFrame(() => {
+      centerNewsVerticalGap();
+      updateMarqueeState();
+    });
   }
 
   window.addEventListener('resize', () => {
@@ -144,6 +166,7 @@
     lastViewportWidth = newWidth;
     const wrap = document.getElementById('stage-news-wrap');
     if (wrap && !wrap.classList.contains('hidden')) {
+      centerNewsVerticalGap();
       updateMarqueeState();
     }
   });
