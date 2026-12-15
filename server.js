@@ -393,6 +393,7 @@ app.get('/api/news', async (req, res) => {
 
 app.post('/api/contact', async (req, res) => {
   const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
+  const email = String((req.body && req.body.email) || '').trim().slice(0, 120);
   const topic = String((req.body && req.body.topic) || 'General').trim().slice(0, 80);
   const message = String((req.body && req.body.message) || '').trim().slice(0, 1500);
 
@@ -404,6 +405,7 @@ app.post('/api/contact', async (req, res) => {
   const item = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     name,
+    email,
     topic,
     message,
     createdAt: Date.now()
