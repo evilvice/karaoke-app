@@ -136,6 +136,19 @@
     .app-wrap { position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100dvh; }
     .hidden { display: none !important; }
 
+    /* Ad Containers (Hidden during Fullscreen Stage Mode) */
+    .sb-ad-slot {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 20px 0;
+      overflow: hidden;
+    }
+    body.stage-fullscreen .sb-ad-slot {
+      display: none !important;
+    }
+
     /* Unified Brand Lockup with /logo.webp */
     .brand-lockup { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
     .brand-emblem {
@@ -832,6 +845,11 @@
               <button type="submit" class="btn">Search</button>
             </form>
             <div id="host-search-results"></div>
+
+            <!-- Ad Slot 1: Below Search Box -->
+            <div class="sb-ad-slot">
+              <!-- Paste your HilltopAds <script>...</script> code here (Slot 1: Below Search Box) -->
+            </div>
           </div>
 
           <div class="card">
@@ -1164,6 +1182,11 @@
         </div>
       </div>
     </footer>
+
+    <!-- Ad Slot 2: After Footer -->
+    <div class="sb-ad-slot">
+      <!-- Paste your HilltopAds <script>...</script> code here (Slot 2: After Footer) -->
+    </div>
   </div>
 
   <script>
@@ -2048,8 +2071,5 @@
     }
   </script>
   <script src="/stage-addons.js"></script>
-    </body>
-</html>
-
 </body>
 </html>
