@@ -1,56 +1,144 @@
 (function () {
-  // 1. Inject Stage News Banner CSS
+  // 1. Inject Stage News Banner + Right-to-Left Marquee CSS (Mobile + Wide Screen aligned)
   const style = document.createElement('style');
   style.textContent = `
+    .stage-news-wrap {
+      width: 100%;
+      padding: 8px 12px 0;
+    }
+    .stage-news-wrap.hidden { display: none !important; }
+    @media (min-width: 820px) {
+      .stage-news-wrap {
+        padding: 12px 14px 0;
+      }
+      body.has-stage-news #host-view {
+        height: calc(100dvh - 114px) !important;
+      }
+    }
+    body.stage-fullscreen .stage-news-wrap { display: none !important; }
+
     .stage-news-banner {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      margin: 10px 12px 0; padding: 10px 14px; border-radius: 12px;
+      width: 100%;
+      padding: 9px 12px; border-radius: 12px;
       background: linear-gradient(90deg, rgba(255, 0, 127, 0.22), rgba(0, 240, 255, 0.18));
       border: 1px solid rgba(253, 224, 71, 0.55);
       box-shadow: 0 4px 18px rgba(255, 0, 127, 0.25);
       color: #fef08a; font-size: 0.88rem; font-weight: 700;
     }
-    .stage-news-banner.hidden { display: none !important; }
+    .stage-news-viewport {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .stage-news-track {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .stage-news-track.is-scrolling {
+      padding-left: 100%;
+      animation: sbNewsMarquee var(--marquee-dur, 14s) linear infinite;
+    }
+    .stage-news-banner:hover .stage-news-track.is-scrolling {
+      animation-play-state: paused;
+    }
+    @keyframes sbNewsMarquee {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
     .stage-news-close {
       background: rgba(255, 255, 255, 0.14); border: none; color: #fff;
-      border-radius: 6px; padding: 2px 7px; font-weight: 900; cursor: pointer;
+      border-radius: 6px; padding: 3px 8px; font-weight: 900; cursor: pointer;
+      flex-shrink: 0;
     }
   `;
   document.head.appendChild(style);
 
-  // 2. Inject Hidden Stage News Banner at top of #view-stage
+  // 2. Inject Aligned Stage News Wrapper at the top of #view-stage
   const viewStage = document.getElementById('view-stage');
-  let banner = document.getElementById('stage-news-banner');
-  if (viewStage && !banner) {
-    banner = document.createElement('div');
-    banner.id = 'stage-news-banner';
-    banner.className = 'stage-news-banner hidden';
-    banner.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <span>📢</span>
-        <span id="stage-news-text" style="word-break:break-word;"></span>
+  let newsWrap = document.getElementById('stage-news-wrap');
+  if (viewStage && !newsWrap) {
+    newsWrap = document.createElement('div');
+    newsWrap.id = 'stage-news-wrap';
+    newsWrap.className = 'stage-news-wrap hidden';
+    newsWrap.innerHTML = `
+      <div id="stage-news-banner" class="stage-news-banner">
+        <span style="flex-shrink:0;line-height:1;">📢</span>
+        <div id="stage-news-viewport" class="stage-news-viewport">
+          <span id="stage-news-text" class="stage-news-track"></span>
+        </div>
+        <button type="button" class="stage-news-close" title="Dismiss">✕</button>
       </div>
-      <button type="button" class="stage-news-close" title="Dismiss">✕</button>
     `;
-    banner.querySelector('button').onclick = () => banner.classList.add('hidden');
-    viewStage.insertBefore(banner, viewStage.firstChild);
+    newsWrap.querySelector('button').onclick = () => {
+      newsWrap.classList.add('hidden');
+      document.body.classList.remove('has-stage-news');
+    };
+    viewStage.insertBefore(newsWrap, viewStage.firstChild);
   }
 
-  function applyStageNews(newsText) {
-    const b = document.getElementById('stage-news-banner');
-    const t = document.getElementById('stage-news-text');
-    if (!b || !t) return;
-    const clean = (newsText || '').trim();
-    if (!clean) {
-      t.textContent = '';
-      b.classList.add('hidden');
-    } else {
-      t.textContent = clean;
-      b.classList.remove('hidden');
+  function updateMarqueeState() {
+    const viewport = document.getElementById('stage-news-viewport');
+    const track = document.getElementById('stage-news-text');
+    if (!viewport || !track) return;
+
+    track.classList.remove('is-scrolling');
+    track.style.removeProperty('--marquee-dur');
+
+    const textWidth = track.scrollWidth;
+    const boxWidth = viewport.clientWidth;
+    if (boxWidth > 0 && textWidth > boxWidth) {
+      const durationSec = Math.max(10, Math.min(45, (textWidth + boxWidth) / 55));
+      track.style.setProperty('--marquee-dur', durationSec.toFixed(1) + 's');
+      track.classList.add('is-scrolling');
     }
   }
 
-  // 3. Fetch initial news & listen for live updates from /admin
+  function applyStageNews(newsText) {
+    const wrap = document.getElementById('stage-news-wrap');
+    const textEl = document.getElementById('stage-news-text');
+    if (!wrap || !textEl) return;
+    const clean = (newsText || '').trim();
+    if (!clean) {
+      textEl.textContent = '';
+      wrap.classList.add('hidden');
+      document.body.classList.remove('has-stage-news');
+    } else {
+      textEl.textContent = clean;
+      wrap.classList.remove('hidden');
+      document.body.classList.add('has-stage-news');
+      requestAnimationFrame(updateMarqueeState);
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    const wrap = document.getElementById('stage-news-wrap');
+    if (wrap && !wrap.classList.contains('hidden')) {
+      updateMarqueeState();
+    }
+  });
+
+  // 3. Inject Email Field into the "Message Us" form
+  const contactForm = document.getElementById('contact-form');
+  if (contactForm && !document.getElementById('contact-email')) {
+    const nameInput = document.getElementById('contact-name');
+    const nameFieldWrapper = nameInput ? nameInput.parentElement : null;
+    if (nameFieldWrapper) {
+      const emailWrapper = document.createElement('div');
+      emailWrapper.innerHTML = `
+        <label style="font-size:0.8rem;color:#cbd5e1;">Your Email Address (Optional — for reply)</label>
+        <input type="email" id="contact-email" placeholder="e.g. alex@email.com" style="margin-top:4px;" />
+      `;
+      nameFieldWrapper.insertAdjacentElement('afterend', emailWrapper);
+    }
+  }
+
+  // 4. Fetch initial news & listen for live updates from /admin
   fetch('/api/news')
     .then(r => r.json())
     .then(d => applyStageNews(d && d.news))
@@ -63,15 +151,17 @@
     });
   }
 
-  // 4. Wire Message Us form to POST /api/contact
+  // 5. Wire Message Us form (with Email) to POST /api/contact
   window.submitContactMessage = async function (e) {
     e.preventDefault();
     const nameEl = document.getElementById('contact-name');
+    const emailEl = document.getElementById('contact-email');
     const topicEl = document.getElementById('contact-topic');
     const msgEl = document.getElementById('contact-msg');
     if (!nameEl || !msgEl) return;
 
     const name = nameEl.value.trim();
+    const email = emailEl ? emailEl.value.trim() : '';
     const topic = topicEl ? topicEl.value : 'General';
     const message = msgEl.value.trim();
     if (!name || !message) return;
@@ -80,7 +170,7 @@
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, topic, message })
+        body: JSON.stringify({ name, email, topic, message })
       });
       if (res.ok) {
         const form = document.getElementById('contact-form');
