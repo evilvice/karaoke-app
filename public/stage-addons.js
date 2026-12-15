@@ -5,6 +5,7 @@
     :root {
       --sb-header-h: 58px;
     }
+
     .stage-news-wrap {
       width: 100%;
       padding: 8px 12px;
@@ -15,7 +16,9 @@
       position: relative;
       z-index: 10;
     }
-    .stage-news-wrap.hidden { display: none !important; }
+    .stage-news-wrap.hidden {
+      display: none !important;
+    }
 
     /* Fix ancestor overflow & flex-stretch so .stage-column stays pinned below header on mobile */
     @media (max-width: 819px) {
@@ -54,16 +57,25 @@
         padding-top: 0 !important;
       }
     }
-    body.stage-fullscreen .stage-news-wrap { display: none !important; }
+
+    body.stage-fullscreen .stage-news-wrap {
+      display: none !important;
+    }
 
     .stage-news-banner {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       width: 100%;
-      padding: 8px 12px; border-radius: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
       background: linear-gradient(90deg, rgba(255, 0, 127, 0.22), rgba(0, 240, 255, 0.18));
       border: 1px solid rgba(253, 224, 71, 0.55);
       box-shadow: 0 4px 18px rgba(255, 0, 127, 0.25);
-      color: #fef08a; font-size: 0.88rem; font-weight: 700;
+      color: #fef08a;
+      font-size: 0.88rem;
+      font-weight: 700;
       line-height: 1.25;
     }
     .stage-news-viewport {
@@ -93,10 +105,18 @@
       100% { transform: translateX(-100%); }
     }
     .stage-news-close {
-      background: rgba(255, 255, 255, 0.14); border: none; color: #fff;
-      border-radius: 6px; width: 24px; height: 24px;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 0.8rem; cursor: pointer;
+      background: rgba(255, 255, 255, 0.14);
+      border: none;
+      color: #fff;
+      border-radius: 6px;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.8rem;
+      cursor: pointer;
       flex-shrink: 0;
     }
 
@@ -149,11 +169,6 @@
       }
     }
 
-    /* Hide bottom footer QR card (moved onto the stage box) */
-    #footer-qr-card {
-      display: none !important;
-    }
-
     /* Stage QR Badge (Visible on BOTH Mobile & Wide Screens when room is active & idle/paused) */
     #stage #stage-qr-badge {
       display: flex !important;
@@ -185,9 +200,6 @@
       justify-content: center;
       margin-bottom: 4px;
       font-size: 0.6rem;
-    }
-    #stage #stage-qr-badge .stage-qr-toggle {
-      display: none !important;
     }
     #stage #stage-qr-badge .stage-qr-canvas {
       padding: 4px;
@@ -236,7 +248,7 @@
 
   // Sync exact top navbar bottom offset so sticky video stage locks right below it
   function syncHeaderHeightVar() {
-    const headerEl = document.querySelector('header, .topbar, .navbar');
+    const headerEl = document.querySelector('header, .top-nav, .topbar, .navbar');
     if (headerEl) {
       const rect = headerEl.getBoundingClientRect();
       const offset = Math.round(rect.height || rect.bottom);
@@ -278,7 +290,6 @@
     }
 
     const shouldShow = stageHasActiveRoom && (!stageHasTrack || stageIsPaused);
-
     badge.classList.toggle('sb-qr-playing-hidden', !shouldShow);
     if (shouldShow) {
       badge.classList.remove('hidden');
@@ -315,12 +326,11 @@
     newsWrap.id = 'stage-news-wrap';
     newsWrap.className = 'stage-news-wrap hidden';
     newsWrap.innerHTML = `
-      <div id="stage-news-banner" class="stage-news-banner">
-        <span style="flex-shrink:0;display:inline-flex;align-items:center;line-height:1;">📢</span>
+      <div class="stage-news-banner" role="status" aria-live="polite">
         <div id="stage-news-viewport" class="stage-news-viewport">
           <span id="stage-news-text" class="stage-news-track"></span>
         </div>
-        <button type="button" class="stage-news-close" title="Dismiss">✕</button>
+        <button type="button" class="stage-news-close" title="Dismiss banner" aria-label="Dismiss banner">✕</button>
       </div>
     `;
     newsWrap.querySelector('button').onclick = () => {
@@ -337,15 +347,12 @@
     syncHeaderHeightVar();
     const wrap = document.getElementById('stage-news-wrap');
     if (!wrap || wrap.classList.contains('hidden')) return;
-
     wrap.style.marginTop = '0px';
-    const headerEl = document.querySelector('header, .topbar, .navbar');
+    const headerEl = document.querySelector('header, .top-nav, .topbar, .navbar');
     if (!headerEl) return;
-
     const headerBottom = headerEl.getBoundingClientRect().bottom;
     const wrapTop = wrap.getBoundingClientRect().top;
     const extraTopGap = wrapTop - headerBottom;
-
     if (extraTopGap > 1 && window.scrollY === 0) {
       wrap.style.marginTop = (-Math.round(extraTopGap)) + 'px';
     }
@@ -372,8 +379,8 @@
     const wrap = document.getElementById('stage-news-wrap');
     const textEl = document.getElementById('stage-news-text');
     if (!wrap || !textEl) return;
-    const clean = (newsText || '').trim();
 
+    const clean = (newsText || '').trim();
     if (!clean) {
       currentNewsText = '';
       textEl.textContent = '';
@@ -456,7 +463,7 @@
 
   function attachAllSearchNoteBubbles() {
     const candidates = document.querySelectorAll(
-      '#search-input, #host-search-input, #guest-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
+      '#search-input, #host-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
     );
     candidates.forEach(bindNoteEmitterToInput);
   }
@@ -486,9 +493,6 @@
 
   if (typeof socket !== 'undefined' && socket) {
     socket.on('news:update', d => applyStageNews(d && d.news));
-    socket.on('stats:update', s => {
-      if (s && typeof s.stageNews === 'string') applyStageNews(s.stageNews);
-    });
 
     socket.on('room:state', d => {
       if (!d) return;
