@@ -136,6 +136,14 @@
     .app-wrap { position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100dvh; }
     .hidden { display: none !important; }
 
+    /* Strict Role View Isolation (prevents Host & Joiner UI from ever showing together) */
+    #host-view.hidden,
+    #mobile-view.hidden,
+    body[data-role="guest"] #host-view,
+    body[data-role="host"] #mobile-view {
+      display: none !important;
+    }
+
     /* Ad Containers (Hidden during Fullscreen Stage Mode) */
     .sb-ad-slot {
       width: 100%;
@@ -539,7 +547,9 @@
   <script>
     (function () {
       var p = new URLSearchParams(window.location.search);
-      var skip = p.get('room') || p.get('mode') === 'join' || sessionStorage.getItem('sb_splash_shown') === '1';
+      var isJoiner = Boolean(p.get('room') || p.get('mode') === 'join' || sessionStorage.getItem('k_active_room'));
+      document.body.setAttribute('data-role', isJoiner ? 'guest' : 'host');
+      var skip = isJoiner || sessionStorage.getItem('sb_splash_shown') === '1';
       if (!skip) {
         document.documentElement.classList.add('sb-splashing');
       }
@@ -1243,6 +1253,7 @@
     let blockedYoutubeIds = new Set();
     let latestTopSongs = [];
 
+    document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
     function showShareToast(msg) {
@@ -1639,6 +1650,10 @@
         if (viewEl) viewEl.classList.toggle("hidden", v !== target);
         if (navEl) navEl.classList.toggle("active", v === target);
       });
+      if (target === "stage") {
+        document.getElementById("host-view").classList.toggle("hidden", !isHostDevice);
+        document.getElementById("mobile-view").classList.toggle("hidden", isHostDevice);
+      }
       if (target === "topsongs" || target === "visitors") socket.emit("stats:get");
       if (target === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1683,13 +1698,15 @@
 
     function renderQrGraphic(code) {
       document.getElementById("qr-tab-code").textContent = code;
-      document.getElementById("host-mini-code").textContent = code;
       const url = window.location.origin + "?room=" + code + "&t=" + Date.now();
 
       const box = document.getElementById("qr-box");
       box.innerHTML = "";
       new QRCode(box, { text: url, width: 170, height: 170 });
 
+      if (!isHostDevice) return;
+
+      document.getElementById("host-mini-code").textContent = code;
       const stageBadge = document.getElementById("stage-qr-badge");
       const stageMiniQr = document.getElementById("stage-mini-qr");
       const stageMiniCode = document.getElementById("stage-mini-code");
@@ -1814,6 +1831,7 @@
         isHostDevice = false;
         joined = true;
         activeRoomId = data.roomId;
+        document.body.setAttribute("data-role", "guest");
         sessionStorage.setItem("k_active_room", data.roomId);
         if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
         document.body.classList.remove("stage-fullscreen");
@@ -1830,6 +1848,7 @@
         isHostDevice = true;
         joined = false;
         activeRoomId = data.roomId;
+        document.body.setAttribute("data-role", "host");
         sessionStorage.removeItem("k_active_room");
         document.getElementById("mobile-view").classList.add("hidden");
         document.getElementById("host-view").classList.remove("hidden");
@@ -1926,6 +1945,9 @@
     if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
 
     function initHostDevice() {
+      isHostDevice = true;
+      document.body.setAttribute("data-role", "host");
+      document.getElementById("mobile-view").classList.add("hidden");
       document.getElementById("host-view").classList.remove("hidden");
       document.getElementById("start-host-btn").onclick = function() {
         this.classList.add("hidden");
@@ -1961,6 +1983,9 @@
     }
 
     function initJoinerDevice(prefillCode) {
+      isHostDevice = false;
+      document.body.setAttribute("data-role", "guest");
+      document.getElementById("host-view").classList.add("hidden");
       document.getElementById("mobile-view").classList.remove("hidden");
       document.getElementById("nickname-input").value = nickname;
       document.getElementById("manual-code-input").value = prefillCode || "";
@@ -1998,6 +2023,7 @@
             joined = true;
             sessionStorage.setItem("k_active_room", code);
             document.getElementById("mob-room-code").textContent = code;
+            document.getElementById("host-view").classList.add("hidden");
             document.getElementById("join-box").classList.add("hidden");
             document.getElementById("remote-box").classList.remove("hidden");
             renderQrGraphic(code);
