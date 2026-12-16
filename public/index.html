@@ -375,7 +375,7 @@
     </div>
   </div>
 
-  <!-- Large QR Scan Modal (Opens when clicking mini QR icon on stage) -->
+  <!-- Large QR Scan Modal (Opens when clicking mini QR icon on stage; auto-resumes video on close) -->
   <div id="large-qr-modal" class="sb-qr-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Room QR Code">
     <button type="button" class="sb-qr-modal-close" aria-label="Close QR Code" onclick="closeLargeQrModal()">✕</button>
     <div id="large-qr-canvas" class="sb-qr-modal-box"></div>
@@ -430,7 +430,7 @@
           <div id="stage">
             <div id="reaction-layer"></div>
 
-            <!-- Compact QR Icon Button (Visible while video is playing, top-right) -->
+            <!-- Compact QR Icon Button (Visible only while video is actively playing, top-right) -->
             <button
               type="button"
               id="stage-mini-qr-btn"
@@ -485,7 +485,10 @@
             <div id="host-search-ad" class="sb-ad-slot"></div>
 
             <form id="host-search-form" class="search-bar">
-              <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
+              <div class="search-input-wrap">
+                <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
+                <div class="search-notes-layer" aria-hidden="true"></div>
+              </div>
               <button type="submit" class="btn">Search</button>
             </form>
             <div id="host-search-results"></div>
@@ -557,7 +560,10 @@
             <div id="joiner-search-ad" class="sb-ad-slot"></div>
 
             <form id="search-form" class="search-bar">
-              <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
+              <div class="search-input-wrap">
+                <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
+                <div class="search-notes-layer" aria-hidden="true"></div>
+              </div>
               <button type="submit" class="btn">Search</button>
             </form>
             <div id="search-results"></div>
@@ -867,6 +873,7 @@
     let currentYoutubeId = null;
     let isLoadingTrack = false;
     let isStageVideoPlaying = false;
+    let wasPausedByQrModal = false;
     let searchCache = [];
     let hostSearchCache = [];
     let qrStream = null;
@@ -878,35 +885,59 @@
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
-    // --- AMBIENT MOVING MUSICAL NOTES ---
-    (function startAmbientMusicalNotes() {
-      const stageLights = document.querySelector(".stage-lights");
-      if (!stageLights) return;
-      const glyphs = ["♪", "♫", "♬", "♩", "🎶"];
-      const palette = ["#ff007f", "#00f0ff", "#fde047", "#c084fc", "#38bdf8"];
+    // --- MUSICAL NOTES INSIDE SEARCH BOXES DRIFTING TO MIDDLE & FADING ---
+    (function initSearchBoxNotes() {
+      const wraps = document.querySelectorAll(".search-input-wrap");
+      if (!wraps.length) return;
+      const glyphs = ["♪", "♫", "♩", "♬"];
+      const colors = ["#e2e8f0", "#38bdf8", "#f472b6", "#fde047"];
 
-      function spawnAmbientNote() {
-        if (document.hidden) return;
-        const note = document.createElement("span");
-        note.className = "floating-note";
-        note.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-        note.style.left = (Math.random() * 94 + 2).toFixed(1) + "vw";
-        note.style.fontSize = (1.1 + Math.random() * 1.4).toFixed(2) + "rem";
-        note.style.color = palette[Math.floor(Math.random() * palette.length)];
+      wraps.forEach(function(wrap) {
+        const input = wrap.querySelector("input");
+        const layer = wrap.querySelector(".search-notes-layer");
+        if (!input || !layer) return;
 
-        const durationSec = 7 + Math.random() * 6;
-        note.style.animationDuration = durationSec.toFixed(2) + "s";
+        function spawnInwardNote() {
+          if (document.hidden || wrap.offsetParent === null) return;
+          if (document.activeElement === input || input.value.trim().length > 0) {
+            layer.innerHTML = "";
+            return;
+          }
 
-        stageLights.appendChild(note);
-        setTimeout(function() {
-          if (note.parentNode) note.remove();
-        }, durationSec * 1000 + 200);
-      }
+          const note = document.createElement("span");
+          note.className = "search-box-note";
+          note.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+          note.style.color = colors[Math.floor(Math.random() * colors.length)];
+          note.style.fontSize = (0.72 + Math.random() * 0.35).toFixed(2) + "rem";
 
-      for (let i = 0; i < 6; i++) {
-        setTimeout(spawnAmbientNote, i * 650);
-      }
-      setInterval(spawnAmbientNote, 1100);
+          const startX = 38 + Math.random() * 54;
+          const fromTop = Math.random() > 0.5;
+          const startY = fromTop ? (4 + Math.random() * 14) : (64 + Math.random() * 18);
+
+          const deltaX = (55 - startX) * (0.45 + Math.random() * 0.35);
+          const deltaY = fromTop ? (10 + Math.random() * 8) : -(10 + Math.random() * 8);
+
+          note.style.left = startX.toFixed(1) + "%";
+          note.style.top = startY.toFixed(1) + "%";
+          note.style.setProperty("--tx", deltaX.toFixed(1) + "px");
+          note.style.setProperty("--ty", deltaY.toFixed(1) + "px");
+
+          const duration = 2.0 + Math.random() * 1.1;
+          note.style.animationDuration = duration.toFixed(2) + "s";
+
+          layer.appendChild(note);
+          setTimeout(function() {
+            if (note.parentNode) note.remove();
+          }, duration * 1000 + 100);
+        }
+
+        input.addEventListener("focus", function() { layer.innerHTML = ""; });
+        input.addEventListener("input", function() {
+          if (input.value.trim().length > 0) layer.innerHTML = "";
+        });
+
+        setInterval(spawnInwardNote, 650);
+      });
     })();
 
     // --- STAGE QR VISIBILITY & LARGE MODAL CONTROLS ---
@@ -943,7 +974,10 @@
     function openLargeQrModal() {
       if (!activeRoomId) return;
       if (currentTrackId && isStageVideoPlaying) {
+        wasPausedByQrModal = true;
         hostCmd("pause");
+      } else {
+        wasPausedByQrModal = false;
       }
       const modal = document.getElementById("large-qr-modal");
       if (modal) modal.classList.remove("hidden");
@@ -951,7 +985,14 @@
 
     function closeLargeQrModal() {
       const modal = document.getElementById("large-qr-modal");
+      const wasOpen = modal && !modal.classList.contains("hidden");
       if (modal) modal.classList.add("hidden");
+      if (wasOpen && wasPausedByQrModal && currentTrackId) {
+        wasPausedByQrModal = false;
+        hostCmd("resume");
+      } else {
+        wasPausedByQrModal = false;
+      }
     }
 
     // --- DEDUPLICATED ADSTERRA MANAGEMENT ---
@@ -1016,8 +1057,10 @@
       currentYoutubeId = null;
       isLoadingTrack = false;
       isStageVideoPlaying = false;
+      wasPausedByQrModal = false;
       pendingLoad = null;
-      closeLargeQrModal();
+      const modal = document.getElementById("large-qr-modal");
+      if (modal) modal.classList.add("hidden");
       if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
         try { ytPlayer.stopVideo(); } catch (e) {}
       }
@@ -1592,7 +1635,9 @@
         syncStageQrVisibility();
       }
       if (action === "resume" && typeof ytPlayer.playVideo === "function") {
-        closeLargeQrModal();
+        const modal = document.getElementById("large-qr-modal");
+        if (modal) modal.classList.add("hidden");
+        wasPausedByQrModal = false;
         ytPlayer.playVideo();
         isStageVideoPlaying = true;
         if (eq) eq.classList.add("playing");
@@ -1722,7 +1767,9 @@
 
     socket.on("host:roleChanged", function(data) {
       hideHostElectionModal();
-      closeLargeQrModal();
+      const modal = document.getElementById("large-qr-modal");
+      if (modal) modal.classList.add("hidden");
+      wasPausedByQrModal = false;
       if (data.role === "guest") {
         isHostDevice = false;
         joined = true;
@@ -1765,7 +1812,8 @@
 
     socket.on("room:closed", function(d) {
       hideHostElectionModal();
-      closeLargeQrModal();
+      const modal = document.getElementById("large-qr-modal");
+      if (modal) modal.classList.add("hidden");
       sessionStorage.removeItem("k_active_room");
       alert(d.reason || "The party room has been closed by the Host.");
       window.location.href = window.location.pathname;
