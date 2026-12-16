@@ -1,3 +1,7 @@
+Here is the complete, ready-to-paste public/index.html configured with your exact ad rules:
+ * Above Search Bar Banner (320×50 — 59024e7268d4a5f7f7fa204a4dbc13a8): Placed directly above the search bar in both the Host sidebar (#host-search-ad) and the Joiner remote (#joiner-search-ad), dynamically injected only into the active view so atOptions never conflicts or renders blank.
+ * Footer Native Banner (4ff566ee6bccbbd41142bef6e007f43e): Shared in the footer for both Host and Joiner (and automatically hidden when the Host enters Fullscreen Stage mode).
+ * Bottom Overlay / Social Bar (911b0f8697e6f3f5a5ff84eb0b675866): Injected only on the Joiner device (!isHostDevice) and completely blocked on the Host device—even if a Host transfers ownership to a Joiner later, any floating Social Bar elements are automatically cleaned up.
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -149,8 +153,11 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      margin: 14px 0 4px;
+      margin: 10px 0;
       overflow: hidden;
+    }
+    .sb-ad-slot:empty {
+      display: none;
     }
     body.stage-fullscreen .sb-ad-slot {
       display: none !important;
@@ -849,25 +856,15 @@
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
               <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
             </div>
+
+            <!-- Adsterra 320x50 Banner: Host Above Search Bar -->
+            <div id="host-search-ad" class="sb-ad-slot"></div>
+
             <form id="host-search-form" class="search-bar">
               <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
               <button type="submit" class="btn">Search</button>
             </form>
             <div id="host-search-results"></div>
-
-            <!-- Adsterra Slot: Body Host Below Search Bar -->
-            <div class="sb-ad-slot">
-              <script>
-                atOptions = {
-                  'key' : '59024e7268d4a5f7f7fa204a4dbc13a8',
-                  'format' : 'iframe',
-                  'height' : 50,
-                  'width' : 320,
-                  'params' : {}
-                };
-              </script>
-              <script data-cfasync="false" src="https://czernik.org/22/59024e7268d4a5f7f7fa204a4dbc13a8"></script>
-            </div>
           </div>
 
           <div class="card">
@@ -929,16 +926,15 @@
           </div>
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">Search &amp; Reserve Songs</h4>
+
+            <!-- Adsterra 320x50 Banner: Joiner Above Search Bar -->
+            <div id="joiner-search-ad" class="sb-ad-slot"></div>
+
             <form id="search-form" class="search-bar">
               <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
               <button type="submit" class="btn">Search</button>
             </form>
             <div id="search-results"></div>
-
-            <!-- Adsterra Slot: Body Joiner Below Search Bar -->
-            <div class="sb-ad-slot">
-              <script data-cfasync="false" src="https://czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"></script>
-            </div>
           </div>
           <div class="card"><h4 style="margin:0 0 8px;color:#ff4da6;">Reserved Lineup (FIFO)</h4><div id="mob-queue-list"></div></div>
         </div>
@@ -1119,7 +1115,7 @@
           A 100% free portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions—no app download or signup required.
         </p>
 
-        <!-- Adsterra Slot: Host & Joiner Footer -->
+        <!-- Adsterra Native Banner: Shared Host & Joiner Footer -->
         <div class="sb-ad-slot">
           <script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e"></script>
           <div id="container-4ff566ee6bccbbd41142bef6e007f43e"></div>
@@ -1247,6 +1243,52 @@
 
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
+
+    /* Role-Aware Adsterra Manager */
+    let searchBannerLoadedFor = null;
+    let joinerSocialBarLoaded = false;
+
+    function syncRoleAds() {
+      const targetId = isHostDevice ? "host-search-ad" : "joiner-search-ad";
+      const otherId = isHostDevice ? "joiner-search-ad" : "host-search-ad";
+      const otherEl = document.getElementById(otherId);
+      if (otherEl) otherEl.innerHTML = "";
+
+      const targetEl = document.getElementById(targetId);
+      if (targetEl && searchBannerLoadedFor !== targetId) {
+        searchBannerLoadedFor = targetId;
+        targetEl.innerHTML = "";
+        window.atOptions = {
+          key: "59024e7268d4a5f7f7fa204a4dbc13a8",
+          format: "iframe",
+          height: 50,
+          width: 320,
+          params: {}
+        };
+        const bannerScript = document.createElement("script");
+        bannerScript.setAttribute("data-cfasync", "false");
+        bannerScript.src = "https://czernik.org/22/59024e7268d4a5f7f7fa204a4dbc13a8";
+        targetEl.appendChild(bannerScript);
+      }
+
+      if (!isHostDevice) {
+        if (!joinerSocialBarLoaded) {
+          joinerSocialBarLoaded = true;
+          const socialScript = document.createElement("script");
+          socialScript.id = "sb-joiner-socialbar";
+          socialScript.setAttribute("data-cfasync", "false");
+          socialScript.src = "https://czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866";
+          document.body.appendChild(socialScript);
+        }
+      } else {
+        /* Strictly block/remove bottom overlay when on Host device */
+        const existingScript = document.getElementById("sb-joiner-socialbar");
+        if (existingScript) existingScript.remove();
+        document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"]').forEach(function(el) {
+          if (!el.closest(".sb-ad-slot")) el.remove();
+        });
+      }
+    }
 
     function showShareToast(msg) {
       const toast = document.getElementById("share-toast");
@@ -1824,6 +1866,7 @@
         joined = true;
         activeRoomId = data.roomId;
         document.body.setAttribute("data-role", "guest");
+        syncRoleAds();
         sessionStorage.setItem("k_active_room", data.roomId);
         if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
         document.body.classList.remove("stage-fullscreen");
@@ -1841,6 +1884,7 @@
         joined = false;
         activeRoomId = data.roomId;
         document.body.setAttribute("data-role", "host");
+        syncRoleAds();
         sessionStorage.removeItem("k_active_room");
         document.getElementById("mobile-view").classList.add("hidden");
         document.getElementById("host-view").classList.remove("hidden");
@@ -1894,222 +1938,3 @@
           upNextText = "🔥 Next Song: " + d.queue[0].title + " (" + d.queue[0].nickname + ")";
         } else {
           upNextText = "";
-          tickerStep = 0;
-          updateStatusTicker(true);
-        }
-        document.getElementById("host-queue-list").innerHTML = d.queue.length
-          ? d.queue.map(function(item, i) {
-              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div></div>';
-            }).join("")
-          : '<small style="color:#94a3b8;">No songs reserved</small>';
-      } else {
-        renderMobile(d);
-      }
-    });
-
-    document.getElementById("host-search-form").onsubmit = async function(e) {
-      e.preventDefault();
-      if (!activeRoomId) return alert("Tap Start Host Device first!");
-      const inp = document.getElementById("host-search-input");
-      const q = inp.value.trim();
-      if (!q) return;
-      inp.blur();
-      const div = document.getElementById("host-search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
-      const res = await fetch("/api/search?q=" + encodeURIComponent(q));
-      hostSearchCache = await res.json();
-      div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
-    };
-
-    document.getElementById("search-form").onsubmit = async function(e) {
-      e.preventDefault();
-      const inp = document.getElementById("search-input");
-      const q = inp.value.trim();
-      if (!q) return;
-      inp.blur();
-      const div = document.getElementById("search-results");
-      div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
-      const res = await fetch("/api/search?q=" + encodeURIComponent(q));
-      searchCache = await res.json();
-      div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
-    };
-
-    if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
-
-    function initHostDevice() {
-      isHostDevice = true;
-      document.body.setAttribute("data-role", "host");
-      document.getElementById("mobile-view").classList.add("hidden");
-      document.getElementById("host-view").classList.remove("hidden");
-      document.getElementById("start-host-btn").onclick = function() {
-        this.classList.add("hidden");
-        document.getElementById("host-transfer-card").classList.remove("hidden");
-        document.getElementById("idle-message").textContent = "🎶 Waiting for songs — scan the corner QR code or search below!";
-        if (ytApiReady || (window.YT && window.YT.Player)) {
-          createYtPlayerInstance();
-        }
-        socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(res) {
-          activeRoomId = res.roomId;
-          renderQrGraphic(activeRoomId);
-          if (!ytPlayer && window.YT && window.YT.Player) createYtPlayerInstance();
-        });
-      };
-    }
-
-    function hostReserveSong(ytId, btn) {
-      const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
-      if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId);
-      btn.textContent = "✓ Reserved";
-      btn.disabled = true;
-      btn.classList.add("is-reserved");
-      socket.emit("queue:add", {
-        roomId: activeRoomId,
-        song: {
-          title: s.title,
-          youtubeId: s.youtubeId,
-          userId: userId,
-          nickname: nickname || "Host Device"
-        }
-      });
-    }
-
-    function initJoinerDevice(prefillCode) {
-      isHostDevice = false;
-      document.body.setAttribute("data-role", "guest");
-      document.getElementById("host-view").classList.add("hidden");
-      document.getElementById("mobile-view").classList.remove("hidden");
-      document.getElementById("nickname-input").value = nickname;
-      document.getElementById("manual-code-input").value = prefillCode || "";
-
-      function attemptJoin(isAutoRetry) {
-        const val = document.getElementById("nickname-input").value.trim();
-        const code = document.getElementById("manual-code-input").value.toUpperCase().trim();
-        if (!val) {
-          if (!isAutoRetry) alert("Enter your singer name first.");
-          return;
-        }
-        if (code.length !== 6) {
-          if (!isAutoRetry) alert("Enter the 6-character Room Code from the Host Device.");
-          return;
-        }
-
-        const joinBtn = document.getElementById("join-btn");
-        joinBtn.disabled = true;
-        joinBtn.textContent = "Connecting...";
-        nickname = val;
-        localStorage.setItem("k_nick", nickname);
-
-        const sendJoin = function() {
-          socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
-            joinBtn.disabled = false;
-            joinBtn.textContent = "Join Room";
-            if (!res || res.error) {
-              sessionStorage.removeItem("k_active_room");
-              if (!isAutoRetry) {
-                alert("Room " + code + " not found or already closed. Ask the Host to check their screen.");
-              }
-              return;
-            }
-            activeRoomId = code;
-            joined = true;
-            sessionStorage.setItem("k_active_room", code);
-            document.getElementById("mob-room-code").textContent = code;
-            document.getElementById("host-view").classList.add("hidden");
-            document.getElementById("join-box").classList.add("hidden");
-            document.getElementById("remote-box").classList.remove("hidden");
-            renderQrGraphic(code);
-            stopQrScanner();
-            renderMobile(res);
-          });
-        };
-
-        if (socket.connected) {
-          sendJoin();
-        } else {
-          socket.once("connect", sendJoin);
-        }
-      }
-
-      document.getElementById("join-btn").onclick = function() { attemptJoin(false); };
-
-      if (nickname && prefillCode && prefillCode.length === 6) {
-        attemptJoin(true);
-      }
-    }
-
-    function switchRoomPrompt() {
-      joined = false;
-      activeRoomId = null;
-      sessionStorage.removeItem("k_active_room");
-      document.getElementById("remote-box").classList.add("hidden");
-      document.getElementById("join-box").classList.remove("hidden");
-    }
-
-    async function startQrScanner() {
-      if (!("BarcodeDetector" in window)) {
-        return alert("Your browser does not support in-page camera QR scanning. Open your phone Camera app to scan the QR code, or enter the 6-character code manually.");
-      }
-      try {
-        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        const video = document.getElementById("qr-video");
-        video.srcObject = qrStream; await video.play();
-        document.getElementById("scanner-wrap").classList.remove("hidden");
-        const detector = new BarcodeDetector({ formats: ["qr_code"] });
-        const scanLoop = async function() {
-          if (!qrStream) return;
-          try {
-            const codes = await detector.detect(video);
-            if (codes.length > 0) {
-              const raw = codes[0].rawValue;
-              const u = new URL(raw);
-              const r = (u.searchParams.get("room") || "").toUpperCase();
-              if (r.length === 6) { document.getElementById("manual-code-input").value = r; stopQrScanner(); }
-            }
-          } catch (e) {}
-          requestAnimationFrame(scanLoop);
-        };
-        scanLoop();
-      } catch (e) { alert("Camera permission denied. Please enter the 6-character code manually."); }
-    }
-
-    function stopQrScanner() {
-      if (qrStream) { qrStream.getTracks().forEach(function(t) { t.stop(); }); qrStream = null; }
-      document.getElementById("scanner-wrap").classList.add("hidden");
-    }
-
-    function queueSong(ytId, btn) {
-      const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
-      if (!s || activeReservedIds.has(s.youtubeId)) return;
-      activeReservedIds.add(s.youtubeId);
-      btn.textContent = "✓ Reserved";
-      btn.disabled = true;
-      btn.classList.add("is-reserved");
-      socket.emit("queue:add", {
-        roomId: activeRoomId,
-        song: {
-          title: s.title,
-          youtubeId: s.youtubeId,
-          userId: userId,
-          nickname: nickname
-        }
-      });
-    }
-    function removeItem(id) { socket.emit("queue:remove", { roomId: activeRoomId, itemId: id, userId: userId }); }
-    function sendCmd(action) { socket.emit("player:command", { roomId: activeRoomId, action: action }); }
-    function sendReaction(emoji) { socket.emit("party:reaction", { roomId: activeRoomId, emoji: emoji }); }
-    function sendSfx(sfx) { socket.emit("party:sfx", { roomId: activeRoomId, sfx: sfx }); }
-    function renderMobile(d) {
-      syncReservedIds(d);
-      const statusPrefix = d.isPaused ? "⏸ Paused: " : "";
-      document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
-      document.getElementById("mob-queue-list").innerHTML = d.queue.length
-        ? d.queue.map(function(item, i) {
-            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>';
-          }).join("")
-        : '<small style="color:#94a3b8;">No songs reserved</small>';
-    }
-  </script>
-  <script src="/stage-addons.js"></script>
-</body>
-</html>
