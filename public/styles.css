@@ -352,14 +352,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 14px;
+  overflow-y: auto;
 }
 .sb-qr-modal-close {
   position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 42px;
-  height: 42px;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -373,34 +374,36 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 }
 .sb-qr-modal-box {
   background: #ffffff;
-  padding: 16px;
+  padding: clamp(10px, 2.4dvh, 16px);
   border-radius: 16px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), 0 0 28px rgba(0, 240, 255, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 .sb-qr-modal-box img,
 .sb-qr-modal-box canvas {
-  width: min(72vw, 290px) !important;
-  height: min(72vw, 290px) !important;
+  width: min(65vw, 52dvh, 270px) !important;
+  height: min(65vw, 52dvh, 270px) !important;
   display: block;
 }
 .sb-qr-modal-code {
-  margin-top: 18px;
-  padding: 10px 28px;
+  margin-top: clamp(10px, 2.5dvh, 18px);
+  padding: clamp(6px, 1.5dvh, 10px) 24px;
   border-radius: 12px;
   border: 2px solid #f59e0b;
   background: rgba(15, 23, 42, 0.9);
   color: #fbbf24;
-  font-size: 1.75rem;
+  font-size: clamp(1.25rem, 4.2dvh, 1.75rem);
   font-weight: 900;
   letter-spacing: 6px;
   text-align: center;
+  flex-shrink: 0;
 }
 .sb-qr-modal-hint {
-  margin-top: 10px;
-  font-size: 0.85rem;
+  margin-top: 8px;
+  font-size: 0.82rem;
   color: #94a3b8;
   font-weight: 600;
 }
