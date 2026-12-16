@@ -50,7 +50,7 @@
             "name": "How do friends join and reserve songs from their phones?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Tap Start Host Device to open a karaoke room, then have friends scan the on-screen QR code or enter the 6-character room code on their phone browser to search and queue songs."
+              "text": "Tap Start Hosting to open a karaoke room, then have friends tap Join Room to scan the on-screen QR code or enter the 6-character room code on their phone browser to search and queue songs."
             }
           },
           {
@@ -115,7 +115,6 @@
       transition: background-color 0.35s ease;
     }
 
-    /* Animated Stage Light Beams & Disco Bokeh */
     .stage-lights { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
     .beam { position: absolute; top: -25%; width: 42vw; height: 140vh; filter: blur(48px); opacity: 0.24; transform-origin: top center; }
     .beam-1 { left: 2%; background: linear-gradient(180deg, var(--accent-1), transparent 78%); animation: sweepLeft 9s ease-in-out infinite alternate; }
@@ -134,7 +133,6 @@
     .app-wrap { position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100dvh; }
     .hidden { display: none !important; }
 
-    /* Strict Role View Isolation (prevents Host & Joiner UI from ever showing together) */
     #host-view.hidden,
     #mobile-view.hidden,
     body[data-role="guest"] #host-view,
@@ -142,7 +140,6 @@
       display: none !important;
     }
 
-    /* Ad Containers (Hidden during Fullscreen Stage Mode) */
     .sb-ad-slot {
       width: 100%;
       display: flex;
@@ -155,11 +152,21 @@
     .sb-ad-slot:empty {
       display: none;
     }
-    body.stage-fullscreen .sb-ad-slot {
+    .sb-footer-ad-slot {
+      width: 100%;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin: 14px 0 22px;
+      overflow: visible;
+    }
+    body.stage-fullscreen .sb-ad-slot,
+    body.stage-fullscreen .sb-footer-ad-slot {
       display: none !important;
     }
 
-    /* Unified Brand Lockup with /logo.webp */
     .brand-lockup { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
     .brand-emblem {
       width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%;
@@ -187,7 +194,6 @@
       text-transform: uppercase; margin-top: 2px;
     }
 
-    /* Top Nav Bar + Single Hamburger Drawer */
     .top-nav {
       position: sticky; top: 0; z-index: 40;
       display: flex; align-items: center; justify-content: space-between;
@@ -242,7 +248,6 @@
       box-shadow: 0 0 10px rgba(253, 224, 71, 0.25);
     }
 
-    /* Cards & Buttons */
     .card {
       background: var(--card-bg);
       backdrop-filter: blur(10px);
@@ -268,6 +273,20 @@
     .btn-danger { background: linear-gradient(135deg, #be123c, #f43f5e); box-shadow: 0 3px 12px rgba(244, 63, 94, 0.35); }
     .btn-dark { background: rgba(255, 255, 255, 0.12); color: #f8fafc; box-shadow: none; border: 1px solid rgba(255,255,255,0.18); }
 
+    .stage-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+    .stage-action-row .btn {
+      flex: 1;
+      min-width: 138px;
+      font-size: 0.95rem;
+      padding: 11px 16px;
+    }
+
     .page-header-row {
       display: flex; align-items: center; justify-content: space-between;
       gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
@@ -292,15 +311,13 @@
       border: 1px solid rgba(255, 0, 127, 0.45); margin-bottom: 10px;
     }
 
-    /* Host Stage Layout */
     #host-view { display: flex; flex-direction: column; width: 100%; flex: 1; }
     .stage-column { position: sticky; top: 58px; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: rgba(10, 4, 26, 0.96); border-bottom: 1px solid rgba(255, 0, 127, 0.4); z-index: 30; }
-    #stage { position: relative; background: #05020c; border-radius: 14px; border: 2px solid var(--accent-1); box-shadow: 0 0 26px rgba(255, 0, 127, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 36dvh; flex-shrink: 0; }
+    #stage { position: relative; background: #05020c; border-radius: 14px; border: 2px solid var(--accent-1); box-shadow: 0 0 26px rgba(255, 0, 127, 0.28); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; max-height: 38dvh; flex-shrink: 0; }
     #yt-player-container { position: relative; width: 100%; height: 100%; }
     #yt-player { width: 100%; height: 100%; pointer-events: none; }
     .video-click-shield { position: absolute; inset: 0; z-index: 12; background: transparent; cursor: default; }
 
-    /* Stage QR Corner Overlay */
     .stage-qr-badge {
       display: none;
       position: absolute; top: 14px; right: 14px; z-index: 18;
@@ -331,7 +348,6 @@
       letter-spacing: 1.8px; color: #fde047;
     }
 
-    /* Equalizer Bars + Alternating Status Ticker */
     .below-stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .eq-bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; flex-shrink: 0; }
     .eq-bars span { width: 3px; height: 4px; background: #00f0ff; border-radius: 2px; transition: height 0.2s; }
@@ -367,9 +383,9 @@
       }
     }
 
-    .party-stage-art { text-align: center; padding: 10px; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+    .party-stage-art { text-align: center; padding: 10px; max-width: 440px; width: 100%; display: flex; flex-direction: column; align-items: center; }
     .stage-logo-hero {
-      width: clamp(110px, 24vw, 195px);
+      width: clamp(90px, 20vw, 175px);
       height: auto;
       border-radius: 16px;
       filter: drop-shadow(0 0 18px rgba(255, 0, 127, 0.55));
@@ -407,7 +423,6 @@
     .stat-num { font-size: clamp(1.6rem, 4.5vw, 2.3rem); font-weight: 900; background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .stat-label { font-size: 0.78rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
 
-    /* Clean Dark Editorial Footer */
     .site-footer {
       position: relative; z-index: 20;
       margin-top: auto;
@@ -545,7 +560,6 @@
   </style>
 </head>
 <body>
-  <!-- Synchronous First-Paint Splash Gate (blocks party stage flash) -->
   <script>
     (function () {
       var p = new URLSearchParams(window.location.search);
@@ -777,7 +791,6 @@
   </div>
 
   <div class="app-wrap">
-    <!-- Top Navigation -->
     <nav class="top-nav">
       <div class="brand-lockup" onclick="navigateTo('stage')">
         <img src="/logo.webp" alt="SingBarkada Logo" class="brand-emblem" />
@@ -789,7 +802,8 @@
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
-        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>📱 QR &amp; Room Code</span></button>
+        <button id="nav-join" class="drawer-item" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
+        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
         <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
         <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors &amp; Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join &amp; Tutorials</span></button>
@@ -814,7 +828,6 @@
           <div id="stage">
             <div id="reaction-layer"></div>
 
-            <!-- Mini QR Code Corner Overlay for Stage -->
             <div id="stage-qr-badge" class="stage-qr-badge hidden">
               <div class="stage-qr-header">
                 <span>Scan to Sing</span>
@@ -826,7 +839,10 @@
             <div id="party-welcome-art" class="party-stage-art">
               <img src="/logo.webp" alt="SingBarkada" class="stage-logo-hero" fetchpriority="high" />
               <div id="idle-message" style="color:#e2e8f0;font-size:0.88rem;margin:8px 0 10px;font-weight:600;">Ready to light up the SingBarkada stage!</div>
-              <button id="start-host-btn" class="btn" style="font-size:1rem;padding:11px 20px;">✨ Start Host Device</button>
+              <div id="stage-entry-buttons" class="stage-action-row">
+                <button id="start-host-btn" class="btn">✨ Start Hosting</button>
+                <button id="open-join-btn" class="btn btn-cyan" type="button" onclick="switchToJoinMode()">📱 Join Room</button>
+              </div>
             </div>
             <div id="yt-player-container" class="hidden">
               <div id="yt-player"></div>
@@ -853,7 +869,6 @@
               <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
             </div>
 
-            <!-- Adsterra 320x50 Banner: Host Above Search Bar -->
             <div id="host-search-ad" class="sb-ad-slot"></div>
 
             <form id="host-search-form" class="search-bar">
@@ -878,10 +893,13 @@
 
       <div id="mobile-view" class="hidden">
         <div id="join-box" class="card">
-          <h3 style="margin-top:0;color:#ff4da6;">🎤 Join SingBarkada Lounge</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;color:#ff4da6;">🎤 Join SingBarkada Lounge</h3>
+            <button type="button" class="btn btn-dark" style="padding:6px 10px;font-size:0.75rem;" onclick="switchToHostMode()">← Host Stage</button>
+          </div>
           <label style="font-size:0.8rem;color:#cbd5e1;">Your Singer Name</label>
           <input type="text" id="nickname-input" placeholder="Enter your name..." style="margin:4px 0 10px;" />
-          <label style="font-size:0.8rem;color:#cbd5e1;">6-Character Room Code (Manual Entry)</label>
+          <label style="font-size:0.8rem;color:#cbd5e1;">6-Character Room Code (or Scan Host QR)</label>
           <input type="text" id="manual-code-input" maxlength="6" placeholder="e.g. K9X4M2" style="margin:4px 0 10px;text-transform:uppercase;letter-spacing:3px;font-weight:800;" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="join-btn" class="btn" style="flex:1;">Join Room</button>
@@ -923,7 +941,6 @@
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">Search &amp; Reserve Songs</h4>
 
-            <!-- Adsterra 320x50 Banner: Joiner Above Search Bar -->
             <div id="joiner-search-ad" class="sb-ad-slot"></div>
 
             <form id="search-form" class="search-bar">
@@ -989,16 +1006,14 @@
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
         <ol style="padding-left:20px;line-height:1.7;color:#e2e8f0;font-size:0.92rem;">
-          <li><strong>Start the Host Device:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Host Device</em> to generate your 6-character Room Code and QR code.</li>
-          <li><strong>Open QR &amp; Room Code:</strong> Scan the QR badge right on the stage—or tap <strong>☰ → Join Room Here</strong> on mobile.</li>
-          <li><strong>Join from Any Phone:</strong> Scan the QR code with your phone camera—or open this link with <code>?mode=join</code>, enter your name and the <strong>6-character code</strong>, and tap <em>Join Room</em>.</li>
+          <li><strong>Start Hosting:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Hosting</em> to generate your 6-character Room Code and QR code.</li>
+          <li><strong>Join a Room from Any Phone:</strong> Open SingBarkada and tap <strong>Join Room</strong>, then either tap <strong>📷 Scan QR</strong> or enter your name and the <strong>6-character code</strong> from the Host stage.</li>
           <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis &amp; soundboard cheers to the stage!</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
 
-    <!-- ABOUT US VIEW -->
     <div id="view-about" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -1009,7 +1024,7 @@
         <p><strong>SingBarkada</strong> is a free, browser-based KTV and videoke party lounge built for families, friends, and barkadas anywhere in the world. No app downloads, cables, or expensive karaoke hardware are required—any Smart TV, laptop, tablet, or smartphone becomes your stage screen while everyone else joins from their own phones as wireless songbooks and remotes.</p>
         <h4>Key Features</h4>
         <ul>
-          <li><strong>One Shared Stage, Unlimited Remotes:</strong> Start a Host Device on your main screen to generate a private 6-character Room Code and scannable QR code.</li>
+          <li><strong>One Shared Stage, Unlimited Remotes:</strong> Tap Start Hosting on your main screen to generate a private 6-character Room Code and scannable QR code.</li>
           <li><strong>Fair First-In, First-Out (FIFO) Queue:</strong> Guests search and reserve karaoke tracks in real time without passing around a single phone or remote control.</li>
           <li><strong>Accessibility &amp; Inclusivity:</strong> Designed with high-contrast neon/dark themes, large mobile tap targets, and keyboard-accessible controls so every guest can join effortlessly.</li>
         </ul>
@@ -1017,7 +1032,6 @@
       </div>
     </div>
 
-    <!-- PRIVACY POLICY VIEW -->
     <div id="view-privacy" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -1040,7 +1054,6 @@
       </div>
     </div>
 
-    <!-- TERMS, DISCLAIMER & COPYRIGHT TAKEDOWN VIEW -->
     <div id="view-terms" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -1061,7 +1074,6 @@
       </div>
     </div>
 
-    <!-- CONTACT / MESSAGE US VIEW -->
     <div id="view-contact" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -1096,7 +1108,6 @@
       </div>
     </div>
 
-    <!-- Clean Dark Editorial Footer -->
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="brand-lockup" onclick="navigateTo('stage')">
@@ -1111,10 +1122,9 @@
           A 100% free portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions—no app download or signup required.
         </p>
 
-        <!-- Adsterra Native Banner: Shared Host & Joiner Footer -->
-        <div class="sb-ad-slot">
-          <script async fetchpriority="high" data-cfasync="false" src="https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e"></script>
+        <div id="footer-native-ad-slot" class="sb-footer-ad-slot">
           <div id="container-4ff566ee6bccbbd41142bef6e007f43e"></div>
+          <script data-cfasync="false" src="https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e"></script>
         </div>
 
         <section aria-label="About SingBarkada Free Online Videoke">
@@ -1130,7 +1140,7 @@
               </p>
               <h3>How do friends reserve songs from their phones?</h3>
               <p>
-                Tap <strong>Start Host Device</strong> to open a room, then have your barkada scan the QR code on the stage or enter the 6-character room code to search and reserve songs in the live FIFO queue.
+                Tap <strong>Start Hosting</strong> to open a room, then have your barkada tap <strong>Join Room</strong> to scan the QR code on the stage or enter the 6-character room code to search and reserve songs in the live FIFO queue.
               </p>
               <h3>Do I need to install an app?</h3>
               <p>
@@ -1143,11 +1153,11 @@
         <div class="footer-links-grid">
           <div class="footer-links-col">
             <button type="button" class="footer-editorial-link" onclick="navigateTo('stage')">Party Stage</button>
+            <button type="button" class="footer-editorial-link" onclick="switchToJoinMode()">Join Room</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('qr')">QR &amp; Room Code</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('topsongs')">Top Songs</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('visitors')">Visitors &amp; Locations</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('howto')">How to join</button>
-            <button type="button" class="footer-editorial-link" onclick="navigateTo('howto')">Tutorials</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('terms')">Copyright &amp; takedown</button>
           </div>
 
@@ -1240,9 +1250,43 @@
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
-    /* Role-Aware Adsterra Manager */
     let searchBannerLoadedFor = null;
-    let joinerSocialBarLoaded = false;
+
+    function injectJoinerSocialBar() {
+      const existing = document.getElementById("sb-joiner-socialbar");
+      if (existing) existing.remove();
+      const socialScript = document.createElement("script");
+      socialScript.id = "sb-joiner-socialbar";
+      socialScript.setAttribute("data-cfasync", "false");
+      socialScript.src = "https://czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866";
+      document.body.appendChild(socialScript);
+    }
+
+    function removeJoinerSocialBar() {
+      const existingScript = document.getElementById("sb-joiner-socialbar");
+      if (existingScript) existingScript.remove();
+      document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"]').forEach(function(el) {
+        if (!el.closest(".sb-ad-slot") && !el.closest(".sb-footer-ad-slot")) el.remove();
+      });
+    }
+
+    function ensureFooterAdRendered() {
+      const container = document.getElementById("container-4ff566ee6bccbbd41142bef6e007f43e");
+      const slot = document.getElementById("footer-native-ad-slot");
+      if (!container || !slot) return;
+      if (container.children.length === 0) {
+        const oldScript = slot.querySelector('script[src*="4ff566ee6bccbbd41142bef6e007f43e"]');
+        if (oldScript) oldScript.remove();
+        const freshScript = document.createElement("script");
+        freshScript.setAttribute("data-cfasync", "false");
+        freshScript.src = "https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e";
+        slot.appendChild(freshScript);
+      }
+    }
+
+    window.addEventListener("load", function() {
+      setTimeout(ensureFooterAdRendered, 2200);
+    });
 
     function syncRoleAds() {
       const targetId = isHostDevice ? "host-search-ad" : "joiner-search-ad";
@@ -1268,22 +1312,31 @@
       }
 
       if (!isHostDevice) {
-        if (!joinerSocialBarLoaded) {
-          joinerSocialBarLoaded = true;
-          const socialScript = document.createElement("script");
-          socialScript.id = "sb-joiner-socialbar";
-          socialScript.setAttribute("data-cfasync", "false");
-          socialScript.src = "https://czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866";
-          document.body.appendChild(socialScript);
-        }
+        injectJoinerSocialBar();
       } else {
-        /* Strictly block/remove bottom overlay when on Host device */
-        const existingScript = document.getElementById("sb-joiner-socialbar");
-        if (existingScript) existingScript.remove();
-        document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"]').forEach(function(el) {
-          if (!el.closest(".sb-ad-slot")) el.remove();
-        });
+        removeJoinerSocialBar();
       }
+    }
+
+    function switchToJoinMode(prefillCode) {
+      toggleDrawer(false);
+      ALL_VIEWS.forEach(function(v) {
+        const viewEl = document.getElementById("view-" + v);
+        const navEl = document.getElementById("nav-" + v);
+        if (viewEl) viewEl.classList.toggle("hidden", v !== "stage");
+        if (navEl) navEl.classList.remove("active");
+      });
+      const navJoin = document.getElementById("nav-join");
+      if (navJoin) navJoin.classList.add("active");
+      initJoinerDevice(typeof prefillCode === "string" ? prefillCode : "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function switchToHostMode() {
+      stopQrScanner();
+      toggleDrawer(false);
+      initHostDevice();
+      navigateTo("stage");
     }
 
     function showShareToast(msg) {
@@ -1573,7 +1626,7 @@
     }
 
     function reserveFromTopSongs(ytId, btn) {
-      if (!activeRoomId) return alert("Start or join a party room first!");
+      if (!activeRoomId) return alert("Start Hosting or Join a room first!");
       const song = latestTopSongs.find(function(x) { return x.youtubeId === ytId; });
       if (!song || activeReservedIds.has(ytId)) return;
       activeReservedIds.add(ytId);
@@ -1592,7 +1645,7 @@
     }
 
     async function spinRandomHit() {
-      if (!activeRoomId) return alert("Start or join a party room first!");
+      if (!activeRoomId) return alert("Start Hosting or Join a room first!");
       const randomQueries = [
         "OPM karaoke hits", "90s karaoke hits", "party karaoke classics",
         "videoke top hits", "80s rock karaoke", "pop karaoke hits"
@@ -1680,6 +1733,8 @@
         if (viewEl) viewEl.classList.toggle("hidden", v !== target);
         if (navEl) navEl.classList.toggle("active", v === target);
       });
+      const navJoin = document.getElementById("nav-join");
+      if (navJoin) navJoin.classList.remove("active");
       if (target === "stage") {
         document.getElementById("host-view").classList.toggle("hidden", !isHostDevice);
         document.getElementById("mobile-view").classList.toggle("hidden", isHostDevice);
@@ -1749,7 +1804,7 @@
     }
 
     function refreshHostQr() {
-      if (!activeRoomId) return alert("Start the Host Device on the Stage tab first.");
+      if (!activeRoomId) return alert("Tap Start Hosting on the Stage tab first.");
       socket.emit("room:refresh", { roomId: activeRoomId }, function(res) {
         if (res && res.roomId) {
           renderQrGraphic(res.roomId);
@@ -1774,7 +1829,7 @@
     }
 
     function hostCmd(action) {
-      if (!activeRoomId) return alert("Tap Start Host Device first!");
+      if (!activeRoomId) return alert("Tap Start Hosting first!");
       applyLocalPlayerAction(action);
       socket.emit("player:command", { roomId: activeRoomId, action: action });
     }
@@ -1798,7 +1853,7 @@
         if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
         if (eq) eq.classList.remove("playing");
         box.classList.add("hidden"); art.classList.remove("hidden");
-        nowSingingText = "Host Device Idle";
+        nowSingingText = activeRoomId ? ("Room " + activeRoomId + " Ready") : "Host Device Idle";
         tickerStep = 0;
         updateStatusTicker(true);
         return;
@@ -1884,7 +1939,7 @@
         sessionStorage.removeItem("k_active_room");
         document.getElementById("mobile-view").classList.add("hidden");
         document.getElementById("host-view").classList.remove("hidden");
-        document.getElementById("start-host-btn").classList.add("hidden");
+        document.getElementById("stage-entry-buttons").classList.add("hidden");
         document.getElementById("host-transfer-card").classList.remove("hidden");
         document.getElementById("idle-message").textContent = "🎶 You are now the Host Device! Press ▶ Play to resume.";
         renderQrGraphic(activeRoomId);
@@ -1949,7 +2004,7 @@
 
     document.getElementById("host-search-form").onsubmit = async function(e) {
       e.preventDefault();
-      if (!activeRoomId) return alert("Tap Start Host Device first!");
+      if (!activeRoomId) return alert("Tap Start Hosting first!");
       const inp = document.getElementById("host-search-input");
       const q = inp.value.trim();
       if (!q) return;
@@ -1983,18 +2038,37 @@
       syncRoleAds();
       document.getElementById("mobile-view").classList.add("hidden");
       document.getElementById("host-view").classList.remove("hidden");
-      document.getElementById("start-host-btn").onclick = function() {
-        this.classList.add("hidden");
-        document.getElementById("host-transfer-card").classList.remove("hidden");
-        document.getElementById("idle-message").textContent = "🎶 Waiting for songs — scan the corner QR code or search below!";
+
+      const startBtn = document.getElementById("start-host-btn");
+      startBtn.onclick = function() {
+        startBtn.disabled = true;
+        startBtn.textContent = "⏳ Starting Room...";
         if (ytApiReady || (window.YT && window.YT.Player)) {
           createYtPlayerInstance();
         }
-        socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(res) {
-          activeRoomId = res.roomId;
-          renderQrGraphic(activeRoomId);
-          if (!ytPlayer && window.YT && window.YT.Player) createYtPlayerInstance();
-        });
+        const createRoomNow = function() {
+          socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(res) {
+            startBtn.disabled = false;
+            startBtn.textContent = "✨ Start Hosting";
+            if (!res || !res.roomId) {
+              return alert("Could not start room right now. Please try again.");
+            }
+            activeRoomId = res.roomId;
+            document.getElementById("stage-entry-buttons").classList.add("hidden");
+            document.getElementById("host-transfer-card").classList.remove("hidden");
+            document.getElementById("idle-message").innerHTML =
+              '🎉 Hosting Room <strong style="color:#fde047;letter-spacing:2px;">' + activeRoomId + '</strong> — Scan QR or search below!';
+            nowSingingText = "Room " + activeRoomId + " Ready — Search or Scan QR";
+            updateStatusTicker(true);
+            renderQrGraphic(activeRoomId);
+            if (!ytPlayer && window.YT && window.YT.Player) createYtPlayerInstance();
+          });
+        };
+        if (socket.connected) {
+          createRoomNow();
+        } else {
+          socket.once("connect", createRoomNow);
+        }
       };
     }
 
@@ -2023,7 +2097,9 @@
       document.getElementById("host-view").classList.add("hidden");
       document.getElementById("mobile-view").classList.remove("hidden");
       document.getElementById("nickname-input").value = nickname;
-      document.getElementById("manual-code-input").value = prefillCode || "";
+      if (prefillCode) {
+        document.getElementById("manual-code-input").value = prefillCode;
+      }
 
       function attemptJoin(isAutoRetry) {
         const val = document.getElementById("nickname-input").value.trim();
@@ -2092,7 +2168,7 @@
 
     async function startQrScanner() {
       if (!("BarcodeDetector" in window)) {
-        return alert("Your browser does not support in-page camera QR scanning. Open your phone Camera app to scan the QR code, or enter the 6-character code manually.");
+        return alert("Your browser does not support in-page camera QR scanning. Open your phone Camera app to scan the Host's QR code, or enter the 6-character code manually.");
       }
       try {
         qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
@@ -2108,7 +2184,13 @@
               const raw = codes[0].rawValue;
               const u = new URL(raw);
               const r = (u.searchParams.get("room") || "").toUpperCase();
-              if (r.length === 6) { document.getElementById("manual-code-input").value = r; stopQrScanner(); }
+              if (r.length === 6) {
+                document.getElementById("manual-code-input").value = r;
+                stopQrScanner();
+                if (document.getElementById("nickname-input").value.trim()) {
+                  document.getElementById("join-btn").click();
+                }
+              }
             }
           } catch (e) {}
           requestAnimationFrame(scanLoop);
