@@ -486,7 +486,7 @@
 
             <form id="host-search-form" class="search-bar">
               <div class="search-input-wrap">
-                <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." onfocus="this.value=''" onclick="this.value=''" />
+                <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." />
                 <div class="search-notes-layer" aria-hidden="true"></div>
               </div>
               <button type="submit" class="btn">Search</button>
@@ -561,7 +561,7 @@
 
             <form id="search-form" class="search-bar">
               <div class="search-input-wrap">
-                <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." onfocus="this.value=''" onclick="this.value=''" />
+                <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." />
                 <div class="search-notes-layer" aria-hidden="true"></div>
               </div>
               <button type="submit" class="btn">Search</button>
@@ -885,7 +885,7 @@
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
-    // --- MUSICAL NOTES INSIDE SEARCH BOXES DRIFTING TO MIDDLE & FADING ---
+    // --- MUSICAL NOTES INSIDE SEARCH BOXES DRIFTING TO MIDDLE & FADING (ALWAYS ACTIVE) ---
     (function initSearchBoxNotes() {
       const wraps = document.querySelectorAll(".search-input-wrap");
       if (!wraps.length) return;
@@ -897,12 +897,10 @@
         const layer = wrap.querySelector(".search-notes-layer");
         if (!input || !layer) return;
 
+        const defaultPlaceholder = input.getAttribute("placeholder") || "";
+
         function spawnInwardNote() {
           if (document.hidden || wrap.offsetParent === null) return;
-          if (document.activeElement === input || input.value.trim().length > 0) {
-            layer.innerHTML = "";
-            return;
-          }
 
           const note = document.createElement("span");
           note.className = "search-box-note";
@@ -910,11 +908,11 @@
           note.style.color = colors[Math.floor(Math.random() * colors.length)];
           note.style.fontSize = (0.72 + Math.random() * 0.35).toFixed(2) + "rem";
 
-          const startX = 38 + Math.random() * 54;
+          const startX = 12 + Math.random() * 80;
           const fromTop = Math.random() > 0.5;
           const startY = fromTop ? (4 + Math.random() * 14) : (64 + Math.random() * 18);
 
-          const deltaX = (55 - startX) * (0.45 + Math.random() * 0.35);
+          const deltaX = (50 - startX) * (0.45 + Math.random() * 0.35);
           const deltaY = fromTop ? (10 + Math.random() * 8) : -(10 + Math.random() * 8);
 
           note.style.left = startX.toFixed(1) + "%";
@@ -931,9 +929,16 @@
           }, duration * 1000 + 100);
         }
 
-        input.addEventListener("focus", function() { layer.innerHTML = ""; });
-        input.addEventListener("input", function() {
-          if (input.value.trim().length > 0) layer.innerHTML = "";
+        // Clear words on tap/focus while keeping musical notes floating
+        input.addEventListener("focus", function() {
+          input.value = "";
+          input.setAttribute("placeholder", "");
+        });
+
+        input.addEventListener("blur", function() {
+          if (!input.value.trim()) {
+            input.setAttribute("placeholder", defaultPlaceholder);
+          }
         });
 
         setInterval(spawnInwardNote, 650);
