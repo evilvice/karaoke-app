@@ -128,7 +128,7 @@
         </div>
       </div>
 
-      <!-- 2. Message Us Inbox (Priority Placement Right Below Counter) -->
+      <!-- 2. Message Us Inbox -->
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox <span id="ad-msg-count" class="pill" style="margin-left:6px;">0</span></h3>
@@ -171,13 +171,15 @@
 
   <script>
     let adminPass = sessionStorage.getItem('sb_admin_pass') || '';
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
     function escHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     async function submitLogin(e) {
@@ -211,6 +213,13 @@
           }
           return;
         }
+        if (res.status === 429) {
+          if (isLoginAttempt) {
+            errEl.textContent = 'Too many attempts. Please wait a minute and try again.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
         const data = await res.json();
         sessionStorage.setItem('sb_admin_pass', adminPass);
 
@@ -236,13 +245,14 @@
         msgEl.innerHTML = msgs.length
           ? msgs.map(m => {
               const dt = new Date(m.createdAt).toLocaleString();
-              const cleanEmail = (m.email || '').trim();
+              const rawEmail = (m.email || '').trim();
+              const validEmail = EMAIL_REGEX.test(rawEmail) ? rawEmail : '';
               const mailSubject = encodeURIComponent('Re: SingBarkada (' + (m.topic || 'Message') + ')');
-              const emailBadge = cleanEmail
-                ? '<div style="margin-top:3px;">📧 <a class="msg-email-link" href="mailto:' + escHtml(cleanEmail) + '?subject=' + mailSubject + '">' + escHtml(cleanEmail) + '</a></div>'
-                : '<div style="margin-top:3px;font-size:0.75rem;color:#64748b;">No email provided</div>';
-              const replyBtn = cleanEmail
-                ? '<a class="btn btn-cyan" style="padding:3px 9px;font-size:0.72rem;" href="mailto:' + escHtml(cleanEmail) + '?subject=' + mailSubject + '">↩ Reply</a>'
+              const emailBadge = validEmail
+                ? '<div style="margin-top:3px;">📧 <a class="msg-email-link" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">' + escHtml(validEmail) + '</a></div>'
+                : '<div style="margin-top:3px;font-size:0.75rem;color:#64748b;">No valid email provided</div>';
+              const replyBtn = validEmail
+                ? '<a class="btn btn-cyan" style="padding:3px 9px;font-size:0.72rem;" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">↩ Reply</a>'
                 : '';
               return '<div class="msg-card">' +
                 '<div class="msg-head">' +
@@ -261,21 +271,21 @@
         const searchesEl = document.getElementById('ad-top-searches');
         searchesEl.innerHTML = (data.topSearches && data.topSearches.length)
           ? data.topSearches.map((s, idx) =>
-              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.query) + '</div><span class="pill">' + s.count + 'x</span></div>'
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.query) + '</div><span class="pill">' + Number(s.count || 0) + 'x</span></div>'
             ).join('')
           : '<small style="color:#94a3b8;">No searches recorded yet</small>';
 
         const songsEl = document.getElementById('ad-top-songs');
         songsEl.innerHTML = (data.stats.topSongs && data.stats.topSongs.length)
           ? data.stats.topSongs.map((s, idx) =>
-              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.title) + '</div><span class="pill">' + s.count + ' plays</span></div>'
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.title) + '</div><span class="pill">' + Number(s.count || 0) + ' plays</span></div>'
             ).join('')
           : '<small style="color:#94a3b8;">No songs played yet</small>';
 
         const locEl = document.getElementById('ad-locations');
         locEl.innerHTML = (data.stats.locations && data.stats.locations.length)
           ? data.stats.locations.map((l, idx) =>
-              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + l.count + '</span></div>'
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + Number(l.count || 0) + '</span></div>'
             ).join('')
           : '<small style="color:#94a3b8;">No locations recorded yet</small>';
       } catch (e) {
