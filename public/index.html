@@ -67,6 +67,161 @@
   }
   </script>
 
+  <!-- Instant Splash Gate & Critical Splash Styles in HEAD so Kada renders on Frame 1 before the app -->
+  <script>
+    (function () {
+      var p = new URLSearchParams(window.location.search);
+      var isJoiner = Boolean(p.get('room') || p.get('mode') === 'join' || sessionStorage.getItem('k_active_room'));
+      window.__sbInitialJoiner = isJoiner;
+      var skip = isJoiner || sessionStorage.getItem('sb_splash_shown') === '1';
+      if (!skip) {
+        document.documentElement.classList.add('sb-splashing');
+      }
+    })();
+  </script>
+  <style>
+    html { background: #070312; }
+    html.sb-splashing, html.sb-splashing body {
+      overflow: hidden !important;
+      background: #070312 !important;
+    }
+    #sb-kada-splash { display: none; }
+    html.sb-splashing #sb-kada-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      background: radial-gradient(circle at 50% 40%, #1b0a38 0%, #070312 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #sb-kada-splash.is-done {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    .sb-splash-logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 42%;
+      border: 2px solid #ff007f;
+      box-shadow: 0 0 24px rgba(255, 0, 127, 0.6), 0 0 40px rgba(0, 240, 255, 0.35);
+      margin-bottom: 12px;
+      animation: sbLogoPulse 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes sbLogoPulse {
+      0% { transform: scale(0.95); }
+      100% { transform: scale(1.04); }
+    }
+    .sb-splash-title {
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #fff;
+      text-shadow: 0 0 14px rgba(255, 0, 127, 0.7);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sb-splash-title span {
+      background: linear-gradient(90deg, #ff2a85, #c084fc, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sb-splash-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      margin: 4px 0 34px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sb-moonwalk-stage {
+      position: relative;
+      width: 100%;
+      height: 150px;
+      display: flex;
+      align-items: flex-end;
+    }
+    .sb-moonwalk-floor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+    .sb-moonwalk-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff007f, #a855f7, #00f0ff);
+      box-shadow: 0 0 16px #00f0ff;
+    }
+    #sb-kada-walker {
+      position: absolute;
+      bottom: 18px;
+      left: 0%;
+      transform: translateX(-15%);
+      width: 112px;
+      height: 132px;
+      pointer-events: none;
+      will-change: left;
+    }
+    .sb-kada-body-rig {
+      width: 100%;
+      height: 100%;
+      transform-origin: bottom center;
+      animation: sbMoonwalkBounce 0.42s ease-in-out infinite alternate;
+    }
+    @keyframes sbMoonwalkBounce {
+      0%   { transform: translateY(0px) rotate(-6deg); }
+      100% { transform: translateY(-6px) rotate(-2deg); }
+    }
+    .sb-leg-front {
+      transform-origin: 54px 86px;
+      animation: sbMoonwalkLegA 0.42s ease-in-out infinite alternate;
+    }
+    .sb-leg-back {
+      transform-origin: 68px 86px;
+      animation: sbMoonwalkLegB 0.42s ease-in-out infinite alternate;
+    }
+    @keyframes sbMoonwalkLegA {
+      0%   { transform: rotate(22deg) translateY(-2px); }
+      100% { transform: rotate(-18deg) translateY(0px); }
+    }
+    @keyframes sbMoonwalkLegB {
+      0%   { transform: rotate(-20deg) translateY(0px); }
+      100% { transform: rotate(20deg) translateY(-3px); }
+    }
+    .sb-sparkle-trail {
+      position: absolute;
+      bottom: 24px;
+      font-size: 1rem;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 0 8px #ff007f;
+      pointer-events: none;
+      animation: sbTrailFade 0.9s ease-out forwards;
+    }
+    @keyframes sbTrailFade {
+      0%   { opacity: 1; transform: translate(0, 0) scale(0.8); }
+      100% { opacity: 0; transform: translate(-28px, -26px) scale(1.25); }
+    }
+    .sb-splash-pct {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #00f0ff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+  </style>
+
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -418,6 +573,26 @@
     .sfx-btn:active { transform: scale(0.95); }
     #qr-video { width: 100%; border-radius: 12px; background: #000; margin-top: 8px; max-height: 240px; object-fit: cover; }
 
+    /* Host Election Modal Overlay for Joiners */
+    .sb-election-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(5, 2, 16, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .sb-election-modal {
+      width: 100%; max-width: 390px;
+      background: linear-gradient(160deg, #160a30, #0b041c);
+      border: 2px solid #fde047;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85), 0 0 26px rgba(253, 224, 71, 0.3);
+      border-radius: 16px; padding: 20px; text-align: center;
+    }
+    .sb-election-modal h3 { margin: 0 0 8px; color: #fde047; font-size: 1.15rem; }
+    .sb-election-modal p { margin: 0 0 14px; color: #e2e8f0; font-size: 0.9rem; line-height: 1.5; }
+    .sb-election-actions { display: flex; gap: 10px; }
+    .sb-election-actions .btn { flex: 1; padding: 11px 14px; font-size: 0.95rem; }
+
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 10px; }
     .stat-box { background: rgba(14, 7, 29, 0.92); border: 1px solid rgba(255, 0, 127, 0.4); box-shadow: inset 0 0 18px rgba(255, 0, 127, 0.12); border-radius: 14px; padding: 14px; text-align: center; }
     .stat-num { font-size: clamp(1.6rem, 4.5vw, 2.3rem); font-weight: 900; background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
@@ -561,160 +736,10 @@
 </head>
 <body>
   <script>
-    (function () {
-      var p = new URLSearchParams(window.location.search);
-      var isJoiner = Boolean(p.get('room') || p.get('mode') === 'join' || sessionStorage.getItem('k_active_room'));
-      document.body.setAttribute('data-role', isJoiner ? 'guest' : 'host');
-      var skip = isJoiner || sessionStorage.getItem('sb_splash_shown') === '1';
-      if (!skip) {
-        document.documentElement.classList.add('sb-splashing');
-      }
-    })();
+    document.body.setAttribute('data-role', window.__sbInitialJoiner ? 'guest' : 'host');
   </script>
-  <style>
-    html.sb-splashing, html.sb-splashing body {
-      overflow: hidden !important;
-      background: #070312 !important;
-    }
-    #sb-kada-splash {
-      display: none;
-    }
-    html.sb-splashing #sb-kada-splash {
-      position: fixed;
-      inset: 0;
-      z-index: 2147483647;
-      background: radial-gradient(circle at 50% 40%, #1b0a38 0%, #070312 75%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-    #sb-kada-splash.is-done {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-    .sb-splash-logo {
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      object-fit: cover;
-      object-position: center 42%;
-      border: 2px solid #ff007f;
-      box-shadow: 0 0 24px rgba(255, 0, 127, 0.6), 0 0 40px rgba(0, 240, 255, 0.35);
-      margin-bottom: 12px;
-      animation: sbLogoPulse 1.4s ease-in-out infinite alternate;
-    }
-    @keyframes sbLogoPulse {
-      0% { transform: scale(0.95); }
-      100% { transform: scale(1.04); }
-    }
-    .sb-splash-title {
-      font-size: 1.55rem;
-      font-weight: 900;
-      letter-spacing: 1px;
-      color: #fff;
-      text-shadow: 0 0 14px rgba(255, 0, 127, 0.7);
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .sb-splash-title span {
-      background: linear-gradient(90deg, #ff2a85, #c084fc, #38bdf8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .sb-splash-sub {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #94a3b8;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-      margin: 4px 0 34px;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .sb-moonwalk-stage {
-      position: relative;
-      width: 100%;
-      height: 150px;
-      display: flex;
-      align-items: flex-end;
-    }
-    .sb-moonwalk-floor {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 16px;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.12);
-      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
-    }
-    .sb-moonwalk-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #ff007f, #a855f7, #00f0ff);
-      box-shadow: 0 0 16px #00f0ff;
-    }
-    #sb-kada-walker {
-      position: absolute;
-      bottom: 18px;
-      left: 0%;
-      transform: translateX(-15%);
-      width: 112px;
-      height: 132px;
-      pointer-events: none;
-      will-change: left;
-    }
-    .sb-kada-body-rig {
-      width: 100%;
-      height: 100%;
-      transform-origin: bottom center;
-      animation: sbMoonwalkBounce 0.42s ease-in-out infinite alternate;
-    }
-    @keyframes sbMoonwalkBounce {
-      0%   { transform: translateY(0px) rotate(-6deg); }
-      100% { transform: translateY(-6px) rotate(-2deg); }
-    }
-    .sb-leg-front {
-      transform-origin: 54px 86px;
-      animation: sbMoonwalkLegA 0.42s ease-in-out infinite alternate;
-    }
-    .sb-leg-back {
-      transform-origin: 68px 86px;
-      animation: sbMoonwalkLegB 0.42s ease-in-out infinite alternate;
-    }
-    @keyframes sbMoonwalkLegA {
-      0%   { transform: rotate(22deg) translateY(-2px); }
-      100% { transform: rotate(-18deg) translateY(0px); }
-    }
-    @keyframes sbMoonwalkLegB {
-      0%   { transform: rotate(-20deg) translateY(0px); }
-      100% { transform: rotate(20deg) translateY(-3px); }
-    }
-    .sb-sparkle-trail {
-      position: absolute;
-      bottom: 24px;
-      font-size: 1rem;
-      font-weight: 900;
-      color: #fde047;
-      text-shadow: 0 0 8px #ff007f;
-      pointer-events: none;
-      animation: sbTrailFade 0.9s ease-out forwards;
-    }
-    @keyframes sbTrailFade {
-      0%   { opacity: 1; transform: translate(0, 0) scale(0.8); }
-      100% { opacity: 0; transform: translate(-28px, -26px) scale(1.25); }
-    }
-    .sb-splash-pct {
-      margin-top: 10px;
-      font-size: 0.95rem;
-      font-weight: 900;
-      letter-spacing: 1.5px;
-      color: #00f0ff;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-  </style>
 
+  <!-- Kada Moonwalk Splash Overlay: Starts on Frame 1 before main app paints -->
   <div id="sb-kada-splash" aria-label="Loading SingBarkada">
     <img src="/logo.webp" alt="SingBarkada" class="sb-splash-logo" />
     <div class="sb-splash-title">SING <span>BARKADA</span></div>
@@ -779,6 +804,81 @@
     </div>
 
     <div class="sb-splash-pct" id="sb-splash-pct">0%</div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('sb-kada-splash');
+      if (!splash) return;
+      if (!document.documentElement.classList.contains('sb-splashing')) {
+        splash.remove();
+        return;
+      }
+      window.__sbSplashInitialized = true;
+      sessionStorage.setItem('sb_splash_shown', '1');
+
+      var MIN_DURATION_MS = 5000;
+      var startTime = performance.now();
+      var pageLoaded = document.readyState === 'complete';
+      if (!pageLoaded) {
+        window.addEventListener('load', function () { pageLoaded = true; }, { once: true });
+      }
+
+      var walker = document.getElementById('sb-kada-walker');
+      var fill = document.getElementById('sb-moonwalk-fill');
+      var pctEl = document.getElementById('sb-splash-pct');
+      var stage = document.getElementById('sb-moonwalk-stage');
+      var notes = ['♪', '♫', '✨', '♬'];
+      var lastSparklePct = 0;
+
+      function finishSplash() {
+        splash.classList.add('is-done');
+        document.documentElement.classList.remove('sb-splashing');
+        setTimeout(function () { if (splash.parentNode) splash.remove(); }, 450);
+      }
+
+      var safetyTimeout = setTimeout(finishSplash, MIN_DURATION_MS + 2500);
+
+      function tick(now) {
+        var elapsed = now - startTime;
+        var pct = Math.min(100, Math.floor((elapsed / MIN_DURATION_MS) * 100));
+        if (pct >= 100 && !pageLoaded) pct = 99;
+
+        var visualLeft = (pct * 0.82).toFixed(2) + '%';
+        if (walker) walker.style.left = visualLeft;
+        if (fill) fill.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+
+        if (stage && pct - lastSparklePct >= 8 && pct < 98) {
+          lastSparklePct = pct;
+          var spark = document.createElement('span');
+          spark.className = 'sb-sparkle-trail';
+          spark.textContent = notes[Math.floor(Math.random() * notes.length)];
+          spark.style.left = visualLeft;
+          stage.appendChild(spark);
+          setTimeout(function () { if (spark.parentNode) spark.remove(); }, 900);
+        }
+
+        if (pct >= 100 && pageLoaded) {
+          clearTimeout(safetyTimeout);
+          setTimeout(finishSplash, 150);
+        } else {
+          requestAnimationFrame(tick);
+        }
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+
+  <!-- Host Election Modal (Shown to Joiners when Host leaves with 2+ Joiners) -->
+  <div id="host-election-modal" class="sb-election-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="election-title">
+    <div class="sb-election-modal">
+      <h3 id="election-title">👑 Host Left the Stage!</h3>
+      <p id="election-desc">Do you want to become the next Host Device so the party can continue?</p>
+      <div class="sb-election-actions">
+        <button type="button" class="btn btn-gold" onclick="respondHostElection(true)">✅ Yes, I'll Host</button>
+        <button type="button" class="btn btn-dark" onclick="respondHostElection(false)">✕ No</button>
+      </div>
+    </div>
   </div>
 
   <div class="stage-lights">
@@ -898,7 +998,7 @@
             <button type="button" class="btn btn-dark" style="padding:6px 10px;font-size:0.75rem;" onclick="switchToHostMode()">← Host Stage</button>
           </div>
           <label style="font-size:0.8rem;color:#cbd5e1;">Your Singer Name</label>
-          <input type="text" id="nickname-input" placeholder="Enter your name..." style="margin:4px 0 10px;" />
+          <input type="text" id="nickname-input" maxlength="32" placeholder="Enter your name..." style="margin:4px 0 10px;" />
           <label style="font-size:0.8rem;color:#cbd5e1;">6-Character Room Code (or Scan Host QR)</label>
           <input type="text" id="manual-code-input" maxlength="6" placeholder="e.g. K9X4M2" style="margin:4px 0 10px;text-transform:uppercase;letter-spacing:3px;font-weight:800;" />
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1084,7 +1184,11 @@
         <form id="contact-form" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
           <div>
             <label style="font-size:0.8rem;color:#cbd5e1;">Your Name or Nickname</label>
-            <input type="text" id="contact-name" required placeholder="e.g. Alex" style="margin-top:4px;" />
+            <input type="text" id="contact-name" maxlength="80" required placeholder="e.g. Alex" style="margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:#cbd5e1;">Your Email Address (Optional — for reply)</label>
+            <input type="email" id="contact-email" maxlength="120" placeholder="e.g. alex@email.com" style="margin-top:4px;" />
           </div>
           <div>
             <label style="font-size:0.8rem;color:#cbd5e1;">Topic</label>
@@ -1097,7 +1201,7 @@
           </div>
           <div>
             <label style="font-size:0.8rem;color:#cbd5e1;">Message</label>
-            <textarea id="contact-msg" rows="4" required placeholder="Write your message here..." style="margin-top:4px;resize:vertical;"></textarea>
+            <textarea id="contact-msg" rows="4" maxlength="1500" required placeholder="Write your message here..." style="margin-top:4px;resize:vertical;"></textarea>
           </div>
           <button type="submit" class="btn">✉️ Send Message</button>
         </form>
@@ -1216,6 +1320,15 @@
   </div>
 
   <script>
+    function escHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     const socket = io({
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -1246,15 +1359,18 @@
     let activeReservedIds = new Set();
     let blockedYoutubeIds = new Set();
     let latestTopSongs = [];
+    let sharedAudioCtx = null;
 
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
-    let searchBannerLoadedFor = null;
+    // --- DEDUPLICATED ADSTERRA MANAGEMENT ---
+    let currentAdRole = null;
+    let joinerSocialBarInjected = false;
 
     function injectJoinerSocialBar() {
-      const existing = document.getElementById("sb-joiner-socialbar");
-      if (existing) existing.remove();
+      if (joinerSocialBarInjected) return;
+      joinerSocialBarInjected = true;
       const socialScript = document.createElement("script");
       socialScript.id = "sb-joiner-socialbar";
       socialScript.setAttribute("data-cfasync", "false");
@@ -1263,40 +1379,26 @@
     }
 
     function removeJoinerSocialBar() {
+      joinerSocialBarInjected = false;
       const existingScript = document.getElementById("sb-joiner-socialbar");
       if (existingScript) existingScript.remove();
-      document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"]').forEach(function(el) {
+      document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"], div[id*="911b0f8697e6f3f5a5ff84eb0b675866"]').forEach(function(el) {
         if (!el.closest(".sb-ad-slot") && !el.closest(".sb-footer-ad-slot")) el.remove();
       });
     }
 
-    function ensureFooterAdRendered() {
-      const container = document.getElementById("container-4ff566ee6bccbbd41142bef6e007f43e");
-      const slot = document.getElementById("footer-native-ad-slot");
-      if (!container || !slot) return;
-      if (container.children.length === 0) {
-        const oldScript = slot.querySelector('script[src*="4ff566ee6bccbbd41142bef6e007f43e"]');
-        if (oldScript) oldScript.remove();
-        const freshScript = document.createElement("script");
-        freshScript.setAttribute("data-cfasync", "false");
-        freshScript.src = "https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e";
-        slot.appendChild(freshScript);
-      }
-    }
+    function syncRoleAds(forceReload) {
+      const roleKey = isHostDevice ? "host" : "guest";
+      if (!forceReload && currentAdRole === roleKey) return;
+      currentAdRole = roleKey;
 
-    window.addEventListener("load", function() {
-      setTimeout(ensureFooterAdRendered, 2200);
-    });
-
-    function syncRoleAds() {
       const targetId = isHostDevice ? "host-search-ad" : "joiner-search-ad";
       const otherId = isHostDevice ? "joiner-search-ad" : "host-search-ad";
       const otherEl = document.getElementById(otherId);
       if (otherEl) otherEl.innerHTML = "";
 
       const targetEl = document.getElementById(targetId);
-      if (targetEl && searchBannerLoadedFor !== targetId) {
-        searchBannerLoadedFor = targetId;
+      if (targetEl) {
         targetEl.innerHTML = "";
         window.atOptions = {
           key: "59024e7268d4a5f7f7fa204a4dbc13a8",
@@ -1318,8 +1420,47 @@
       }
     }
 
+    // --- SINGLE-APP HOST <-> JOINER SWITCHING ---
+    function resetHostUiToLanding() {
+      currentTrackId = null;
+      currentYoutubeId = null;
+      isLoadingTrack = false;
+      pendingLoad = null;
+      if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
+        try { ytPlayer.stopVideo(); } catch (e) {}
+      }
+      const eq = document.getElementById("stage-eq");
+      if (eq) eq.classList.remove("playing");
+      document.body.classList.remove("stage-fullscreen");
+      document.getElementById("fs-btn").textContent = "⛶ Fullscreen";
+      document.getElementById("yt-player-container").classList.add("hidden");
+      document.getElementById("party-welcome-art").classList.remove("hidden");
+      document.getElementById("stage-entry-buttons").classList.remove("hidden");
+      document.getElementById("host-transfer-card").classList.add("hidden");
+      document.getElementById("stage-qr-badge").classList.add("hidden");
+      document.getElementById("host-mini-code").textContent = "------";
+      document.getElementById("qr-tab-code").textContent = "------";
+      document.getElementById("host-queue-list").innerHTML = '<small style="color:#94a3b8;">No songs reserved</small>';
+      document.getElementById("idle-message").textContent = "Ready to light up the SingBarkada stage!";
+      nowSingingText = "Host Device Idle";
+      upNextText = "";
+      tickerStep = 0;
+      updateStatusTicker(true);
+    }
+
     function switchToJoinMode(prefillCode) {
       toggleDrawer(false);
+      hideHostElectionModal();
+
+      // If currently in an active room (hosting or guest), leave cleanly so failover triggers immediately
+      if (activeRoomId) {
+        socket.emit("room:leave", { roomId: activeRoomId, immediate: true });
+        activeRoomId = null;
+      }
+      joined = false;
+      sessionStorage.removeItem("k_active_room");
+      resetHostUiToLanding();
+
       ALL_VIEWS.forEach(function(v) {
         const viewEl = document.getElementById("view-" + v);
         const navEl = document.getElementById("nav-" + v);
@@ -1328,6 +1469,9 @@
       });
       const navJoin = document.getElementById("nav-join");
       if (navJoin) navJoin.classList.add("active");
+
+      document.getElementById("remote-box").classList.add("hidden");
+      document.getElementById("join-box").classList.remove("hidden");
       initJoinerDevice(typeof prefillCode === "string" ? prefillCode : "");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1335,6 +1479,15 @@
     function switchToHostMode() {
       stopQrScanner();
       toggleDrawer(false);
+      hideHostElectionModal();
+
+      if (activeRoomId) {
+        socket.emit("room:leave", { roomId: activeRoomId, immediate: true });
+        activeRoomId = null;
+      }
+      joined = false;
+      sessionStorage.removeItem("k_active_room");
+      resetHostUiToLanding();
       initHostDevice();
       navigateTo("stage");
     }
@@ -1432,7 +1585,13 @@
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === "suspended") {
+          sharedAudioCtx.resume().catch(function() {});
+        }
+        const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
 
         if (type === "ding") {
@@ -1617,11 +1776,13 @@
         return;
       }
       topDiv.innerHTML = latestTopSongs.slice(0, 20).map(function(item, idx) {
+        const safeId = escHtml(item.youtubeId);
+        const safeTitle = escHtml(item.title);
         const isRes = activeReservedIds.has(item.youtubeId);
         const reserveBtn = activeRoomId
-          ? '<button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + item.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="reserveFromTopSongs(\'' + item.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button>'
+          ? '<button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="reserveFromTopSongs(\'' + safeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button>'
           : '';
-        return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + item.title + '</strong></div>' + reserveBtn + '</div>';
+        return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + safeTitle + '</strong></div>' + reserveBtn + '</div>';
       }).join("");
     }
 
@@ -1705,7 +1866,7 @@
       if (locDiv) {
         locDiv.innerHTML = (s.locations && s.locations.length)
           ? s.locations.map(function(item, idx) {
-              return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + item.flag + ' ' + item.nation + '</strong></div><span class="singer-pill">' + item.count + (item.count === 1 ? ' visitor' : ' visitors') + '</span></div>';
+              return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + escHtml(item.flag) + ' ' + escHtml(item.nation) + '</strong></div><span class="singer-pill">' + Number(item.count || 0) + (item.count === 1 ? ' visitor' : ' visitors') + '</span></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No visitor locations recorded yet</small>';
       }
@@ -1838,8 +1999,12 @@
       const filtered = list.filter(function(v) { return !blockedYoutubeIds.has(v.youtubeId); });
       if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
       return filtered.map(function(v) {
+        const safeId = escHtml(v.youtubeId);
+        const safeTitle = escHtml(v.title);
+        const safeDur = escHtml(v.duration);
+        const safeThumb = escHtml(v.thumbnail);
         const isRes = activeReservedIds.has(v.youtubeId);
-        return '<div class="result-item" data-ytid="' + v.youtubeId + '"><img src="' + v.thumbnail + '" loading="lazy" /><div class="result-info"><div class="result-title">' + v.title + '</div><small style="color:#94a3b8;">' + v.duration + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + v.youtubeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + v.youtubeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
+        return '<div class="result-item" data-ytid="' + safeId + '"><img src="' + safeThumb + '" loading="lazy" /><div class="result-info"><div class="result-title">' + safeTitle + '</div><small style="color:#94a3b8;">' + safeDur + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + safeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
       }).join("");
     }
 
@@ -1890,7 +2055,7 @@
       const prevValue = currentSelect ? currentSelect.value : "";
       const optionsHtml = guests.map(function(g) {
         const selectedAttr = g.socketId === prevValue ? " selected" : "";
-        return '<option value="' + g.socketId + '"' + selectedAttr + '>' + g.nickname + ' (ID: ' + g.userId + ')</option>';
+        return '<option value="' + escHtml(g.socketId) + '"' + selectedAttr + '>' + escHtml(g.nickname) + ' (ID: ' + escHtml(g.userId) + ')</option>';
       }).join("");
       area.innerHTML =
         '<div style="display:flex;gap:8px;align-items:center;">' +
@@ -1911,7 +2076,38 @@
       });
     }
 
+    // --- MULTI-JOINER HOST ELECTION MODAL HANDLERS ---
+    function hideHostElectionModal() {
+      const modal = document.getElementById("host-election-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function respondHostElection(accept) {
+      hideHostElectionModal();
+      if (!activeRoomId) return;
+      socket.emit("host:electionResponse", { roomId: activeRoomId, accept: Boolean(accept) }, function(res) {
+        if (res && res.error) {
+          alert(res.error);
+        }
+      });
+    }
+
+    socket.on("host:electionPrompt", function(data) {
+      if (isHostDevice || !activeRoomId || data.roomId !== activeRoomId) return;
+      const modal = document.getElementById("host-election-modal");
+      const desc = document.getElementById("election-desc");
+      if (desc) {
+        desc.textContent = (data.previousHostName || "The Host") + " left the room! Do you want to become the next Host Device so the video and queue can continue?";
+      }
+      if (modal) modal.classList.remove("hidden");
+    });
+
+    socket.on("host:electionClosed", function() {
+      hideHostElectionModal();
+    });
+
     socket.on("host:roleChanged", function(data) {
+      hideHostElectionModal();
       if (data.role === "guest") {
         isHostDevice = false;
         joined = true;
@@ -1946,12 +2142,13 @@
         if (ytApiReady || (window.YT && window.YT.Player)) createYtPlayerInstance();
         loadTrackOnHostStage(data.nowPlaying, true);
         alert(data.autoPromoted
-          ? "The previous Host disconnected, so your device is now the Host Device! Tap ▶ Play whenever you are ready."
-          : "You are now the Host Device! The video is paused—tap ▶ Play whenever you are ready.");
+          ? "You are now the Host Device! Tap ▶ Play on the stage to continue singing."
+          : "You are now the Host Device! The current song is ready—tap ▶ Play to continue singing.");
       }
     });
 
     socket.on("room:closed", function(d) {
+      hideHostElectionModal();
       sessionStorage.removeItem("k_active_room");
       alert(d.reason || "The party room has been closed by the Host.");
       window.location.href = window.location.pathname;
@@ -1994,7 +2191,7 @@
         }
         document.getElementById("host-queue-list").innerHTML = d.queue.length
           ? d.queue.map(function(item, i) {
-              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div></div>';
+              return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No songs reserved</small>';
       } else {
@@ -2030,7 +2227,6 @@
     };
 
     if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
-    syncRoleAds();
 
     function initHostDevice() {
       isHostDevice = true;
@@ -2057,7 +2253,7 @@
             document.getElementById("stage-entry-buttons").classList.add("hidden");
             document.getElementById("host-transfer-card").classList.remove("hidden");
             document.getElementById("idle-message").innerHTML =
-              '🎉 Hosting Room <strong style="color:#fde047;letter-spacing:2px;">' + activeRoomId + '</strong> — Scan QR or search below!';
+              '🎉 Hosting Room <strong style="color:#fde047;letter-spacing:2px;">' + escHtml(activeRoomId) + '</strong> — Scan QR or search below!';
             nowSingingText = "Room " + activeRoomId + " Ready — Search or Scan QR";
             updateStatusTicker(true);
             renderQrGraphic(activeRoomId);
@@ -2137,7 +2333,6 @@
             document.getElementById("host-view").classList.add("hidden");
             document.getElementById("join-box").classList.add("hidden");
             document.getElementById("remote-box").classList.remove("hidden");
-            syncRoleAds();
             renderQrGraphic(code);
             stopQrScanner();
             renderMobile(res);
@@ -2159,6 +2354,10 @@
     }
 
     function switchRoomPrompt() {
+      hideHostElectionModal();
+      if (activeRoomId) {
+        socket.emit("room:leave", { roomId: activeRoomId, immediate: true });
+      }
       joined = false;
       activeRoomId = null;
       sessionStorage.removeItem("k_active_room");
@@ -2231,7 +2430,8 @@
       document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
       document.getElementById("mob-queue-list").innerHTML = d.queue.length
         ? d.queue.map(function(item, i) {
-            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + item.title + '</strong><br/><span class="singer-pill">🎤 ' + item.nickname + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + item.id + '\')">Remove</button>' : '') + '</div>';
+            const safeItemId = escHtml(item.id);
+            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + safeItemId + '\')">Remove</button>' : '') + '</div>';
           }).join("")
         : '<small style="color:#94a3b8;">No songs reserved</small>';
     }
