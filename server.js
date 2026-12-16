@@ -2,13 +2,20 @@ const express = require('express');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const yts = require('yt-search');
 
 const app = express();
-app.set('trust proxy', true);
-app.use(cors());
+app.set('trust proxy', 1);
+
+const ALLOWED_ORIGIN = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+const corsOptions = ALLOWED_ORIGIN
+  ? { origin: [ALLOWED_ORIGIN, /^https?:\/\/localhost(:\d+)?$/] }
+  : { origin: '*' };
+
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
 
 // Ensure strict-origin-when-cross-origin Referrer-Policy for YouTube IFrame Player API compliance
@@ -21,7 +28,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' },
+  cors: corsOptions,
   pingTimeout: 60000,
   pingInterval: 25000
 });
@@ -36,6 +43,11 @@ const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const PH_OFFSET_MS = 8 * 60 * 60 * 1000; // Asia/Manila (UTC+8)
+const MAX_GEO_CACHE = 5000;
+const MAX_TOP_SONGS = 500;
+const MAX_TOP_SEARCHES = 500;
+const YT_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 let statsData = {
   visitors: {},
@@ -47,7 +59,50 @@ let statsData = {
 };
 let statsLoadedFromCloud = false;
 let lastDbError = null;
+let saveQueue = Promise.resolve();
 const ipGeoCache = new Map();
+
+// --- LIGHTWEIGHT IN-MEMORY RATE LIMITER ---
+const rateBuckets = new Map();
+function checkRateLimit(key, maxHits, windowMs) {
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+  if (!bucket || now > bucket.resetAt) {
+    bucket = { count: 0, resetAt: now + windowMs };
+    rateBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  if (rateBuckets.size > 10000) {
+    for (const [k, v] of rateBuckets.entries()) {
+      if (now > v.resetAt) rateBuckets.delete(k);
+    }
+  }
+  return bucket.count <= maxHits;
+}
+
+function getHttpIp(req) {
+  return String(req.ip || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
+
+function rateLimitMiddleware(prefix, maxHits, windowMs) {
+  return (req, res, next) => {
+    const ip = getHttpIp(req);
+    if (!checkRateLimit(`${prefix}:${ip}`, maxHits, windowMs)) {
+      return res.status(429).json({ error: 'Too many requests. Please slow down.' });
+    }
+    next();
+  };
+}
+
+function safeEqualPassword(input, expected) {
+  const a = Buffer.from(String(input || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  if (a.length !== b.length) {
+    crypto.timingSafeEqual(b, b);
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
 
 function getManilaDayStartMs(nowMs = Date.now()) {
   const shifted = nowMs + PH_OFFSET_MS;
@@ -81,7 +136,7 @@ function getCountryNameFromCode(code) {
 
 async function upstashCmd(commandArray) {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) {
-    lastDbError = 'Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN in Render Environment';
+    lastDbError = 'Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN in Environment';
     return null;
   }
   try {
@@ -120,6 +175,23 @@ function pruneExpiredData() {
       pruned = true;
     }
   }
+
+  // Bound topSongs to prevent unbounded JSON growth
+  const songEntries = Object.entries(statsData.topSongs || {});
+  if (songEntries.length > MAX_TOP_SONGS) {
+    songEntries.sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
+    statsData.topSongs = Object.fromEntries(songEntries.slice(0, MAX_TOP_SONGS));
+    pruned = true;
+  }
+
+  // Bound topSearches to prevent unbounded JSON growth
+  const searchEntries = Object.entries(statsData.topSearches || {});
+  if (searchEntries.length > MAX_TOP_SEARCHES) {
+    searchEntries.sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
+    statsData.topSearches = Object.fromEntries(searchEntries.slice(0, MAX_TOP_SEARCHES));
+    pruned = true;
+  }
+
   return pruned;
 }
 
@@ -162,22 +234,43 @@ async function loadStats(force = false) {
   } catch (e) {}
 }
 
-async function saveStats() {
-  pruneExpiredData();
-  try { fs.writeFileSync(STATS_FILE, JSON.stringify(statsData)); } catch (e) {}
-  if (UPSTASH_URL && UPSTASH_TOKEN) {
-    await upstashCmd(['SET', REDIS_KEY, JSON.stringify(statsData)]);
-  }
+function saveStats() {
+  saveQueue = saveQueue.then(async () => {
+    pruneExpiredData();
+    const serialized = JSON.stringify(statsData);
+    try { fs.writeFileSync(STATS_FILE, serialized); } catch (e) {}
+    if (UPSTASH_URL && UPSTASH_TOKEN) {
+      await upstashCmd(['SET', REDIS_KEY, serialized]);
+    }
+  }).catch(() => {});
+  return saveQueue;
+}
+
+// Safely mutate persistent state after syncing latest Redis snapshot
+async function mutateStats(mutatorFn) {
+  await loadStats(true);
+  await mutatorFn(statsData);
+  await saveStats();
 }
 
 function extractClientIp(socket) {
+  const reqIp = socket.request && socket.request.ip;
+  if (reqIp) return String(reqIp).replace(/^::ffff:/, '');
   const xff = socket.handshake.headers['x-forwarded-for'];
   if (xff) {
-    const first = String(xff).split(',')[0].trim();
-    if (first) return first.replace(/^::ffff:/, '');
+    const parts = String(xff).split(',').map(s => s.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1].replace(/^::ffff:/, '');
   }
   const addr = socket.handshake.address || '';
   return String(addr).replace(/^::ffff:/, '');
+}
+
+function setGeoCache(ip, nation) {
+  if (ipGeoCache.size >= MAX_GEO_CACHE) {
+    const oldestKey = ipGeoCache.keys().next().value;
+    if (oldestKey) ipGeoCache.delete(oldestKey);
+  }
+  ipGeoCache.set(ip, nation);
 }
 
 async function resolveIpNation(socket, ip) {
@@ -196,7 +289,7 @@ async function resolveIpNation(socket, ip) {
     };
   }
 
-  if (!ip || ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.')) {
+  if (!ip || ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) {
     return null;
   }
   if (ipGeoCache.has(ip)) return ipGeoCache.get(ip);
@@ -218,7 +311,7 @@ async function resolveIpNation(socket, ip) {
           countryName: d1.country_name || getCountryNameFromCode(code),
           flag: countryCodeToFlag(code)
         };
-        ipGeoCache.set(ip, nation);
+        setGeoCache(ip, nation);
         return nation;
       }
     }
@@ -238,7 +331,7 @@ async function resolveIpNation(socket, ip) {
           countryName: d2.country || getCountryNameFromCode(code),
           flag: countryCodeToFlag(code)
         };
-        ipGeoCache.set(ip, nation);
+        setGeoCache(ip, nation);
         return nation;
       }
     }
@@ -248,10 +341,11 @@ async function resolveIpNation(socket, ip) {
 }
 
 async function recordVisitor(visitorId, socket, clientIp) {
-  if (!visitorId) return;
+  const cleanVid = String(visitorId || '').trim().slice(0, 64);
+  if (!cleanVid) return;
   await loadStats();
   const now = Date.now();
-  const existing = statsData.visitors[visitorId];
+  const existing = statsData.visitors[cleanVid];
   let nation = (existing && existing.countryCode && existing.countryName)
     ? { countryCode: existing.countryCode, countryName: existing.countryName, flag: existing.flag || countryCodeToFlag(existing.countryCode) }
     : null;
@@ -260,7 +354,7 @@ async function recordVisitor(visitorId, socket, clientIp) {
     nation = await resolveIpNation(socket, clientIp);
   }
 
-  statsData.visitors[visitorId] = {
+  statsData.visitors[cleanVid] = {
     lastSeen: now,
     countryCode: nation ? nation.countryCode : '',
     countryName: nation ? nation.countryName : 'Unknown Nation',
@@ -271,17 +365,18 @@ async function recordVisitor(visitorId, socket, clientIp) {
 }
 
 async function recordPlayedSong(song) {
-  if (!song || !song.youtubeId) return;
+  if (!song || !YT_ID_REGEX.test(song.youtubeId)) return;
   await loadStats();
-  const entry = statsData.topSongs[song.youtubeId] || { title: song.title, count: 0 };
-  entry.title = song.title;
+  const cleanTitle = String(song.title || 'Karaoke Track').trim().slice(0, 150);
+  const entry = statsData.topSongs[song.youtubeId] || { title: cleanTitle, count: 0 };
+  entry.title = cleanTitle;
   entry.count += 1;
   statsData.topSongs[song.youtubeId] = entry;
   await saveStats();
 }
 
 async function recordSearchQuery(rawQuery) {
-  const clean = (rawQuery || '').trim().replace(/\s+/g, ' ');
+  const clean = String(rawQuery || '').trim().replace(/\s+/g, ' ').slice(0, 100);
   if (!clean || clean.length < 2) return;
   await loadStats();
   const key = clean.toLowerCase();
@@ -341,18 +436,19 @@ function getStatsSummary() {
 }
 
 async function markVideoBlocked(youtubeId) {
-  if (!youtubeId) return;
-  await loadStats();
-  if (!statsData.blockedVideos.includes(youtubeId)) {
-    statsData.blockedVideos.push(youtubeId);
-    if (statsData.blockedVideos.length > 500) {
-      statsData.blockedVideos = statsData.blockedVideos.slice(-500);
+  if (!YT_ID_REGEX.test(youtubeId)) return;
+  await mutateStats((data) => {
+    if (!data.blockedVideos.includes(youtubeId)) {
+      data.blockedVideos.push(youtubeId);
+      if (data.blockedVideos.length > 500) {
+        data.blockedVideos = data.blockedVideos.slice(-500);
+      }
     }
-    await saveStats();
-  }
+  });
 }
 
 async function isEmbeddable(youtubeId) {
+  if (!YT_ID_REGEX.test(youtubeId)) return false;
   if (statsData.blockedVideos.includes(youtubeId)) return false;
   try {
     const controller = new AbortController();
@@ -374,8 +470,8 @@ async function isEmbeddable(youtubeId) {
 
 // --- HIDDEN ADMIN ROUTES & API ---
 function requireAdminAuth(req, res, next) {
-  const pass = (req.headers['x-admin-password'] || req.query.pass || '').toString().trim();
-  if (!pass || pass !== ADMIN_PASSWORD) {
+  const pass = (req.headers['x-admin-password'] || '').toString().trim();
+  if (!pass || !safeEqualPassword(pass, ADMIN_PASSWORD)) {
     return res.status(401).json({ error: 'Unauthorized: Invalid admin password' });
   }
   next();
@@ -391,9 +487,10 @@ app.get('/api/news', async (req, res) => {
   res.json({ news: (statsData.stageNews || '').trim() });
 });
 
-app.post('/api/contact', async (req, res) => {
+app.post('/api/contact', rateLimitMiddleware('contact', 5, 10 * 60 * 1000), async (req, res) => {
   const name = String((req.body && req.body.name) || '').trim().slice(0, 80);
-  const email = String((req.body && req.body.email) || '').trim().slice(0, 120);
+  const rawEmail = String((req.body && req.body.email) || '').trim().slice(0, 120);
+  const email = EMAIL_REGEX.test(rawEmail) ? rawEmail : '';
   const topic = String((req.body && req.body.topic) || 'General').trim().slice(0, 80);
   const message = String((req.body && req.body.message) || '').trim().slice(0, 1500);
 
@@ -401,7 +498,6 @@ app.post('/api/contact', async (req, res) => {
     return res.status(400).json({ error: 'Name and message are required.' });
   }
 
-  await loadStats();
   const item = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
     name,
@@ -410,15 +506,18 @@ app.post('/api/contact', async (req, res) => {
     message,
     createdAt: Date.now()
   };
-  statsData.messages.unshift(item);
-  if (statsData.messages.length > 200) {
-    statsData.messages = statsData.messages.slice(0, 200);
-  }
-  await saveStats();
+
+  await mutateStats((data) => {
+    data.messages.unshift(item);
+    if (data.messages.length > 200) {
+      data.messages = data.messages.slice(0, 200);
+    }
+  });
+
   res.json({ ok: true });
 });
 
-app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
+app.get('/api/admin/overview', rateLimitMiddleware('admin', 30, 60 * 1000), requireAdminAuth, async (req, res) => {
   await loadStats(true);
   const ping = await upstashCmd(['PING']);
   const summary = getStatsSummary();
@@ -438,25 +537,25 @@ app.get('/api/admin/overview', requireAdminAuth, async (req, res) => {
   });
 });
 
-app.post('/api/admin/news', requireAdminAuth, async (req, res) => {
+app.post('/api/admin/news', rateLimitMiddleware('admin', 30, 60 * 1000), requireAdminAuth, async (req, res) => {
   const newsText = String((req.body && req.body.news) || '').trim().slice(0, 300);
-  await loadStats();
-  statsData.stageNews = newsText;
-  await saveStats();
+  await mutateStats((data) => {
+    data.stageNews = newsText;
+  });
   io.emit('news:update', { news: newsText });
   io.emit('stats:update', getStatsSummary());
   res.json({ ok: true, news: newsText });
 });
 
-app.delete('/api/admin/messages/:id', requireAdminAuth, async (req, res) => {
-  await loadStats();
+app.delete('/api/admin/messages/:id', rateLimitMiddleware('admin', 30, 60 * 1000), requireAdminAuth, async (req, res) => {
   const targetId = req.params.id;
-  if (targetId === 'all') {
-    statsData.messages = [];
-  } else {
-    statsData.messages = (statsData.messages || []).filter(m => m.id !== targetId);
-  }
-  await saveStats();
+  await mutateStats((data) => {
+    if (targetId === 'all') {
+      data.messages = [];
+    } else {
+      data.messages = (data.messages || []).filter(m => m.id !== targetId);
+    }
+  });
   res.json({ ok: true });
 });
 
@@ -555,7 +654,9 @@ app.get('/api/db-status', async (req, res) => {
 // --- ROOM & AUTO-HOST FAILOVER MANAGEMENT ---
 const rooms = new Map();
 const hostGraceTimers = new Map();
+const hostElectionTimers = new Map();
 const HOST_DISCONNECT_GRACE_MS = 12000;
+const HOST_ELECTION_TIMEOUT_MS = 20000;
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -574,6 +675,17 @@ function getConnectedGuestsList(room) {
   return list;
 }
 
+function clearRoomTimers(roomId) {
+  if (hostGraceTimers.has(roomId)) {
+    clearTimeout(hostGraceTimers.get(roomId));
+    hostGraceTimers.delete(roomId);
+  }
+  if (hostElectionTimers.has(roomId)) {
+    clearTimeout(hostElectionTimers.get(roomId));
+    hostElectionTimers.delete(roomId);
+  }
+}
+
 function broadcastRoomState(roomId) {
   const room = rooms.get(roomId);
   if (!room) return;
@@ -587,10 +699,7 @@ function broadcastRoomState(roomId) {
 }
 
 function closeRoomPermanently(roomId, reason) {
-  if (hostGraceTimers.has(roomId)) {
-    clearTimeout(hostGraceTimers.get(roomId));
-    hostGraceTimers.delete(roomId);
-  }
+  clearRoomTimers(roomId);
   const room = rooms.get(roomId);
   if (!room) return;
   io.to(roomId).emit('room:closed', { reason: reason || 'The Host Device ended the party session.' });
@@ -598,12 +707,21 @@ function closeRoomPermanently(roomId, reason) {
 }
 
 function promoteGuestToHost(roomId, room, targetSocketId, autoPromoted) {
+  clearRoomTimers(roomId);
+  room.election = null;
   const newHostInfo = room.participants.get(targetSocketId);
   if (!newHostInfo) return false;
 
   room.isPaused = true;
   room.hostSocketId = targetSocketId;
   room.hostUserId = newHostInfo.userId;
+
+  // Dismiss any open host-claim prompt for all other guests
+  io.to(roomId).emit('host:electionClosed', {
+    roomId: room.roomId,
+    newHostSocketId: targetSocketId,
+    newHostName: newHostInfo.nickname
+  });
 
   io.to(targetSocketId).emit('host:roleChanged', {
     role: 'host',
@@ -617,6 +735,116 @@ function promoteGuestToHost(roomId, room, targetSocketId, autoPromoted) {
 
   broadcastRoomState(roomId);
   return true;
+}
+
+function startHostElectionOrFailover(roomId, previousHostName) {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  const guests = getConnectedGuestsList(room);
+  if (guests.length === 0) {
+    closeRoomPermanently(roomId, 'Host Device disconnected.');
+    return;
+  }
+
+  // Rule 1: Exactly 1 joiner -> transfer immediately to that joiner
+  if (guests.length === 1) {
+    promoteGuestToHost(roomId, room, guests[0].socketId, true);
+    return;
+  }
+
+  // Rule 2: Multiple joiners -> ask all joiners Yes / No to become the next Host
+  const candidateIds = new Set(guests.map(g => g.socketId));
+  room.election = {
+    candidateIds,
+    declinedIds: new Set()
+  };
+
+  for (const g of guests) {
+    io.to(g.socketId).emit('host:electionPrompt', {
+      roomId: room.roomId,
+      previousHostName: previousHostName || 'The Host',
+      timeoutSec: Math.round(HOST_ELECTION_TIMEOUT_MS / 1000)
+    });
+  }
+
+  if (hostElectionTimers.has(roomId)) clearTimeout(hostElectionTimers.get(roomId));
+  const timer = setTimeout(() => {
+    hostElectionTimers.delete(roomId);
+    const currentRoom = rooms.get(roomId);
+    if (!currentRoom || !currentRoom.election) return;
+    const availableGuests = getConnectedGuestsList(currentRoom);
+    if (availableGuests.length === 0) {
+      closeRoomPermanently(roomId, 'All participants left the room.');
+    } else {
+      const randomGuest = availableGuests[Math.floor(Math.random() * availableGuests.length)];
+      promoteGuestToHost(roomId, currentRoom, randomGuest.socketId, true);
+    }
+  }, HOST_ELECTION_TIMEOUT_MS);
+
+  hostElectionTimers.set(roomId, timer);
+}
+
+function handleParticipantDeparture(socket, roomId, immediateFailover) {
+  const room = rooms.get(roomId);
+  if (!room) return;
+
+  if (socket.data.roomId === roomId) {
+    socket.data.roomId = null;
+  }
+  socket.leave(roomId);
+
+  if (room.hostSocketId === socket.id) {
+    const oldInfo = room.participants.get(socket.id);
+    const prevHostName = (oldInfo && oldInfo.nickname) || 'Host Device';
+    room.participants.delete(socket.id);
+    const remainingGuestsNow = getConnectedGuestsList(room);
+
+    if (remainingGuestsNow.length === 0) {
+      closeRoomPermanently(roomId, 'Host Device closed the room.');
+      return;
+    }
+
+    if (immediateFailover) {
+      // Intentional leave/switch by Host -> trigger 1-joiner transfer or multi-joiner Yes/No prompt immediately
+      room.hostSocketId = null;
+      room.hostUserId = null;
+      startHostElectionOrFailover(roomId, prevHostName);
+      return;
+    }
+
+    // Accidental disconnect -> give 12s grace period to reconnect before triggering failover
+    if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
+    const timer = setTimeout(() => {
+      hostGraceTimers.delete(roomId);
+      const currentRoom = rooms.get(roomId);
+      if (currentRoom && currentRoom.hostSocketId === socket.id) {
+        currentRoom.hostSocketId = null;
+        currentRoom.hostUserId = null;
+        startHostElectionOrFailover(roomId, prevHostName);
+      }
+    }, HOST_DISCONNECT_GRACE_MS);
+    hostGraceTimers.set(roomId, timer);
+  } else if (room.participants.has(socket.id)) {
+    room.participants.delete(socket.id);
+
+    // If an election is active and this guest left, check if we should finalize early
+    if (room.election) {
+      room.election.candidateIds.delete(socket.id);
+      room.election.declinedIds.delete(socket.id);
+      const remaining = getConnectedGuestsList(room);
+      if (remaining.length === 0) {
+        closeRoomPermanently(roomId, 'All participants left the room.');
+        return;
+      }
+      if (remaining.length === 1) {
+        promoteGuestToHost(roomId, room, remaining[0].socketId, true);
+        return;
+      }
+    }
+
+    broadcastRoomState(roomId);
+  }
 }
 
 async function playNextFifo(roomId) {
@@ -639,14 +867,14 @@ async function playNextFifo(roomId) {
   }
 }
 
-app.get('/api/search', async (req, res) => {
-  const q = (req.query.q || '').trim();
+app.get('/api/search', rateLimitMiddleware('search', 25, 60 * 1000), async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 100);
   if (!q) return res.json([]);
   try {
     await recordSearchQuery(q);
     const result = await yts(q.toLowerCase().includes('karaoke') ? q : q + ' karaoke');
     const candidates = result.videos
-      .filter(v => !statsData.blockedVideos.includes(v.videoId))
+      .filter(v => YT_ID_REGEX.test(v.videoId) && !statsData.blockedVideos.includes(v.videoId))
       .slice(0, 14);
 
     const checks = await Promise.all(
@@ -658,9 +886,9 @@ app.get('/api/search', async (req, res) => {
       .slice(0, 10)
       .map(v => ({
         youtubeId: v.videoId,
-        title: v.title,
-        duration: v.timestamp,
-        thumbnail: v.thumbnail
+        title: String(v.title || '').slice(0, 150),
+        duration: String(v.timestamp || '').slice(0, 20),
+        thumbnail: String(v.thumbnail || '')
       }));
 
     res.json(playable);
@@ -669,10 +897,18 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
+function isSocketInRoom(socket, roomId) {
+  const room = rooms.get(roomId);
+  if (!room) return null;
+  if (socket.data.roomId !== roomId) return null;
+  if (!room.participants.has(socket.id) && room.hostSocketId !== socket.id) return null;
+  return room;
+}
+
 io.on('connection', (socket) => {
   const clientIp = extractClientIp(socket);
 
-  socket.on('visitor:register', async ({ visitorId }) => {
+  socket.on('visitor:register', async ({ visitorId } = {}) => {
     await recordVisitor(visitorId, socket, clientIp);
     const summary = getStatsSummary();
     io.emit('stats:update', summary);
@@ -684,68 +920,59 @@ io.on('connection', (socket) => {
     socket.emit('stats:update', getStatsSummary());
   });
 
-  socket.on('video:blocked', async ({ roomId, youtubeId }) => {
+  socket.on('video:blocked', async ({ roomId, youtubeId } = {}) => {
+    if (!YT_ID_REGEX.test(youtubeId)) return;
+    const room = rooms.get(roomId);
+    // Only the active Host of that room can mark a video blocked & advance playback
+    if (!room || room.hostSocketId !== socket.id) return;
+
     await markVideoBlocked(youtubeId);
     io.emit('video:blocked', { youtubeId });
-    if (roomId) {
-      const room = rooms.get(roomId);
-      if (room && room.nowPlaying && room.nowPlaying.youtubeId === youtubeId) {
-        await playNextFifo(roomId);
-      }
+    if (room.nowPlaying && room.nowPlaying.youtubeId === youtubeId) {
+      await playNextFifo(roomId);
     }
   });
 
   socket.on('disconnect', () => {
     for (const [roomId, room] of rooms.entries()) {
-      if (room.hostSocketId === socket.id) {
-        room.participants.delete(socket.id);
-        const remainingGuestsNow = getConnectedGuestsList(room);
-
-        if (remainingGuestsNow.length === 0) {
-          closeRoomPermanently(roomId, 'Host Device closed the room.');
-          continue;
-        }
-
-        if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
-        const timer = setTimeout(() => {
-          const currentRoom = rooms.get(roomId);
-          if (currentRoom && currentRoom.hostSocketId === socket.id) {
-            const guests = getConnectedGuestsList(currentRoom);
-            if (guests.length === 0) {
-              closeRoomPermanently(roomId, 'Host Device disconnected.');
-            } else {
-              const chosen =
-                guests.length === 1
-                  ? guests[0]
-                  : guests[Math.floor(Math.random() * guests.length)];
-              promoteGuestToHost(roomId, currentRoom, chosen.socketId, true);
-            }
-          }
-          hostGraceTimers.delete(roomId);
-        }, HOST_DISCONNECT_GRACE_MS);
-        hostGraceTimers.set(roomId, timer);
-      } else if (room.participants.has(socket.id)) {
-        room.participants.delete(socket.id);
-        broadcastRoomState(roomId);
+      if (room.hostSocketId === socket.id || room.participants.has(socket.id)) {
+        handleParticipantDeparture(socket, roomId, false);
       }
     }
     io.emit('stats:update', getStatsSummary());
   });
 
+  socket.on('room:leave', ({ roomId, immediate } = {}, cb) => {
+    const code = String(roomId || socket.data.roomId || '').toUpperCase().trim();
+    if (code && rooms.has(code)) {
+      handleParticipantDeparture(socket, code, Boolean(immediate));
+    }
+    if (cb) cb({ ok: true });
+  });
+
   socket.on('room:create', ({ userId, nickname } = {}, cb) => {
-    const cleanUserId = userId || socket.id;
+    const cleanUserId = String(userId || socket.id).trim().slice(0, 64);
+    const cleanNick = String(nickname || 'Host Device').trim().slice(0, 32) || 'Host Device';
+
+    // Leave any previous room this socket was in
+    if (socket.data.roomId && rooms.has(socket.data.roomId)) {
+      const prevRoom = rooms.get(socket.data.roomId);
+      if (prevRoom && prevRoom.hostUserId !== cleanUserId) {
+        handleParticipantDeparture(socket, socket.data.roomId, true);
+      }
+    }
+
     for (const [existingId, existingRoom] of rooms.entries()) {
       if (existingRoom.hostUserId === cleanUserId) {
-        if (hostGraceTimers.has(existingId)) {
-          clearTimeout(hostGraceTimers.get(existingId));
-          hostGraceTimers.delete(existingId);
-        }
+        clearRoomTimers(existingId);
+        existingRoom.election = null;
         existingRoom.participants.delete(existingRoom.hostSocketId);
         existingRoom.hostSocketId = socket.id;
         existingRoom.participants.set(socket.id, {
           userId: cleanUserId,
-          nickname: nickname || 'Host Device'
+          nickname: cleanNick
         });
+        socket.data.roomId = existingId;
         socket.join(existingId);
         if (cb) cb({ roomId: existingId, reclaimed: true });
         broadcastRoomState(existingId);
@@ -755,7 +982,7 @@ io.on('connection', (socket) => {
 
     const roomId = generateRoomCode();
     const participants = new Map();
-    participants.set(socket.id, { userId: cleanUserId, nickname: nickname || 'Host Device' });
+    participants.set(socket.id, { userId: cleanUserId, nickname: cleanNick });
     rooms.set(roomId, {
       roomId,
       hostSocketId: socket.id,
@@ -764,23 +991,23 @@ io.on('connection', (socket) => {
       nowPlaying: null,
       isPaused: false,
       queue: [],
-      lastAdvanceAt: 0
+      lastAdvanceAt: 0,
+      election: null
     });
+    socket.data.roomId = roomId;
     socket.join(roomId);
     if (cb) cb({ roomId });
     broadcastRoomState(roomId);
   });
 
-  socket.on('room:reclaimHost', ({ roomId, userId }, cb) => {
-    const code = (roomId || '').toUpperCase().trim();
+  socket.on('room:reclaimHost', ({ roomId, userId } = {}, cb) => {
+    const code = String(roomId || '').toUpperCase().trim();
     const room = rooms.get(code);
     if (!room) return cb && cb({ error: 'Room not found' });
     if (room.hostUserId !== userId) return cb && cb({ error: 'Not authorized as Host' });
 
-    if (hostGraceTimers.has(code)) {
-      clearTimeout(hostGraceTimers.get(code));
-      hostGraceTimers.delete(code);
-    }
+    clearRoomTimers(code);
+    room.election = null;
     const oldInfo = room.participants.get(room.hostSocketId);
     room.participants.delete(room.hostSocketId);
     room.hostSocketId = socket.id;
@@ -788,38 +1015,57 @@ io.on('connection', (socket) => {
       userId,
       nickname: (oldInfo && oldInfo.nickname) || 'Host Device'
     });
+    socket.data.roomId = code;
     socket.join(code);
     broadcastRoomState(code);
     if (cb) cb({ ok: true, roomId: code });
   });
 
-  socket.on('room:refresh', ({ roomId }, cb) => {
+  socket.on('room:refresh', ({ roomId } = {}, cb) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
     if (room.hostSocketId === socket.id) {
+      socket.data.roomId = roomId;
       socket.join(roomId);
       broadcastRoomState(roomId);
       if (cb) cb({ roomId });
     }
   });
 
-  socket.on('room:join', ({ roomId, userId, nickname }, cb) => {
-    const code = (roomId || '').toUpperCase().trim();
+  socket.on('room:join', ({ roomId, userId, nickname } = {}, cb) => {
+    const code = String(roomId || '').toUpperCase().trim();
     const room = rooms.get(code);
     if (!room) return cb && cb({ error: 'Room not found or already closed.' });
 
-    const cleanUserId = userId || socket.id;
+    // If this socket was previously in a different room, leave it cleanly first
+    if (socket.data.roomId && socket.data.roomId !== code && rooms.has(socket.data.roomId)) {
+      handleParticipantDeparture(socket, socket.data.roomId, true);
+    }
+
+    const cleanUserId = String(userId || socket.id).trim().slice(0, 64);
+    const cleanNick = String(nickname || 'Guest').trim().slice(0, 32) || 'Guest';
+
     for (const [oldSockId, info] of room.participants.entries()) {
       if (info.userId === cleanUserId && oldSockId !== socket.id && oldSockId !== room.hostSocketId) {
         room.participants.delete(oldSockId);
       }
     }
 
+    socket.data.roomId = code;
     socket.join(code);
     room.participants.set(socket.id, {
       userId: cleanUserId,
-      nickname: (nickname || 'Guest').trim()
+      nickname: cleanNick
     });
+
+    // If room currently has no active host (e.g. during election), promote immediately if only 1 guest
+    if (!room.hostSocketId) {
+      const guests = getConnectedGuestsList(room);
+      if (guests.length === 1) {
+        promoteGuestToHost(code, room, socket.id, true);
+      }
+    }
+
     broadcastRoomState(code);
     if (cb) {
       cb({
@@ -832,7 +1078,43 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('room:transferHost', ({ roomId, targetSocketId }, cb) => {
+  socket.on('host:electionResponse', ({ roomId, accept } = {}, cb) => {
+    const code = String(roomId || '').toUpperCase().trim();
+    const room = rooms.get(code);
+    if (!room || !room.election) return cb && cb({ error: 'No active host election.' });
+    if (!room.participants.has(socket.id)) return cb && cb({ error: 'Not a room participant.' });
+
+    if (accept) {
+      // First joiner to tap "Yes" becomes Host immediately
+      promoteGuestToHost(code, room, socket.id, false);
+      if (cb) cb({ ok: true, becameHost: true });
+      return;
+    }
+
+    // Joiner tapped "No"
+    room.election.declinedIds.add(socket.id);
+    const remainingCandidates = getConnectedGuestsList(room).filter(
+      g => !room.election.declinedIds.has(g.socketId)
+    );
+
+    if (remainingCandidates.length === 0) {
+      // Everyone tapped No -> pick a random connected guest automatically so the party continues
+      const allGuests = getConnectedGuestsList(room);
+      if (allGuests.length === 0) {
+        closeRoomPermanently(code, 'All participants left the room.');
+      } else {
+        const chosen = allGuests[Math.floor(Math.random() * allGuests.length)];
+        promoteGuestToHost(code, room, chosen.socketId, true);
+      }
+    } else if (remainingCandidates.length === 1) {
+      // Only 1 undecided guest remains -> promote them directly
+      promoteGuestToHost(code, room, remainingCandidates[0].socketId, true);
+    }
+
+    if (cb) cb({ ok: true, becameHost: false });
+  });
+
+  socket.on('room:transferHost', ({ roomId, targetSocketId } = {}, cb) => {
     const room = rooms.get(roomId);
     if (!room) return cb && cb({ error: 'Room not found' });
     if (room.hostSocketId !== socket.id) return cb && cb({ error: 'Only the current Host Device can transfer host.' });
@@ -856,36 +1138,52 @@ io.on('connection', (socket) => {
     if (cb) cb({ success: true, newHostName: newHostInfo.nickname });
   });
 
-  socket.on('queue:add', async ({ roomId, song }) => {
-    const room = rooms.get(roomId);
-    if (!room) return;
+  socket.on('queue:add', async ({ roomId, song } = {}) => {
+    const room = isSocketInRoom(socket, roomId);
+    if (!room || !song || !YT_ID_REGEX.test(song.youtubeId)) return;
+
     await loadStats();
     if (statsData.blockedVideos.includes(song.youtubeId)) return;
     if (room.nowPlaying && room.nowPlaying.youtubeId === song.youtubeId) return;
     if (room.queue.some(item => item.youtubeId === song.youtubeId)) return;
 
-    room.queue.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 6), ...song });
+    const participant = room.participants.get(socket.id);
+    const cleanSong = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      youtubeId: song.youtubeId,
+      title: String(song.title || 'Karaoke Track').trim().slice(0, 150),
+      userId: (participant && participant.userId) || String(song.userId || socket.id).slice(0, 64),
+      nickname: (participant && participant.nickname) || String(song.nickname || 'Guest').trim().slice(0, 32) || 'Guest'
+    };
+
+    room.queue.push(cleanSong);
     if (!room.nowPlaying) await playNextFifo(roomId);
     else broadcastRoomState(roomId);
   });
 
-  socket.on('queue:remove', ({ roomId, itemId, userId }) => {
-    const room = rooms.get(roomId);
+  socket.on('queue:remove', ({ roomId, itemId, userId } = {}) => {
+    const room = isSocketInRoom(socket, roomId);
     if (!room) return;
-    room.queue = room.queue.filter(i => !(i.id === itemId && i.userId === userId));
+    const isHost = room.hostSocketId === socket.id;
+    const participant = room.participants.get(socket.id);
+    const effectiveUserId = (participant && participant.userId) || userId;
+    room.queue = room.queue.filter(i => {
+      if (i.id !== itemId) return true;
+      return !(isHost || i.userId === effectiveUserId);
+    });
     broadcastRoomState(roomId);
   });
 
-  socket.on('player:ended', async ({ roomId, endedTrackId }) => {
+  socket.on('player:ended', async ({ roomId, endedTrackId } = {}) => {
     const room = rooms.get(roomId);
-    if (!room) return;
+    if (!room || room.hostSocketId !== socket.id) return;
     if (Date.now() - (room.lastAdvanceAt || 0) < 2000) return;
     if (endedTrackId && room.nowPlaying && room.nowPlaying.id !== endedTrackId) return;
     await playNextFifo(roomId);
   });
 
-  socket.on('player:command', async ({ roomId, action }) => {
-    const room = rooms.get(roomId);
+  socket.on('player:command', async ({ roomId, action } = {}) => {
+    const room = isSocketInRoom(socket, roomId);
     if (!room) return;
     if (action === 'skip') {
       await playNextFifo(roomId);
@@ -900,16 +1198,18 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('party:reaction', ({ roomId, emoji }) => {
-    const room = rooms.get(roomId);
-    if (room && room.hostSocketId) {
-      io.to(room.hostSocketId).emit('party:reaction', { emoji });
+  socket.on('party:reaction', ({ roomId, emoji } = {}) => {
+    const room = isSocketInRoom(socket, roomId);
+    const cleanEmoji = String(emoji || '').trim().slice(0, 8);
+    if (room && room.hostSocketId && cleanEmoji) {
+      io.to(room.hostSocketId).emit('party:reaction', { emoji: cleanEmoji });
     }
   });
 
-  socket.on('party:sfx', ({ roomId, sfx }) => {
-    const room = rooms.get(roomId);
-    if (room && room.hostSocketId) {
+  socket.on('party:sfx', ({ roomId, sfx } = {}) => {
+    const room = isSocketInRoom(socket, roomId);
+    const allowedSfx = new Set(['drumroll', 'airhorn', 'cheer', 'ding']);
+    if (room && room.hostSocketId && allowedSfx.has(sfx)) {
       io.to(room.hostSocketId).emit('party:sfx', { sfx });
     }
   });
