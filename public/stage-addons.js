@@ -1,636 +1,209 @@
 (function () {
-  // 0. KADA MOONWALK SPLASH SCREEN (Drives synchronous splash from 0% Left -> 100% Right)
-  (function initKadaMoonwalkSplash() {
-    const splash = document.getElementById('sb-kada-splash');
-    if (!splash) return;
+  if (window.__sbStageAddonsLoaded) return;
+  window.__sbStageAddonsLoaded = true;
 
-    // If bypassed (QR join or already shown this session), remove cleanly
-    if (!document.documentElement.classList.contains('sb-splashing')) {
-      splash.remove();
-      return;
-    }
-
-    sessionStorage.setItem('sb_splash_shown', '1');
-
-    const MIN_DURATION_MS = 5000; // 5-second moonwalk before entering the party stage
-    const startTime = performance.now();
-    let pageLoaded = document.readyState === 'complete';
-    if (!pageLoaded) {
-      window.addEventListener('load', () => { pageLoaded = true; }, { once: true });
-    }
-
-    const walker = document.getElementById('sb-kada-walker');
-    const fill = document.getElementById('sb-moonwalk-fill');
-    const pctEl = document.getElementById('sb-splash-pct');
-    const stage = document.getElementById('sb-moonwalk-stage');
-    const notes = ['♪', '♫', '✨', '♬'];
-    let lastSparklePct = 0;
-
-    function finishSplash() {
-      splash.classList.add('is-done');
-      document.documentElement.classList.remove('sb-splashing');
-      setTimeout(() => splash.remove(), 450);
-    }
-
-    // Safety fallback so the screen can never get stuck even if a script errors
-    const safetyTimeout = setTimeout(finishSplash, MIN_DURATION_MS + 2500);
-
-    function tick(now) {
-      const elapsed = now - startTime;
-      let pct = Math.min(100, Math.floor((elapsed / MIN_DURATION_MS) * 100));
-
-      if (pct >= 100 && !pageLoaded) {
-        pct = 99;
-      }
-
-      const visualLeft = (pct * 0.82).toFixed(2) + '%';
-      if (walker) walker.style.left = visualLeft;
-      if (fill) fill.style.width = pct + '%';
-      if (pctEl) pctEl.textContent = pct + '%';
-
-      if (stage && pct - lastSparklePct >= 8 && pct < 98) {
-        lastSparklePct = pct;
-        const spark = document.createElement('span');
-        spark.className = 'sb-sparkle-trail';
-        spark.textContent = notes[Math.floor(Math.random() * notes.length)];
-        spark.style.left = visualLeft;
-        stage.appendChild(spark);
-        setTimeout(() => spark.remove(), 900);
-      }
-
-      if (pct >= 100 && pageLoaded) {
-        clearTimeout(safetyTimeout);
-        setTimeout(finishSplash, 150);
-      } else {
-        requestAnimationFrame(tick);
-      }
-    }
-
-    requestAnimationFrame(tick);
-  })();
-
-  // 1. Inject Stage News Banner + Sticky Video Stage + Search Notes + Stage QR CSS
-  const style = document.createElement('style');
-  style.textContent = `
-    :root {
-      --sb-header-h: 58px;
-    }
-
-    .stage-news-wrap {
-      width: 100%;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      position: relative;
-      z-index: 10;
-    }
-    .stage-news-wrap.hidden {
-      display: none !important;
-    }
-
-    /* Fix ancestor overflow & flex-stretch so .stage-column stays pinned below header on mobile */
-    @media (max-width: 819px) {
-      html, body, #view-stage, #host-view, .main-container {
-        overflow: visible !important;
-        overflow-x: clip !important;
-      }
-      #host-view {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: stretch !important;
-        height: auto !important;
-        min-height: 0 !important;
-      }
-      body.has-stage-news .stage-column {
-        padding-top: 0 !important;
-      }
-      .stage-column {
-        position: -webkit-sticky !important;
-        position: sticky !important;
-        top: var(--sb-header-h, 58px) !important;
-        align-self: flex-start !important;
-        width: 100% !important;
-        z-index: 25 !important;
-        background: #070312 !important;
-        padding-bottom: 6px;
-      }
-    }
-
-    @media (min-width: 820px) {
-      .stage-news-wrap {
-        padding: 10px 14px;
-      }
-      body.has-stage-news #host-view {
-        height: calc(100dvh - 116px) !important;
-        padding-top: 0 !important;
-      }
-    }
-
-    body.stage-fullscreen .stage-news-wrap {
-      display: none !important;
-    }
-
-    .stage-news-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: linear-gradient(90deg, rgba(255, 0, 127, 0.22), rgba(0, 240, 255, 0.18));
-      border: 1px solid rgba(253, 224, 71, 0.55);
-      box-shadow: 0 4px 18px rgba(255, 0, 127, 0.25);
-      color: #fef08a;
-      font-size: 0.88rem;
-      font-weight: 700;
-      line-height: 1.25;
-    }
-    .stage-news-viewport {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .stage-news-track {
-      display: inline-block;
-      white-space: nowrap;
-      line-height: 1.25;
-      will-change: transform;
-    }
-    .stage-news-track.is-scrolling {
-      padding-left: 100%;
-      animation: sbNewsMarquee var(--marquee-dur, 14s) linear infinite;
-    }
-    .stage-news-banner:hover .stage-news-track.is-scrolling {
-      animation-play-state: paused;
-    }
-    @keyframes sbNewsMarquee {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
-    }
-    .stage-news-close {
-      background: rgba(255, 255, 255, 0.14);
-      border: none;
-      color: #fff;
-      border-radius: 6px;
-      width: 24px;
-      height: 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 0.8rem;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    /* Bright Floating Music Note Bubbles inside Search Input Box */
-    .sb-search-note-wrap {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-    }
-    .sb-search-note-wrap > input {
-      width: 100%;
-      position: relative;
-      z-index: 1;
-    }
-    .sb-search-note-layer {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      pointer-events: none;
-      border-radius: 10px;
-      z-index: 5;
-    }
-    .sb-note-bubble {
-      position: absolute;
-      right: 10px;
-      font-weight: 900;
-      user-select: none;
-      pointer-events: none;
-      opacity: 0;
-      will-change: transform, opacity;
-      animation: sbNoteDrift var(--note-dur, 3.4s) ease-out forwards;
-    }
-    @keyframes sbNoteDrift {
-      0% {
-        opacity: 0;
-        transform: translate3d(0, 6px, 0) scale(0.75) rotate(0deg);
-      }
-      15% {
-        opacity: 1;
-      }
-      55% {
-        opacity: 0.65;
-        transform: translate3d(calc(var(--note-travel, -110px) * 0.6), var(--note-wobble, -7px), 0) scale(1.05) rotate(-10deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(var(--note-travel, -110px), calc(var(--note-wobble, -7px) * -0.8), 0) scale(1.2) rotate(12deg);
-      }
-    }
-
-    /* Stage QR Badge (Visible on BOTH Mobile & Wide Screens when room is active & idle/paused) */
-    #stage #stage-qr-badge {
-      display: flex !important;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: absolute;
-      top: 50%;
-      right: 12px;
-      transform: translateY(-50%);
-      z-index: 22;
-      background: rgba(12, 5, 24, 0.90);
-      backdrop-filter: blur(10px);
-      border: 1.5px solid #00f0ff;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78), 0 0 14px rgba(0, 240, 255, 0.32);
-      border-radius: 12px;
-      padding: 7px 8px;
-      width: 104px;
-      text-align: center;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-    #stage #stage-qr-badge.hidden,
-    #stage #stage-qr-badge.sb-qr-playing-hidden {
-      display: none !important;
-      opacity: 0;
-      pointer-events: none;
-    }
-    #stage #stage-qr-badge .stage-qr-header {
-      justify-content: center;
-      margin-bottom: 4px;
-      font-size: 0.6rem;
-    }
-    #stage #stage-qr-badge .stage-qr-canvas {
-      padding: 4px;
-    }
-    #stage #stage-qr-badge .stage-qr-canvas img,
-    #stage #stage-qr-badge .stage-qr-canvas canvas {
-      width: 78px !important;
-      height: 78px !important;
-    }
-    #stage #stage-qr-badge .stage-qr-code {
-      margin-top: 4px;
-      font-size: 0.76rem;
-      letter-spacing: 1.8px;
-    }
-    @media (min-width: 820px) {
-      #stage #stage-qr-badge {
-        top: 16px;
-        right: 16px;
-        transform: none;
-        width: 122px;
-        padding: 9px;
-      }
-      #stage #stage-qr-badge .stage-qr-canvas img,
-      #stage #stage-qr-badge .stage-qr-canvas canvas {
-        width: 94px !important;
-        height: 94px !important;
-      }
-    }
-
-    /* Shift idle stage logo to the left when the QR badge is visible on the right */
-    #stage.sb-stage-has-qr #party-welcome-art {
-      padding-right: 118px;
-      max-width: 100%;
-    }
-    #stage.sb-stage-has-qr #party-welcome-art .stage-logo-hero {
-      width: clamp(86px, 20vw, 175px);
-    }
-    @media (min-width: 820px) {
-      #stage.sb-stage-has-qr #party-welcome-art {
-        padding-right: 0;
-        max-width: 420px;
-      }
-    }
-  `;
-  document.head.appendChild(style);
-
-  // Sync exact top navbar bottom offset so sticky video stage locks right below it
-  function syncHeaderHeightVar() {
-    const headerEl = document.querySelector('header, .top-nav, .topbar, .navbar');
-    if (headerEl) {
-      const rect = headerEl.getBoundingClientRect();
-      const offset = Math.round(rect.height || rect.bottom);
-      if (offset > 30) {
-        document.documentElement.style.setProperty('--sb-header-h', offset + 'px');
-      }
-    }
-  }
-  syncHeaderHeightVar();
-
-  // 2. Rename "QR & Room Code" menu item to "Join Room Here"
-  function renameQrNavItems() {
-    const navQr = document.getElementById('nav-qr');
-    if (navQr) {
-      navQr.innerHTML = '<span>📱 Join Room Here</span>';
-    }
-    document.querySelectorAll('.footer-editorial-link').forEach(btn => {
-      if (btn.textContent.trim().toLowerCase().includes('qr & room code')) {
-        btn.textContent = 'Join Room Here';
-      }
-    });
-  }
-  renameQrNavItems();
-
-  // 3. Control Stage QR Visibility Based on Playback State (Show on Create/Idle/Pause, Hide on Playing)
-  let stageHasActiveRoom = false;
-  let stageHasTrack = false;
-  let stageIsPaused = false;
-
-  function syncStageQrVisibility() {
-    const stageEl = document.getElementById('stage');
-    const badge = document.getElementById('stage-qr-badge');
-    const miniCodeEl = document.getElementById('host-mini-code');
-    if (!stageEl || !badge) return;
-
-    const codeText = miniCodeEl ? miniCodeEl.textContent.trim() : '';
-    if (codeText && codeText !== '------') {
-      stageHasActiveRoom = true;
-    }
-
-    const shouldShow = stageHasActiveRoom && (!stageHasTrack || stageIsPaused);
-    badge.classList.toggle('sb-qr-playing-hidden', !shouldShow);
-    if (shouldShow) {
-      badge.classList.remove('hidden');
-    }
-    stageEl.classList.toggle('sb-stage-has-qr', shouldShow);
+  // --- 1. KADA MOONWALK SPLASH FALLBACK (Only if inline splash did not already run) ---
+  function initKadaSplashFallback() {
+    if (window.__sbSplashInitialized) return;
+    var splash = document.getElementById("sb-kada-splash");
+    if (splash) splash.remove();
+    document.documentElement.classList.remove("sb-splashing");
   }
 
-  const miniCodeNode = document.getElementById('host-mini-code');
-  if (miniCodeNode) {
-    const codeObs = new MutationObserver(() => syncStageQrVisibility());
-    codeObs.observe(miniCodeNode, { childList: true, characterData: true, subtree: true });
+  // --- 2. LIVE STAGE NEWS TICKER (Admin Broadcast Bar) ---
+  function injectNewsStyles() {
+    if (document.getElementById("sb-news-styles")) return;
+    var style = document.createElement("style");
+    style.id = "sb-news-styles";
+    style.textContent = [
+      ".sb-news-bar {",
+      "  position: relative;",
+      "  z-index: 35;",
+      "  display: flex;",
+      "  align-items: center;",
+      "  gap: 10px;",
+      "  padding: 6px 14px;",
+      "  background: linear-gradient(90deg, rgba(255, 0, 127, 0.24), rgba(14, 7, 29, 0.96), rgba(0, 240, 255, 0.22));",
+      "  border-bottom: 1px solid rgba(253, 224, 71, 0.45);",
+      "  color: #fde047;",
+      "  font-size: 0.84rem;",
+      "  font-weight: 800;",
+      "  overflow: hidden;",
+      "}",
+      ".sb-news-bar.hidden { display: none !important; }",
+      ".sb-news-badge {",
+      "  flex-shrink: 0;",
+      "  background: linear-gradient(135deg, #ff007f, #f59e0b);",
+      "  color: #fff;",
+      "  font-size: 0.68rem;",
+      "  font-weight: 900;",
+      "  letter-spacing: 0.8px;",
+      "  padding: 2px 8px;",
+      "  border-radius: 999px;",
+      "  text-transform: uppercase;",
+      "}",
+      ".sb-news-viewport {",
+      "  flex: 1;",
+      "  min-width: 0;",
+      "  overflow: hidden;",
+      "  white-space: nowrap;",
+      "  position: relative;",
+      "}",
+      ".sb-news-track {",
+      "  display: inline-block;",
+      "  white-space: nowrap;",
+      "  color: #f8fafc;",
+      "}",
+      ".sb-news-track.is-marquee {",
+      "  padding-left: 100%;",
+      "  animation: sbNewsMarquee 16s linear infinite;",
+      "}",
+      "@keyframes sbNewsMarquee {",
+      "  0%   { transform: translateX(0%); }",
+      "  100% { transform: translateX(-100%); }",
+      "}",
+      "body.stage-fullscreen .sb-news-bar { display: none !important; }"
+    ].join("\n");
+    document.head.appendChild(style);
   }
 
-  const stageEqNode = document.getElementById('stage-eq');
-  if (stageEqNode) {
-    const eqObs = new MutationObserver(() => {
-      const isEqPlaying = stageEqNode.classList.contains('playing');
-      if (isEqPlaying) {
-        stageHasTrack = true;
-        stageIsPaused = false;
-      } else if (stageHasTrack) {
-        stageIsPaused = true;
-      }
-      syncStageQrVisibility();
-    });
-    eqObs.observe(stageEqNode, { attributes: true, attributeFilter: ['class'] });
+  function ensureNewsBarElement() {
+    injectNewsStyles();
+    var bar = document.getElementById("sb-stage-news-bar");
+    if (bar) return bar;
+    var topNav = document.querySelector(".top-nav");
+    if (!topNav || !topNav.parentNode) return null;
+
+    bar = document.createElement("div");
+    bar.id = "sb-stage-news-bar";
+    bar.className = "sb-news-bar hidden";
+    bar.innerHTML =
+      '<span class="sb-news-badge">📢 News</span>' +
+      '<div class="sb-news-viewport"><span class="sb-news-track" id="sb-news-track"></span></div>';
+
+    topNav.parentNode.insertBefore(bar, topNav.nextSibling);
+    return bar;
   }
 
-  // 4. Inject Aligned Stage News Wrapper at the top of #view-stage
-  const viewStage = document.getElementById('view-stage');
-  let newsWrap = document.getElementById('stage-news-wrap');
-  if (viewStage && !newsWrap) {
-    newsWrap = document.createElement('div');
-    newsWrap.id = 'stage-news-wrap';
-    newsWrap.className = 'stage-news-wrap hidden';
-    newsWrap.innerHTML = `
-      <div class="stage-news-banner" role="status" aria-live="polite">
-        <div id="stage-news-viewport" class="stage-news-viewport">
-          <span id="stage-news-text" class="stage-news-track"></span>
-        </div>
-        <button type="button" class="stage-news-close" title="Dismiss banner" aria-label="Dismiss banner">✕</button>
-      </div>
-    `;
-    newsWrap.querySelector('button').onclick = () => {
-      newsWrap.classList.add('hidden');
-      document.body.classList.remove('has-stage-news');
-    };
-    viewStage.insertBefore(newsWrap, viewStage.firstChild);
-  }
+  function renderStageNews(newsText) {
+    var clean = String(newsText || "").trim();
+    var bar = ensureNewsBarElement();
+    if (!bar) return;
+    var track = document.getElementById("sb-news-track");
+    var viewport = bar.querySelector(".sb-news-viewport");
 
-  let currentNewsText = '';
-  let lastViewportWidth = window.innerWidth;
-
-  function centerNewsVerticalGap() {
-    syncHeaderHeightVar();
-    const wrap = document.getElementById('stage-news-wrap');
-    if (!wrap || wrap.classList.contains('hidden')) return;
-    wrap.style.marginTop = '0px';
-    const headerEl = document.querySelector('header, .top-nav, .topbar, .navbar');
-    if (!headerEl) return;
-    const headerBottom = headerEl.getBoundingClientRect().bottom;
-    const wrapTop = wrap.getBoundingClientRect().top;
-    const extraTopGap = wrapTop - headerBottom;
-    if (extraTopGap > 1 && window.scrollY === 0) {
-      wrap.style.marginTop = (-Math.round(extraTopGap)) + 'px';
-    }
-  }
-
-  function updateMarqueeState() {
-    const viewport = document.getElementById('stage-news-viewport');
-    const track = document.getElementById('stage-news-text');
-    if (!viewport || !track) return;
-
-    track.classList.remove('is-scrolling');
-    track.style.removeProperty('--marquee-dur');
-
-    const textWidth = track.scrollWidth;
-    const boxWidth = viewport.clientWidth;
-    if (boxWidth > 0 && textWidth > boxWidth) {
-      const durationSec = Math.max(10, Math.min(45, (textWidth + boxWidth) / 55));
-      track.style.setProperty('--marquee-dur', durationSec.toFixed(1) + 's');
-      track.classList.add('is-scrolling');
-    }
-  }
-
-  function applyStageNews(newsText) {
-    const wrap = document.getElementById('stage-news-wrap');
-    const textEl = document.getElementById('stage-news-text');
-    if (!wrap || !textEl) return;
-
-    const clean = (newsText || '').trim();
     if (!clean) {
-      currentNewsText = '';
-      textEl.textContent = '';
-      wrap.classList.add('hidden');
-      document.body.classList.remove('has-stage-news');
+      bar.classList.add("hidden");
+      if (track) {
+        track.textContent = "";
+        track.classList.remove("is-marquee");
+      }
       return;
     }
 
-    if (clean === currentNewsText && !wrap.classList.contains('hidden')) {
-      return;
-    }
-
-    currentNewsText = clean;
-    textEl.textContent = clean;
-    wrap.classList.remove('hidden');
-    document.body.classList.add('has-stage-news');
-    requestAnimationFrame(() => {
-      centerNewsVerticalGap();
-      updateMarqueeState();
-    });
-  }
-
-  window.addEventListener('resize', () => {
-    syncHeaderHeightVar();
-    const newWidth = window.innerWidth;
-    if (newWidth === lastViewportWidth) return;
-    lastViewportWidth = newWidth;
-    const wrap = document.getElementById('stage-news-wrap');
-    if (wrap && !wrap.classList.contains('hidden')) {
-      centerNewsVerticalGap();
-      updateMarqueeState();
-    }
-  });
-
-  // 5. Add Bright Light-Colored Floating Music-Note Bubbles to Karaoke Search Boxes
-  function bindNoteEmitterToInput(inputEl) {
-    if (!inputEl || inputEl.dataset.noteBubblesAttached) return;
-    inputEl.dataset.noteBubblesAttached = '1';
-
-    const wrap = document.createElement('div');
-    wrap.className = 'sb-search-note-wrap';
-    inputEl.parentNode.insertBefore(wrap, inputEl);
-    wrap.appendChild(inputEl);
-
-    const layer = document.createElement('div');
-    layer.className = 'sb-search-note-layer';
-    wrap.appendChild(layer);
-
-    const symbols = ['♪', '♫', '♬', '♩'];
-    const colors = ['#ffffff', '#fef08a', '#67e8f9', '#f9a8d4', '#e9d5ff'];
-
-    setInterval(() => {
-      if (document.hidden) return;
-      const boxW = layer.clientWidth;
-      if (!boxW) return;
-
-      const travelPx = -Math.round(boxW * (0.45 + Math.random() * 0.08));
-      const startTop = 16 + Math.round(Math.random() * 46);
-      const wobble = (Math.random() > 0.5 ? -1 : 1) * (5 + Math.round(Math.random() * 5));
-      const dur = (2.9 + Math.random() * 1.1).toFixed(2) + 's';
-      const size = (14 + Math.round(Math.random() * 4)) + 'px';
-      const color = colors[Math.floor(Math.random() * colors.length)];
-      const sym = symbols[Math.floor(Math.random() * symbols.length)];
-
-      const note = document.createElement('span');
-      note.className = 'sb-note-bubble';
-      note.textContent = sym;
-      note.style.top = startTop + '%';
-      note.style.fontSize = size;
-      note.style.color = color;
-      note.style.textShadow = '0 0 6px #ffffff, 0 0 12px ' + color;
-      note.style.setProperty('--note-travel', travelPx + 'px');
-      note.style.setProperty('--note-wobble', wobble + 'px');
-      note.style.setProperty('--note-dur', dur);
-
-      layer.appendChild(note);
-      setTimeout(() => note.remove(), 4200);
-    }, 750);
-  }
-
-  function attachAllSearchNoteBubbles() {
-    const candidates = document.querySelectorAll(
-      '#search-input, #host-search-input, input[placeholder*="Search" i], input[placeholder*="karaoke" i]'
-    );
-    candidates.forEach(bindNoteEmitterToInput);
-  }
-  attachAllSearchNoteBubbles();
-  setTimeout(attachAllSearchNoteBubbles, 600);
-
-  // 6. Inject Email Field into the "Message Us" form
-  const contactForm = document.getElementById('contact-form');
-  if (contactForm && !document.getElementById('contact-email')) {
-    const nameInput = document.getElementById('contact-name');
-    const nameFieldWrapper = nameInput ? nameInput.parentElement : null;
-    if (nameFieldWrapper) {
-      const emailWrapper = document.createElement('div');
-      emailWrapper.innerHTML = `
-        <label style="font-size:0.8rem;color:#cbd5e1;">Your Email Address (Optional — for reply)</label>
-        <input type="email" id="contact-email" placeholder="e.g. alex@email.com" style="margin-top:4px;" />
-      `;
-      nameFieldWrapper.insertAdjacentElement('afterend', emailWrapper);
-    }
-  }
-
-  // 7. Fetch initial news & listen for Socket.IO room/player/news events
-  fetch('/api/news')
-    .then(r => r.json())
-    .then(d => applyStageNews(d && d.news))
-    .catch(() => {});
-
-  if (typeof socket !== 'undefined' && socket) {
-    socket.on('news:update', d => applyStageNews(d && d.news));
-
-    socket.on('room:state', d => {
-      if (!d) return;
-      if (d.roomId) stageHasActiveRoom = true;
-      stageHasTrack = Boolean(d.nowPlaying);
-      stageIsPaused = Boolean(d.isPaused);
-      syncStageQrVisibility();
-    });
-
-    socket.on('player:load', payload => {
-      const track = payload && payload.track !== undefined ? payload.track : payload;
-      stageHasTrack = Boolean(track);
-      stageIsPaused = Boolean(payload && payload.startPaused);
-      syncStageQrVisibility();
-    });
-
-    socket.on('player:command', d => {
-      if (!d) return;
-      if (d.action === 'pause') {
-        stageIsPaused = true;
-        syncStageQrVisibility();
-      } else if (d.action === 'resume') {
-        stageIsPaused = false;
-        syncStageQrVisibility();
-      }
-    });
-
-    socket.on('host:roleChanged', d => {
-      if (d && d.role === 'host') {
-        stageHasActiveRoom = true;
-        stageHasTrack = Boolean(d.nowPlaying);
-        stageIsPaused = true;
-        syncStageQrVisibility();
-      }
-    });
-  }
-
-  // 8. Wire Message Us form (with Email) to POST /api/contact
-  window.submitContactMessage = async function (e) {
-    e.preventDefault();
-    const nameEl = document.getElementById('contact-name');
-    const emailEl = document.getElementById('contact-email');
-    const topicEl = document.getElementById('contact-topic');
-    const msgEl = document.getElementById('contact-msg');
-    if (!nameEl || !msgEl) return;
-
-    const name = nameEl.value.trim();
-    const email = emailEl ? emailEl.value.trim() : '';
-    const topic = topicEl ? topicEl.value : 'General';
-    const message = msgEl.value.trim();
-    if (!name || !message) return;
-
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, topic, message })
+    bar.classList.remove("hidden");
+    if (track && viewport) {
+      track.classList.remove("is-marquee");
+      track.textContent = clean;
+      requestAnimationFrame(function () {
+        if (track.scrollWidth > viewport.clientWidth) {
+          var durationSec = Math.max(12, Math.min(32, Math.round(clean.length * 0.22)));
+          track.style.animationDuration = durationSec + "s";
+          track.classList.add("is-marquee");
+        }
       });
-      if (res.ok) {
-        const form = document.getElementById('contact-form');
-        const sent = document.getElementById('contact-sent-banner');
-        if (form) form.reset();
-        if (sent) sent.classList.remove('hidden');
-      } else {
-        alert('Could not send message. Please try again.');
-      }
-    } catch (err) {
-      alert('Network error sending message.');
     }
-  };
+  }
+
+  function initNewsListener() {
+    fetch("/api/news")
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && typeof d.news === "string") renderStageNews(d.news); })
+      .catch(function () {});
+
+    if (typeof socket !== "undefined" && socket && typeof socket.on === "function") {
+      socket.on("news:update", function (d) {
+        renderStageNews(d && d.news ? d.news : "");
+      });
+    }
+  }
+
+  // --- 3. MESSAGE US FORM SUBMISSION -> /api/contact ---
+  function initContactFormSubmission() {
+    var form = document.getElementById("contact-form");
+    if (!form || form.dataset.sbWired) return;
+    form.dataset.sbWired = "1";
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var nameEl = document.getElementById("contact-name");
+      var emailEl = document.getElementById("contact-email");
+      var topicEl = document.getElementById("contact-topic");
+      var msgEl = document.getElementById("contact-msg");
+      var banner = document.getElementById("contact-sent-banner");
+      var submitBtn = form.querySelector('button[type="submit"]');
+
+      var name = nameEl ? nameEl.value.trim() : "";
+      var email = emailEl ? emailEl.value.trim() : "";
+      var topic = topicEl ? topicEl.value : "Feedback";
+      var message = msgEl ? msgEl.value.trim() : "";
+      if (!name || !message) return;
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "⏳ Sending...";
+      }
+
+      try {
+        var res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name, email: email, topic: topic, message: message })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) {
+          alert(data.error || "Could not send message. Please try again.");
+        } else {
+          if (msgEl) msgEl.value = "";
+          if (banner) {
+            banner.classList.remove("hidden");
+            clearTimeout(banner._hideTimer);
+            banner._hideTimer = setTimeout(function () { banner.classList.add("hidden"); }, 6000);
+          }
+        }
+      } catch (err) {
+        alert("Network error while sending your message. Please try again.");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "✉️ Send Message";
+        }
+      }
+    });
+  }
+
+  // --- 4. SINGLE-APP MODE SYNC & CLEANUP ---
+  function initSingleAppModeSync() {
+    var navJoin = document.getElementById("nav-join");
+    if (navJoin) {
+      navJoin.innerHTML = "<span>📱 Join Room (Code / Scan QR)</span>";
+    }
+    var joinLink = document.querySelector('.footer-editorial-link[onclick*="switchToJoinMode"]');
+    if (joinLink) {
+      joinLink.textContent = "Join Room";
+    }
+  }
+
+  function boot() {
+    initKadaSplashFallback();
+    initNewsListener();
+    initContactFormSubmission();
+    initSingleAppModeSync();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
 })();
