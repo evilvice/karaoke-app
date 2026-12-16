@@ -57,37 +57,6 @@ html, body {
 .bokeh-3 { width: 110px; height: 110px; top: 55%; left: 45%; background: #fde047; animation-delay: 3.5s; }
 @keyframes pulseBokeh { 0% { transform: scale(0.85); opacity: 0.16; } 100% { transform: scale(1.2); opacity: 0.34; } }
 
-/* Floating Musical Notes Layer */
-.floating-note {
-  position: absolute;
-  bottom: -40px;
-  font-weight: 900;
-  user-select: none;
-  pointer-events: none;
-  opacity: 0;
-  text-shadow: 0 0 12px currentColor;
-  animation: floatStageNote linear forwards;
-}
-@keyframes floatStageNote {
-  0% {
-    transform: translateY(0) translateX(0) rotate(-12deg) scale(0.8);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.45;
-  }
-  50% {
-    transform: translateY(-50vh) translateX(18px) rotate(12deg) scale(1);
-  }
-  85% {
-    opacity: 0.38;
-  }
-  100% {
-    transform: translateY(-108vh) translateX(-14px) rotate(-10deg) scale(1.1);
-    opacity: 0;
-  }
-}
-
 .app-wrap { position: relative; z-index: 10; display: flex; flex-direction: column; min-height: 100dvh; }
 .hidden { display: none !important; }
 
@@ -483,6 +452,54 @@ body.stage-fullscreen .below-stage-bar { height: 44px; padding: 4px 12px; backgr
 .singer-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35); margin-top: 3px; }
 
 .search-bar { display: flex; gap: 6px; margin-bottom: 6px; }
+
+/* Search Box Container & Inward-Drifting Musical Notes */
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.search-input-wrap input {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.search-notes-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+}
+.search-box-note {
+  position: absolute;
+  font-weight: 900;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  animation: driftToMiddleFade linear forwards;
+}
+@keyframes driftToMiddleFade {
+  0% {
+    transform: translate(0, 0) scale(0.75) rotate(-10deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(1.05) rotate(12deg);
+    opacity: 0;
+  }
+}
+
 .result-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
 .result-item img { width: 64px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
 .result-info { flex: 1; min-width: 0; }
