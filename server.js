@@ -10,10 +10,15 @@ const yts = require('yt-search');
 const app = express();
 app.set('trust proxy', 1);
 
-const ALLOWED_ORIGIN = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
-const corsOptions = ALLOWED_ORIGIN
-  ? { origin: [ALLOWED_ORIGIN, /^https?:\/\/localhost(:\d+)?$/] }
-  : { origin: '*' };
+const ALLOWED_ORIGINS = [
+  'https://singbarkada.online',
+  'https://www.singbarkada.online',
+  (process.env.APP_URL || '').trim().replace(/\/+$/, ''),
+  (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, ''),
+  /^https?:\/\/localhost(:\d+)?$/
+].filter(Boolean);
+
+const corsOptions = { origin: ALLOWED_ORIGINS };
 
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
@@ -176,7 +181,6 @@ function pruneExpiredData() {
     }
   }
 
-  // Bound topSongs to prevent unbounded JSON growth
   const songEntries = Object.entries(statsData.topSongs || {});
   if (songEntries.length > MAX_TOP_SONGS) {
     songEntries.sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
@@ -184,7 +188,6 @@ function pruneExpiredData() {
     pruned = true;
   }
 
-  // Bound topSearches to prevent unbounded JSON growth
   const searchEntries = Object.entries(statsData.topSearches || {});
   if (searchEntries.length > MAX_TOP_SEARCHES) {
     searchEntries.sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
@@ -246,7 +249,6 @@ function saveStats() {
   return saveQueue;
 }
 
-// Safely mutate persistent state after syncing latest Redis snapshot
 async function mutateStats(mutatorFn) {
   await loadStats(true);
   await mutatorFn(statsData);
@@ -561,7 +563,7 @@ app.delete('/api/admin/messages/:id', rateLimitMiddleware('admin', 30, 60 * 1000
 
 // --- SEO (ROBOTS.TXT & SITEMAP.XML) + HEALTH / KEEP-ALIVE ENDPOINTS ---
 function getBaseUrl(req) {
-  const configured = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '');
+  const configured = (process.env.APP_URL || 'https://singbarkada.online').trim().replace(/\/+$/, '');
   if (configured) return configured;
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.get('host');
@@ -716,7 +718,6 @@ function promoteGuestToHost(roomId, room, targetSocketId, autoPromoted) {
   room.hostSocketId = targetSocketId;
   room.hostUserId = newHostInfo.userId;
 
-  // Dismiss any open host-claim prompt for all other guests
   io.to(roomId).emit('host:electionClosed', {
     roomId: room.roomId,
     newHostSocketId: targetSocketId,
@@ -747,13 +748,11 @@ function startHostElectionOrFailover(roomId, previousHostName) {
     return;
   }
 
-  // Rule 1: Exactly 1 joiner -> transfer immediately to that joiner
   if (guests.length === 1) {
     promoteGuestToHost(roomId, room, guests[0].socketId, true);
     return;
   }
 
-  // Rule 2: Multiple joiners -> ask all joiners Yes / No to become the next Host
   const candidateIds = new Set(guests.map(g => g.socketId));
   room.election = {
     candidateIds,
@@ -806,14 +805,12 @@ function handleParticipantDeparture(socket, roomId, immediateFailover) {
     }
 
     if (immediateFailover) {
-      // Intentional leave/switch by Host -> trigger 1-joiner transfer or multi-joiner Yes/No prompt immediately
       room.hostSocketId = null;
       room.hostUserId = null;
       startHostElectionOrFailover(roomId, prevHostName);
       return;
     }
 
-    // Accidental disconnect -> give 12s grace period to reconnect before triggering failover
     if (hostGraceTimers.has(roomId)) clearTimeout(hostGraceTimers.get(roomId));
     const timer = setTimeout(() => {
       hostGraceTimers.delete(roomId);
@@ -828,7 +825,6 @@ function handleParticipantDeparture(socket, roomId, immediateFailover) {
   } else if (room.participants.has(socket.id)) {
     room.participants.delete(socket.id);
 
-    // If an election is active and this guest left, check if we should finalize early
     if (room.election) {
       room.election.candidateIds.delete(socket.id);
       room.election.declinedIds.delete(socket.id);
@@ -923,7 +919,6 @@ io.on('connection', (socket) => {
   socket.on('video:blocked', async ({ roomId, youtubeId } = {}) => {
     if (!YT_ID_REGEX.test(youtubeId)) return;
     const room = rooms.get(roomId);
-    // Only the active Host of that room can mark a video blocked & advance playback
     if (!room || room.hostSocketId !== socket.id) return;
 
     await markVideoBlocked(youtubeId);
@@ -954,7 +949,6 @@ io.on('connection', (socket) => {
     const cleanUserId = String(userId || socket.id).trim().slice(0, 64);
     const cleanNick = String(nickname || 'Host Device').trim().slice(0, 32) || 'Host Device';
 
-    // Leave any previous room this socket was in
     if (socket.data.roomId && rooms.has(socket.data.roomId)) {
       const prevRoom = rooms.get(socket.data.roomId);
       if (prevRoom && prevRoom.hostUserId !== cleanUserId) {
@@ -1037,7 +1031,6 @@ io.on('connection', (socket) => {
     const room = rooms.get(code);
     if (!room) return cb && cb({ error: 'Room not found or already closed.' });
 
-    // If this socket was previously in a different room, leave it cleanly first
     if (socket.data.roomId && socket.data.roomId !== code && rooms.has(socket.data.roomId)) {
       handleParticipantDeparture(socket, socket.data.roomId, true);
     }
@@ -1058,7 +1051,6 @@ io.on('connection', (socket) => {
       nickname: cleanNick
     });
 
-    // If room currently has no active host (e.g. during election), promote immediately if only 1 guest
     if (!room.hostSocketId) {
       const guests = getConnectedGuestsList(room);
       if (guests.length === 1) {
@@ -1085,20 +1077,17 @@ io.on('connection', (socket) => {
     if (!room.participants.has(socket.id)) return cb && cb({ error: 'Not a room participant.' });
 
     if (accept) {
-      // First joiner to tap "Yes" becomes Host immediately
       promoteGuestToHost(code, room, socket.id, false);
       if (cb) cb({ ok: true, becameHost: true });
       return;
     }
 
-    // Joiner tapped "No"
     room.election.declinedIds.add(socket.id);
     const remainingCandidates = getConnectedGuestsList(room).filter(
       g => !room.election.declinedIds.has(g.socketId)
     );
 
     if (remainingCandidates.length === 0) {
-      // Everyone tapped No -> pick a random connected guest automatically so the party continues
       const allGuests = getConnectedGuestsList(room);
       if (allGuests.length === 0) {
         closeRoomPermanently(code, 'All participants left the room.');
@@ -1107,7 +1096,6 @@ io.on('connection', (socket) => {
         promoteGuestToHost(code, room, chosen.socketId, true);
       }
     } else if (remainingCandidates.length === 1) {
-      // Only 1 undecided guest remains -> promote them directly
       promoteGuestToHost(code, room, remainingCandidates[0].socketId, true);
     }
 
@@ -1217,7 +1205,7 @@ io.on('connection', (socket) => {
 
 // --- RENDER KEEP-ALIVE SELF-PING ---
 function startKeepAlive() {
-  const selfUrl = (process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  const selfUrl = (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'https://singbarkada.online').trim().replace(/\/+$/, '');
   if (!selfUrl) return;
   const TEN_MINUTES_MS = 10 * 60 * 1000;
   setInterval(async () => {
