@@ -6,15 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge with Friends</title>
   <meta name="description" content="SingBarkada is 100% free to use—no subscription, no app download, and no signup required. Create an online KTV &amp; videoke room, scan a QR code from your phone, queue songs, and sing together free!" />
-  <link rel="canonical" href="https://singbarkada.onrender.com/" />
-
+  <link rel="canonical" href="https://singbarkada.online/" />
   <!-- Social & Link Preview Tags -->
   <meta property="og:title" content="SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge" />
   <meta property="og:description" content="Sing karaoke online 100% free with friends! No download or signup—just open a room, scan the QR code, and reserve songs from your phone." />
-  <meta property="og:url" content="https://singbarkada.onrender.com/" />
+  <meta property="og:url" content="https://singbarkada.online/" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://singbarkada.onrender.com/logo.webp" />
-
+  <meta property="og:image" content="https://singbarkada.online/logo.webp" />
   <!-- Structured Data (WebApplication + Visible FAQPage) -->
   <script type="application/ld+json">
   {
@@ -23,7 +21,7 @@
       {
         "@type": "WebApplication",
         "name": "SingBarkada",
-        "url": "https://singbarkada.onrender.com/",
+        "url": "https://singbarkada.online/",
         "applicationCategory": "EntertainmentApplication",
         "operatingSystem": "Web Browser",
         "isAccessibleForFree": true,
@@ -66,7 +64,6 @@
     ]
   }
   </script>
-
   <!-- Instant Splash Gate & Critical Splash Styles in HEAD so Kada renders on Frame 1 before the app -->
   <script>
     (function () {
@@ -221,7 +218,6 @@
       font-family: system-ui, -apple-system, sans-serif;
     }
   </style>
-
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
@@ -232,18 +228,15 @@
   <script>
     document.body.setAttribute('data-role', window.__sbInitialJoiner ? 'guest' : 'host');
   </script>
-
   <!-- Kada Moonwalk Splash Overlay: Starts on Frame 1 before main app paints -->
   <div id="sb-kada-splash" aria-label="Loading SingBarkada">
     <img src="/logo.webp" alt="SingBarkada" class="sb-splash-logo" />
     <div class="sb-splash-title">SING <span>BARKADA</span></div>
     <div class="sb-splash-sub">Warming Up The Stage...</div>
-
     <div class="sb-moonwalk-stage" id="sb-moonwalk-stage">
       <div class="sb-moonwalk-floor">
         <div class="sb-moonwalk-fill" id="sb-moonwalk-fill"></div>
       </div>
-
       <div id="sb-kada-walker">
         <svg class="sb-kada-body-rig" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
           <defs>
@@ -260,35 +253,28 @@
               <stop offset="100%" stop-color="#ec4899"/>
             </linearGradient>
           </defs>
-
           <path d="M46 66 Q24 62 14 54" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none"/>
           <circle cx="13" cy="53" r="6" fill="#ffffff"/>
-
           <g class="sb-leg-back">
             <path d="M68 88 L74 114" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
             <rect x="58" y="110" width="22" height="11" rx="5" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>
           </g>
-
           <g class="sb-leg-front">
             <path d="M54 88 L48 114" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
             <rect x="33" y="110" width="22" height="11" rx="5" fill="#fde047" stroke="#ffffff" stroke-width="1.5"/>
           </g>
-
           <rect x="42" y="42" width="38" height="48" rx="14" fill="url(#kadaBody)"/>
           <path d="M40 54 Q61 50 82 54 L84 86 Q61 90 38 86 Z" fill="url(#kadaJacket)" stroke="#00f0ff" stroke-width="2"/>
           <rect x="56" y="54" width="10" height="33" fill="#0f172a"/>
-
           <rect x="40" y="16" width="42" height="30" rx="15" fill="url(#kadaMicHead)" stroke="#334155" stroke-width="1.5"/>
           <line x1="40" y1="31" x2="82" y2="31" stroke="#00f0ff" stroke-width="2.5"/>
           <polygon points="62,16 74,2 78,18" fill="#a855f7" stroke="#fde047" stroke-width="1.5"/>
           <circle cx="75" cy="2" r="3" fill="#fde047"/>
-
           <circle cx="51" cy="56" r="5" fill="#0f172a"/>
           <circle cx="49.5" cy="54.5" r="1.8" fill="#ffffff"/>
           <circle cx="65" cy="56" r="5" fill="#0f172a"/>
           <circle cx="63.5" cy="54.5" r="1.8" fill="#ffffff"/>
           <path d="M53 65 Q58 70 63 65" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-
           <path d="M76 66 Q90 62 92 48" stroke="#1e293b" stroke-width="8" stroke-linecap="round" fill="none"/>
           <rect x="90" y="34" width="4" height="18" rx="2" fill="#334155"/>
           <rect x="68" y="12" width="48" height="24" rx="7" fill="#0f0722" stroke="#ff007f" stroke-width="2"/>
@@ -296,7 +282,6 @@
         </svg>
       </div>
     </div>
-
     <div class="sb-splash-pct" id="sb-splash-pct">0%</div>
   </div>
   <script>
@@ -309,39 +294,32 @@
       }
       window.__sbSplashInitialized = true;
       sessionStorage.setItem('sb_splash_shown', '1');
-
       var MIN_DURATION_MS = 5000;
       var startTime = performance.now();
       var pageLoaded = document.readyState === 'complete';
       if (!pageLoaded) {
         window.addEventListener('load', function () { pageLoaded = true; }, { once: true });
       }
-
       var walker = document.getElementById('sb-kada-walker');
       var fill = document.getElementById('sb-moonwalk-fill');
       var pctEl = document.getElementById('sb-splash-pct');
       var stage = document.getElementById('sb-moonwalk-stage');
       var notes = ['♪', '♫', '✨', '♬'];
       var lastSparklePct = 0;
-
       function finishSplash() {
         splash.classList.add('is-done');
         document.documentElement.classList.remove('sb-splashing');
         setTimeout(function () { if (splash.parentNode) splash.remove(); }, 450);
       }
-
       var safetyTimeout = setTimeout(finishSplash, MIN_DURATION_MS + 2500);
-
       function tick(now) {
         var elapsed = now - startTime;
         var pct = Math.min(100, Math.floor((elapsed / MIN_DURATION_MS) * 100));
         if (pct >= 100 && !pageLoaded) pct = 99;
-
         var visualLeft = (pct * 0.82).toFixed(2) + '%';
         if (walker) walker.style.left = visualLeft;
         if (fill) fill.style.width = pct + '%';
         if (pctEl) pctEl.textContent = pct + '%';
-
         if (stage && pct - lastSparklePct >= 8 && pct < 98) {
           lastSparklePct = pct;
           var spark = document.createElement('span');
@@ -351,7 +329,6 @@
           stage.appendChild(spark);
           setTimeout(function () { if (spark.parentNode) spark.remove(); }, 900);
         }
-
         if (pct >= 100 && pageLoaded) {
           clearTimeout(safetyTimeout);
           setTimeout(finishSplash, 150);
@@ -362,7 +339,6 @@
       requestAnimationFrame(tick);
     })();
   </script>
-
   <!-- Host Election Modal (Shown to Joiners when Host leaves with 2+ Joiners) -->
   <div id="host-election-modal" class="sb-election-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="election-title">
     <div class="sb-election-modal">
@@ -374,7 +350,6 @@
       </div>
     </div>
   </div>
-
   <!-- Large QR Scan Modal (Opens when clicking mini QR icon on stage; auto-resumes video on close) -->
   <div id="large-qr-modal" class="sb-qr-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Room QR Code">
     <button type="button" class="sb-qr-modal-close" aria-label="Close QR Code" onclick="closeLargeQrModal()">✕</button>
@@ -382,7 +357,6 @@
     <div id="large-qr-code-text" class="sb-qr-modal-code">------</div>
     <div class="sb-qr-modal-hint">Scan QR or enter code to reserve songs</div>
   </div>
-
   <div class="stage-lights">
     <div class="beam beam-1"></div>
     <div class="beam beam-2"></div>
@@ -391,7 +365,6 @@
     <div class="bokeh bokeh-2"></div>
     <div class="bokeh bokeh-3"></div>
   </div>
-
   <div class="app-wrap">
     <nav class="top-nav">
       <div class="brand-lockup" onclick="navigateTo('stage')">
@@ -423,13 +396,11 @@
         </div>
       </div>
     </nav>
-
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
         <div class="stage-column">
           <div id="stage">
             <div id="reaction-layer"></div>
-
             <!-- Compact QR Icon Button (Visible only while video is actively playing, top-right) -->
             <button
               type="button"
@@ -440,7 +411,6 @@
               onclick="openLargeQrModal()">
               <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-5 0h2v3h-2v-3zm2 3h3v2h-3v-2zm3 2h3v3h-3v-3zm-5 1h2v2h-2v-2zm3 2h2v2h-2v-2z"/></svg>
             </button>
-
             <!-- Idle / Paused Stage View: Logo Left + QR Right -->
             <div id="party-welcome-art" class="party-stage-art">
               <div class="stage-hero-split">
@@ -456,7 +426,6 @@
                 <button id="open-join-btn" class="btn btn-cyan" type="button" onclick="switchToJoinMode()">📱 Join Room</button>
               </div>
             </div>
-
             <div id="yt-player-container" class="hidden">
               <div id="yt-player"></div>
               <div class="video-click-shield"></div>
@@ -468,7 +437,6 @@
             <button id="fs-btn" class="btn btn-cyan" onclick="toggleFullscreen()">⛶ Fullscreen</button>
           </div>
         </div>
-
         <div id="host-sidebar">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -481,9 +449,7 @@
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
               <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
             </div>
-
             <div id="host-search-ad" class="sb-ad-slot"></div>
-
             <form id="host-search-form" class="search-bar">
               <div class="search-input-wrap">
                 <input type="text" id="host-search-input" autocomplete="off" placeholder="Search karaoke song..." />
@@ -493,12 +459,10 @@
             </form>
             <div id="host-search-results"></div>
           </div>
-
           <div class="card">
             <h4 style="margin:0 0 8px;color:#ff4da6;">🔥 Reserved Lineup (FIFO)</h4>
             <div id="host-queue-list"></div>
           </div>
-
           <div id="host-transfer-card" class="card hidden">
             <h4 style="margin:0 0 6px;color:#fde047;">👑 Transfer Host</h4>
             <p style="font-size:0.78rem;color:#cbd5e1;margin:0 0 8px;">Select a connected guest ID to hand over Host Device control. The video will pause so the new Host can press Play.</p>
@@ -506,7 +470,6 @@
           </div>
         </div>
       </div>
-
       <div id="mobile-view" class="hidden">
         <div id="join-box" class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
@@ -526,7 +489,6 @@
             <button class="btn btn-danger" style="width:100%;margin-top:6px;" onclick="stopQrScanner()">Close Camera</button>
           </div>
         </div>
-
         <div id="remote-box" class="hidden">
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -556,9 +518,7 @@
           </div>
           <div class="card">
             <h4 style="margin:0 0 8px;color:#00f0ff;">Search &amp; Reserve Songs</h4>
-
             <div id="joiner-search-ad" class="sb-ad-slot"></div>
-
             <form id="search-form" class="search-bar">
               <div class="search-input-wrap">
                 <input type="text" id="search-input" autocomplete="off" placeholder="Song title or artist..." />
@@ -572,7 +532,6 @@
         </div>
       </div>
     </div>
-
     <div id="view-qr" class="page-container hidden">
       <div class="card" style="text-align:center;">
         <h3 style="margin-top:0;color:#00f0ff;">📱 Scan QR or Enter Room Code</h3>
@@ -586,7 +545,6 @@
         </div>
       </div>
     </div>
-
     <div id="view-topsongs" class="page-container hidden">
       <div class="card">
         <div class="page-header-row">
@@ -597,7 +555,6 @@
         <button class="btn" style="width:100%;margin-top:14px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-visitors" class="page-container hidden">
       <div class="card">
         <div class="page-header-row">
@@ -617,7 +574,6 @@
         <button class="btn" style="width:100%;margin-top:14px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-howto" class="page-container hidden">
       <div class="card">
         <div class="page-header-row">
@@ -632,7 +588,6 @@
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-about" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -650,7 +605,6 @@
         <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-privacy" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -672,7 +626,6 @@
         <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-terms" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -692,7 +645,6 @@
         <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <div id="view-contact" class="page-container hidden">
       <div class="card legal-prose">
         <div class="page-header-row">
@@ -730,7 +682,6 @@
         <button class="btn btn-dark" style="width:100%;margin-top:12px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
     </div>
-
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="brand-lockup" onclick="navigateTo('stage')">
@@ -740,16 +691,13 @@
             <div class="brand-sub-line">ONLINE KTV &amp; VIDEOKE LOUNGE</div>
           </div>
         </div>
-
         <p class="footer-tagline">
           A 100% free portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions—no app download or signup required.
         </p>
-
         <div id="footer-native-ad-slot" class="sb-footer-ad-slot">
           <div id="container-4ff566ee6bccbbd41142bef6e007f43e"></div>
           <script data-cfasync="false" src="https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e"></script>
         </div>
-
         <section aria-label="About SingBarkada Free Online Videoke">
           <details class="footer-faq-box">
             <summary class="footer-faq-summary">🎤 About SingBarkada — 100% Free Online Videoke &amp; KTV Room (FAQ)</summary>
@@ -772,7 +720,6 @@
             </div>
           </details>
         </section>
-
         <div class="footer-links-grid">
           <div class="footer-links-col">
             <button type="button" class="footer-editorial-link" onclick="navigateTo('stage')">Party Stage</button>
@@ -783,7 +730,6 @@
             <button type="button" class="footer-editorial-link" onclick="navigateTo('howto')">How to join</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('terms')">Copyright &amp; takedown</button>
           </div>
-
           <div class="footer-links-col">
             <button type="button" class="footer-editorial-link" onclick="navigateTo('privacy')">Privacy</button>
             <button type="button" class="footer-editorial-link" onclick="navigateTo('terms')">Terms</button>
@@ -793,7 +739,6 @@
             <button type="button" class="footer-editorial-link" onclick="navigateTo('contact')">Contact</button>
           </div>
         </div>
-
         <div class="footer-extras-row">
           <div class="footer-social-section">
             <div class="footer-social-label">Invite your barkada</div>
@@ -823,7 +768,6 @@
             <div id="share-toast" class="share-toast hidden"></div>
           </div>
         </div>
-
         <div class="footer-bottom-bar">
           <div class="footer-copy-stack">
             <span>© 2026 SingBarkada — 100% Free Online KTV &amp; Videoke</span>
@@ -837,7 +781,6 @@
       </div>
     </footer>
   </div>
-
   <script>
     function escHtml(str) {
       return String(str || "")
@@ -847,7 +790,6 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
-
     const socket = io({
       reconnection: true,
       reconnectionAttempts: Infinity,
@@ -881,83 +823,66 @@
     let blockedYoutubeIds = new Set();
     let latestTopSongs = [];
     let sharedAudioCtx = null;
-
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
-
     // --- MUSICAL NOTES INSIDE SEARCH BOXES DRIFTING TO MIDDLE & FADING (ALWAYS ACTIVE) ---
     (function initSearchBoxNotes() {
       const wraps = document.querySelectorAll(".search-input-wrap");
       if (!wraps.length) return;
       const glyphs = ["♪", "♫", "♩", "♬"];
       const colors = ["#e2e8f0", "#38bdf8", "#f472b6", "#fde047"];
-
       wraps.forEach(function(wrap) {
         const input = wrap.querySelector("input");
         const layer = wrap.querySelector(".search-notes-layer");
         if (!input || !layer) return;
-
         const defaultPlaceholder = input.getAttribute("placeholder") || "";
-
         function spawnInwardNote() {
           if (document.hidden || wrap.offsetParent === null) return;
-
           const note = document.createElement("span");
           note.className = "search-box-note";
           note.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
           note.style.color = colors[Math.floor(Math.random() * colors.length)];
           note.style.fontSize = (0.72 + Math.random() * 0.35).toFixed(2) + "rem";
-
           const startX = 12 + Math.random() * 80;
           const fromTop = Math.random() > 0.5;
           const startY = fromTop ? (4 + Math.random() * 14) : (64 + Math.random() * 18);
-
           const deltaX = (50 - startX) * (0.45 + Math.random() * 0.35);
           const deltaY = fromTop ? (10 + Math.random() * 8) : -(10 + Math.random() * 8);
-
           note.style.left = startX.toFixed(1) + "%";
           note.style.top = startY.toFixed(1) + "%";
           note.style.setProperty("--tx", deltaX.toFixed(1) + "px");
           note.style.setProperty("--ty", deltaY.toFixed(1) + "px");
-
           const duration = 2.0 + Math.random() * 1.1;
           note.style.animationDuration = duration.toFixed(2) + "s";
-
           layer.appendChild(note);
           setTimeout(function() {
             if (note.parentNode) note.remove();
           }, duration * 1000 + 100);
         }
-
         // Clear words on tap/focus while keeping musical notes floating
         input.addEventListener("focus", function() {
           input.value = "";
           input.setAttribute("placeholder", "");
         });
-
         input.addEventListener("blur", function() {
           if (!input.value.trim()) {
             input.setAttribute("placeholder", defaultPlaceholder);
           }
         });
-
         setInterval(spawnInwardNote, 650);
       });
     })();
-
     // --- STAGE QR VISIBILITY & LARGE MODAL CONTROLS ---
     function syncStageQrVisibility() {
       const idleQrCard = document.getElementById("stage-idle-qr-card");
       const miniQrBtn = document.getElementById("stage-mini-qr-btn");
       const welcomeArt = document.getElementById("party-welcome-art");
       const ytBox = document.getElementById("yt-player-container");
-
       if (!isHostDevice || !activeRoomId) {
         if (idleQrCard) idleQrCard.classList.add("hidden");
         if (miniQrBtn) miniQrBtn.classList.add("hidden");
         return;
       }
-
       if (!currentTrackId) {
         if (ytBox) ytBox.classList.add("hidden");
         if (welcomeArt) welcomeArt.classList.remove("hidden");
@@ -975,7 +900,6 @@
         if (miniQrBtn) miniQrBtn.classList.add("hidden");
       }
     }
-
     function openLargeQrModal() {
       if (!activeRoomId) return;
       if (currentTrackId && isStageVideoPlaying) {
@@ -987,7 +911,6 @@
       const modal = document.getElementById("large-qr-modal");
       if (modal) modal.classList.remove("hidden");
     }
-
     function closeLargeQrModal() {
       const modal = document.getElementById("large-qr-modal");
       const wasOpen = modal && !modal.classList.contains("hidden");
@@ -999,11 +922,9 @@
         wasPausedByQrModal = false;
       }
     }
-
     // --- DEDUPLICATED ADSTERRA MANAGEMENT ---
     let currentAdRole = null;
     let joinerSocialBarInjected = false;
-
     function injectJoinerSocialBar() {
       if (joinerSocialBarInjected) return;
       joinerSocialBarInjected = true;
@@ -1013,7 +934,6 @@
       socialScript.src = "https://czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866";
       document.body.appendChild(socialScript);
     }
-
     function removeJoinerSocialBar() {
       joinerSocialBarInjected = false;
       const existingScript = document.getElementById("sb-joiner-socialbar");
@@ -1022,17 +942,14 @@
         if (!el.closest(".sb-ad-slot") && !el.closest(".sb-footer-ad-slot")) el.remove();
       });
     }
-
     function syncRoleAds(forceReload) {
       const roleKey = isHostDevice ? "host" : "guest";
       if (!forceReload && currentAdRole === roleKey) return;
       currentAdRole = roleKey;
-
       const targetId = isHostDevice ? "host-search-ad" : "joiner-search-ad";
       const otherId = isHostDevice ? "joiner-search-ad" : "host-search-ad";
       const otherEl = document.getElementById(otherId);
       if (otherEl) otherEl.innerHTML = "";
-
       const targetEl = document.getElementById(targetId);
       if (targetEl) {
         targetEl.innerHTML = "";
@@ -1048,14 +965,12 @@
         bannerScript.src = "https://czernik.org/22/59024e7268d4a5f7f7fa204a4dbc13a8";
         targetEl.appendChild(bannerScript);
       }
-
       if (!isHostDevice) {
         injectJoinerSocialBar();
       } else {
         removeJoinerSocialBar();
       }
     }
-
     // --- SINGLE-APP HOST <-> JOINER SWITCHING ---
     function resetHostUiToLanding() {
       currentTrackId = null;
@@ -1088,11 +1003,9 @@
       tickerStep = 0;
       updateStatusTicker(true);
     }
-
     function switchToJoinMode(prefillCode) {
       toggleDrawer(false);
       hideHostElectionModal();
-
       if (activeRoomId) {
         socket.emit("room:leave", { roomId: activeRoomId, immediate: true });
         activeRoomId = null;
@@ -1100,7 +1013,6 @@
       joined = false;
       sessionStorage.removeItem("k_active_room");
       resetHostUiToLanding();
-
       ALL_VIEWS.forEach(function(v) {
         const viewEl = document.getElementById("view-" + v);
         const navEl = document.getElementById("nav-" + v);
@@ -1109,18 +1021,15 @@
       });
       const navJoin = document.getElementById("nav-join");
       if (navJoin) navJoin.classList.add("active");
-
       document.getElementById("remote-box").classList.add("hidden");
       document.getElementById("join-box").classList.remove("hidden");
       initJoinerDevice(typeof prefillCode === "string" ? prefillCode : "");
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
     function switchToHostMode() {
       stopQrScanner();
       toggleDrawer(false);
       hideHostElectionModal();
-
       if (activeRoomId) {
         socket.emit("room:leave", { roomId: activeRoomId, immediate: true });
         activeRoomId = null;
@@ -1131,7 +1040,6 @@
       initHostDevice();
       navigateTo("stage");
     }
-
     function showShareToast(msg) {
       const toast = document.getElementById("share-toast");
       if (!toast) return;
@@ -1140,7 +1048,6 @@
       clearTimeout(toast._hideTimer);
       toast._hideTimer = setTimeout(function() { toast.classList.add("hidden"); }, 3000);
     }
-
     async function shareToSocial(platform) {
       const shareUrl = activeRoomId
         ? (window.location.origin + "?room=" + activeRoomId)
@@ -1150,7 +1057,6 @@
         : "🎤 SingBarkada — 100% Free online KTV & videoke party lounge! Connect your TV, PC, or phone and sing with your barkada:";
       const encodedUrl = encodeURIComponent(shareUrl);
       const encodedFull = encodeURIComponent(shareText + " " + shareUrl);
-
       if (platform === "facebook") {
         window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl + "&quote=" + encodeURIComponent(shareText), "_blank", "noopener,noreferrer");
         return;
@@ -1181,14 +1087,12 @@
           return;
         }
       }
-
       if (navigator.share) {
         try {
           await navigator.share({ title: "SingBarkada KTV Party", text: shareText, url: shareUrl });
           return;
         } catch (e) {}
       }
-
       try {
         await navigator.clipboard.writeText(shareText + " " + shareUrl);
         showShareToast("✅ Party link copied! Paste it in Messenger, Viber, or any chat.");
@@ -1196,7 +1100,6 @@
         prompt("Copy and share this SingBarkada link with your friends:", shareUrl);
       }
     }
-
     function updateThemeButtons(cls) {
       const map = {
         "": "theme-btn-neon",
@@ -1208,11 +1111,9 @@
         if (el) el.classList.toggle("active-theme", key === cls);
       });
     }
-
     const savedTheme = localStorage.getItem("k_theme") || "";
     if (savedTheme) document.body.classList.add(savedTheme);
     updateThemeButtons(savedTheme);
-
     function setLoungeTheme(cls) {
       document.body.classList.remove("theme-gold", "theme-retro");
       if (cls) document.body.classList.add(cls);
@@ -1220,7 +1121,6 @@
       updateThemeButtons(cls);
       toggleDrawer(false);
     }
-
     function playPartySfx(type) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1233,7 +1133,6 @@
         }
         const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
-
         if (type === "ding") {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -1285,14 +1184,12 @@
         }
       } catch (e) {}
     }
-
     window.onYouTubeIframeAPIReady = function() {
       ytApiReady = true;
       if (isHostDevice && activeRoomId && !ytPlayer) {
         createYtPlayerInstance();
       }
     };
-
     function createYtPlayerInstance() {
       if (ytPlayer || !window.YT || !window.YT.Player) return;
       ytPlayer = new YT.Player("yt-player", {
@@ -1345,20 +1242,17 @@
         }
       });
     }
-
     function removeBlockedFromResults(badYoutubeId) {
       hostSearchCache = hostSearchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
       searchCache = searchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
       document.querySelectorAll('.result-item[data-ytid="' + badYoutubeId + '"]').forEach(function(el) { el.remove(); });
     }
-
     socket.on("video:blocked", function(d) {
       if (d && d.youtubeId) {
         blockedYoutubeIds.add(d.youtubeId);
         removeBlockedFromResults(d.youtubeId);
       }
     });
-
     function syncReservedIds(d) {
       const nextSet = new Set();
       if (d && d.nowPlaying && d.nowPlaying.youtubeId) nextSet.add(d.nowPlaying.youtubeId);
@@ -1368,7 +1262,6 @@
       activeReservedIds = nextSet;
       refreshSearchButtons();
     }
-
     function refreshSearchButtons() {
       document.querySelectorAll("button[data-ytid]").forEach(function(btn) {
         const ytId = btn.getAttribute("data-ytid");
@@ -1378,12 +1271,10 @@
         btn.textContent = isRes ? "✓ Reserved" : "+ Reserve";
       });
     }
-
     let nowSingingText = "Host Device Idle";
     let upNextText = "";
     let tickerStep = 0;
     let embedBlockedError = false;
-
     function updateStatusTicker(immediate) {
       const el = document.getElementById("host-status-ticker");
       if (!el) return;
@@ -1394,7 +1285,6 @@
       }
       const messages = [{ text: nowSingingText, cls: "" }];
       if (upNextText) messages.push({ text: upNextText, cls: "show-next" });
-
       const activeMsg = messages[tickerStep % messages.length];
       const applyText = function() {
         el.textContent = activeMsg.text;
@@ -1408,14 +1298,12 @@
         setTimeout(applyText, 220);
       }
     }
-
     setInterval(function() {
       if (embedBlockedError) return;
       if (!upNextText) { tickerStep = 0; return; }
       tickerStep += 1;
       updateStatusTicker(false);
     }, 3800);
-
     function renderTopSongsList() {
       const topDiv = document.getElementById("top-songs-list");
       if (!latestTopSongs || !latestTopSongs.length) {
@@ -1427,12 +1315,11 @@
         const safeTitle = escHtml(item.title);
         const isRes = activeReservedIds.has(item.youtubeId);
         const reserveBtn = activeRoomId
-          ? '<button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="reserveFromTopSongs(\'' + safeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button>'
+          ? '<button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="reserveFromTopSongs('' + safeId + '', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button>'
           : '';
         return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + safeTitle + '</strong></div>' + reserveBtn + '</div>';
       }).join("");
     }
-
     function reserveFromTopSongs(ytId, btn) {
       if (!activeRoomId) return alert("Start Hosting or Join a room first!");
       const song = latestTopSongs.find(function(x) { return x.youtubeId === ytId; });
@@ -1451,7 +1338,6 @@
         }
       });
     }
-
     async function spinRandomHit() {
       if (!activeRoomId) return alert("Start Hosting or Join a room first!");
       const randomQueries = [
@@ -1477,10 +1363,8 @@
         alert("🎲 Reserved Random Hit: " + pick.title);
       } catch (e) {}
     }
-
     socket.on("connect", function() {
       socket.emit("visitor:register", { visitorId: userId });
-
       if (isHostDevice && activeRoomId) {
         socket.emit("room:reclaimHost", { roomId: activeRoomId, userId: userId }, function(res) {
           if (res && res.error) {
@@ -1498,17 +1382,14 @@
         });
       }
     });
-
     socket.on("stats:update", function(s) {
       document.getElementById("stat-daily").textContent = s.daily;
       document.getElementById("stat-weekly").textContent = s.weekly;
       document.getElementById("stat-monthly").textContent = s.monthly;
       document.getElementById("stat-online").textContent = s.online;
       document.getElementById("nav-online").textContent = s.online + " online";
-
       latestTopSongs = s.topSongs || [];
       renderTopSongsList();
-
       const locDiv = document.getElementById("visitor-locations-list");
       if (locDiv) {
         locDiv.innerHTML = (s.locations && s.locations.length)
@@ -1518,20 +1399,16 @@
           : '<small style="color:#94a3b8;">No visitor locations recorded yet</small>';
       }
     });
-
     function toggleDrawer(forceState) {
       const drawer = document.getElementById("nav-drawer");
       if (typeof forceState === "boolean") drawer.classList.toggle("hidden", !forceState);
       else drawer.classList.toggle("hidden");
     }
-
     document.addEventListener("click", function(e) {
       const nav = document.querySelector(".top-nav");
       if (nav && !nav.contains(e.target)) toggleDrawer(false);
     });
-
     const ALL_VIEWS = ["stage", "qr", "topsongs", "visitors", "howto", "about", "privacy", "terms", "contact"];
-
     function navigateTo(viewName) {
       const target = ALL_VIEWS.includes(viewName) ? viewName : "stage";
       toggleDrawer(false);
@@ -1551,11 +1428,9 @@
       if (target === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
     if (initialViewParam && ALL_VIEWS.includes(initialViewParam)) {
       navigateTo(initialViewParam);
     }
-
     async function toggleFullscreen() {
       const entering = !document.body.classList.contains("stage-fullscreen");
       document.body.classList.toggle("stage-fullscreen", entering);
@@ -1577,7 +1452,6 @@
         } catch (e) {}
       }
     }
-
     function spawnFloater(emoji) {
       const layer = document.getElementById("reaction-layer");
       if (!layer) return;
@@ -1588,15 +1462,12 @@
       layer.appendChild(el);
       setTimeout(function() { el.remove(); }, 2600);
     }
-
     function renderQrGraphic(code) {
       document.getElementById("qr-tab-code").textContent = code;
       const url = window.location.origin + "?room=" + code + "&t=" + Date.now();
-
       const box = document.getElementById("qr-box");
       box.innerHTML = "";
       new QRCode(box, { text: url, width: 170, height: 170 });
-
       const largeQrBox = document.getElementById("large-qr-canvas");
       const largeQrCodeText = document.getElementById("large-qr-code-text");
       if (largeQrBox && largeQrCodeText) {
@@ -1604,9 +1475,7 @@
         new QRCode(largeQrBox, { text: url, width: 280, height: 280 });
         largeQrCodeText.textContent = code;
       }
-
       if (!isHostDevice) return;
-
       document.getElementById("host-mini-code").textContent = code;
       const idleQrBox = document.getElementById("stage-idle-qr");
       const idleCodeText = document.getElementById("stage-idle-code");
@@ -1617,7 +1486,6 @@
       }
       syncStageQrVisibility();
     }
-
     function refreshHostQr() {
       if (!activeRoomId) return alert("Tap Start Hosting on the Stage tab first.");
       socket.emit("room:refresh", { roomId: activeRoomId }, function(res) {
@@ -1629,7 +1497,6 @@
         }
       });
     }
-
     function applyLocalPlayerAction(action) {
       if (!ytPlayer) return;
       const eq = document.getElementById("stage-eq");
@@ -1649,13 +1516,11 @@
         syncStageQrVisibility();
       }
     }
-
     function hostCmd(action) {
       if (!activeRoomId) return alert("Tap Start Hosting first!");
       applyLocalPlayerAction(action);
       socket.emit("player:command", { roomId: activeRoomId, action: action });
     }
-
     function renderSearchResultsHtml(list, handlerName) {
       const filtered = list.filter(function(v) { return !blockedYoutubeIds.has(v.youtubeId); });
       if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
@@ -1665,10 +1530,9 @@
         const safeDur = escHtml(v.duration);
         const safeThumb = escHtml(v.thumbnail);
         const isRes = activeReservedIds.has(v.youtubeId);
-        return '<div class="result-item" data-ytid="' + safeId + '"><img src="' + safeThumb + '" loading="lazy" /><div class="result-info"><div class="result-title">' + safeTitle + '</div><small style="color:#94a3b8;">' + safeDur + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '(\'' + safeId + '\', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
+        return '<div class="result-item" data-ytid="' + safeId + '"><img src="' + safeThumb + '" loading="lazy" /><div class="result-info"><div class="result-title">' + safeTitle + '</div><small style="color:#94a3b8;">' + safeDur + '</small></div><button class="btn' + (isRes ? ' is-reserved' : '') + '" data-ytid="' + safeId + '"' + (isRes ? ' disabled' : '') + ' onclick="' + handlerName + '('' + safeId + '', this)">' + (isRes ? '✓ Reserved' : '+ Reserve') + '</button></div>';
       }).join("");
     }
-
     function loadTrackOnHostStage(track, startPaused) {
       const eq = document.getElementById("stage-eq");
       embedBlockedError = false;
@@ -1707,7 +1571,6 @@
         createYtPlayerInstance();
       }
     }
-
     function renderTransferGuests(guests) {
       const area = document.getElementById("transfer-guests-area");
       if (!area) return;
@@ -1727,7 +1590,6 @@
           '<button class="btn btn-gold" onclick="confirmTransferHost()">👑 Transfer Host</button>' +
         '</div>';
     }
-
     function confirmTransferHost() {
       if (!activeRoomId) return;
       const sel = document.getElementById("transfer-target-select");
@@ -1739,13 +1601,11 @@
         if (res && res.error) alert(res.error);
       });
     }
-
     // --- MULTI-JOINER HOST ELECTION MODAL HANDLERS ---
     function hideHostElectionModal() {
       const modal = document.getElementById("host-election-modal");
       if (modal) modal.classList.add("hidden");
     }
-
     function respondHostElection(accept) {
       hideHostElectionModal();
       if (!activeRoomId) return;
@@ -1755,7 +1615,6 @@
         }
       });
     }
-
     socket.on("host:electionPrompt", function(data) {
       if (isHostDevice || !activeRoomId || data.roomId !== activeRoomId) return;
       const modal = document.getElementById("host-election-modal");
@@ -1765,11 +1624,9 @@
       }
       if (modal) modal.classList.remove("hidden");
     });
-
     socket.on("host:electionClosed", function() {
       hideHostElectionModal();
     });
-
     socket.on("host:roleChanged", function(data) {
       hideHostElectionModal();
       const modal = document.getElementById("large-qr-modal");
@@ -1814,7 +1671,6 @@
           : "You are now the Host Device! The current song is ready—tap ▶ Play to continue singing.");
       }
     });
-
     socket.on("room:closed", function(d) {
       hideHostElectionModal();
       const modal = document.getElementById("large-qr-modal");
@@ -1823,27 +1679,22 @@
       alert(d.reason || "The party room has been closed by the Host.");
       window.location.href = window.location.pathname;
     });
-
     socket.on("player:load", function(payload) {
       if (!isHostDevice) return;
       const track = payload && payload.track !== undefined ? payload.track : payload;
       const startPaused = Boolean(payload && payload.startPaused);
       loadTrackOnHostStage(track, startPaused);
     });
-
     socket.on("player:command", function(d) {
       if (!isHostDevice) return;
       applyLocalPlayerAction(d.action);
     });
-
     socket.on("party:reaction", function(d) {
       if (isHostDevice) spawnFloater(d.emoji);
     });
-
     socket.on("party:sfx", function(d) {
       if (isHostDevice && d && d.sfx) playPartySfx(d.sfx);
     });
-
     socket.on("room:state", function(d) {
       syncReservedIds(d);
       if (isHostDevice) {
@@ -1868,7 +1719,6 @@
         renderMobile(d);
       }
     });
-
     document.getElementById("host-search-form").onsubmit = async function(e) {
       e.preventDefault();
       if (!activeRoomId) return alert("Tap Start Hosting first!");
@@ -1882,7 +1732,6 @@
       hostSearchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
     };
-
     document.getElementById("search-form").onsubmit = async function(e) {
       e.preventDefault();
       const inp = document.getElementById("search-input");
@@ -1895,16 +1744,13 @@
       searchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
     };
-
     if (isHostDevice) { initHostDevice(); } else { initJoinerDevice(roomParam || savedSessionRoom); }
-
     function initHostDevice() {
       isHostDevice = true;
       document.body.setAttribute("data-role", "host");
       syncRoleAds();
       document.getElementById("mobile-view").classList.add("hidden");
       document.getElementById("host-view").classList.remove("hidden");
-
       const startBtn = document.getElementById("start-host-btn");
       startBtn.onclick = function() {
         startBtn.disabled = true;
@@ -1937,7 +1783,6 @@
         }
       };
     }
-
     function hostReserveSong(ytId, btn) {
       const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
@@ -1955,7 +1800,6 @@
         }
       });
     }
-
     function initJoinerDevice(prefillCode) {
       isHostDevice = false;
       document.body.setAttribute("data-role", "guest");
@@ -1966,7 +1810,6 @@
       if (prefillCode) {
         document.getElementById("manual-code-input").value = prefillCode;
       }
-
       function attemptJoin(isAutoRetry) {
         const val = document.getElementById("nickname-input").value.trim();
         const code = document.getElementById("manual-code-input").value.toUpperCase().trim();
@@ -1978,13 +1821,11 @@
           if (!isAutoRetry) alert("Enter the 6-character Room Code from the Host Device.");
           return;
         }
-
         const joinBtn = document.getElementById("join-btn");
         joinBtn.disabled = true;
         joinBtn.textContent = "Connecting...";
         nickname = val;
         localStorage.setItem("k_nick", nickname);
-
         const sendJoin = function() {
           socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
             joinBtn.disabled = false;
@@ -2008,21 +1849,17 @@
             renderMobile(res);
           });
         };
-
         if (socket.connected) {
           sendJoin();
         } else {
           socket.once("connect", sendJoin);
         }
       }
-
       document.getElementById("join-btn").onclick = function() { attemptJoin(false); };
-
       if (nickname && prefillCode && prefillCode.length === 6) {
         attemptJoin(true);
       }
     }
-
     function switchRoomPrompt() {
       hideHostElectionModal();
       if (activeRoomId) {
@@ -2034,7 +1871,6 @@
       document.getElementById("remote-box").classList.add("hidden");
       document.getElementById("join-box").classList.remove("hidden");
     }
-
     async function startQrScanner() {
       if (!("BarcodeDetector" in window)) {
         return alert("Your browser does not support in-page camera QR scanning. Open your phone Camera app to scan the Host's QR code, or enter the 6-character code manually.");
@@ -2067,12 +1903,10 @@
         scanLoop();
       } catch (e) { alert("Camera permission denied. Please enter the 6-character code manually."); }
     }
-
     function stopQrScanner() {
       if (qrStream) { qrStream.getTracks().forEach(function(t) { t.stop(); }); qrStream = null; }
       document.getElementById("scanner-wrap").classList.add("hidden");
     }
-
     function queueSong(ytId, btn) {
       const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
@@ -2101,7 +1935,7 @@
       document.getElementById("mob-queue-list").innerHTML = d.queue.length
         ? d.queue.map(function(item, i) {
             const safeItemId = escHtml(item.id);
-            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + safeItemId + '\')">Remove</button>' : '') + '</div>';
+            return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem('' + safeItemId + '')">Remove</button>' : '') + '</div>';
           }).join("")
         : '<small style="color:#94a3b8;">No songs reserved</small>';
     }
