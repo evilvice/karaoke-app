@@ -96,7 +96,7 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
     }
     #sb-kada-splash.is-done {
       opacity: 0 !important;
@@ -179,7 +179,7 @@
       animation: sbMoonwalkBounce 0.42s ease-in-out infinite alternate;
     }
     @keyframes sbMoonwalkBounce {
-      0%   { transform: translateY(0px) rotate(-6deg); }
+      0% { transform: translateY(0px) rotate(-6deg); }
       100% { transform: translateY(-6px) rotate(-2deg); }
     }
     .sb-leg-front {
@@ -191,11 +191,11 @@
       animation: sbMoonwalkLegB 0.42s ease-in-out infinite alternate;
     }
     @keyframes sbMoonwalkLegA {
-      0%   { transform: rotate(22deg) translateY(-2px); }
+      0% { transform: rotate(22deg) translateY(-2px); }
       100% { transform: rotate(-18deg) translateY(0px); }
     }
     @keyframes sbMoonwalkLegB {
-      0%   { transform: rotate(-20deg) translateY(0px); }
+      0% { transform: rotate(-20deg) translateY(0px); }
       100% { transform: rotate(20deg) translateY(-3px); }
     }
     .sb-sparkle-trail {
@@ -209,7 +209,7 @@
       animation: sbTrailFade 0.9s ease-out forwards;
     }
     @keyframes sbTrailFade {
-      0%   { opacity: 1; transform: translate(0, 0) scale(0.8); }
+      0% { opacity: 1; transform: translate(0, 0) scale(0.8); }
       100% { opacity: 0; transform: translate(-28px, -26px) scale(1.25); }
     }
     .sb-splash-pct {
@@ -225,15 +225,15 @@
   <link rel="stylesheet" href="/styles.css" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://www.youtube.com/iframe_api" async></script>
 </head>
 <body>
   <script>
     document.body.setAttribute('data-role', window.__sbInitialJoiner ? 'guest' : 'host');
   </script>
 
-  <!-- Kada Moonwalk Splash Overlay: Starts on Frame 1 before main app paints -->
+  <!-- Kada Moonwalk Splash Overlay: Fast 1.2s splash instead of blocking for 5s -->
   <div id="sb-kada-splash" aria-label="Loading SingBarkada">
     <img src="/logo.webp" alt="SingBarkada" class="sb-splash-logo" />
     <div class="sb-splash-title">SING <span>BARKADA</span></div>
@@ -310,7 +310,7 @@
       window.__sbSplashInitialized = true;
       sessionStorage.setItem('sb_splash_shown', '1');
 
-      var MIN_DURATION_MS = 5000;
+      var MIN_DURATION_MS = 1200;
       var startTime = performance.now();
       var pageLoaded = document.readyState === 'complete';
       if (!pageLoaded) {
@@ -327,10 +327,10 @@
       function finishSplash() {
         splash.classList.add('is-done');
         document.documentElement.classList.remove('sb-splashing');
-        setTimeout(function () { if (splash.parentNode) splash.remove(); }, 450);
+        setTimeout(function () { if (splash.parentNode) splash.remove(); }, 350);
       }
 
-      var safetyTimeout = setTimeout(finishSplash, MIN_DURATION_MS + 2500);
+      var safetyTimeout = setTimeout(finishSplash, MIN_DURATION_MS + 1500);
 
       function tick(now) {
         var elapsed = now - startTime;
@@ -342,7 +342,7 @@
         if (fill) fill.style.width = pct + '%';
         if (pctEl) pctEl.textContent = pct + '%';
 
-        if (stage && pct - lastSparklePct >= 8 && pct < 98) {
+        if (stage && pct - lastSparklePct >= 14 && pct < 98) {
           lastSparklePct = pct;
           var spark = document.createElement('span');
           spark.className = 'sb-sparkle-trail';
@@ -354,7 +354,7 @@
 
         if (pct >= 100 && pageLoaded) {
           clearTimeout(safetyTimeout);
-          setTimeout(finishSplash, 150);
+          setTimeout(finishSplash, 100);
         } else {
           requestAnimationFrame(tick);
         }
@@ -745,9 +745,9 @@
           A 100% free portable karaoke lounge for barkada gatherings, shared song queues, and live stage reactions—no app download or signup required.
         </p>
 
+        <!-- Lazy-loaded footer ad slot (injected after window load to avoid blocking parse) -->
         <div id="footer-native-ad-slot" class="sb-footer-ad-slot">
           <div id="container-4ff566ee6bccbbd41142bef6e007f43e"></div>
-          <script data-cfasync="false" src="https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e"></script>
         </div>
 
         <section aria-label="About SingBarkada Free Online Videoke">
@@ -881,23 +881,39 @@
     let blockedYoutubeIds = new Set();
     let latestTopSongs = [];
     let sharedAudioCtx = null;
+    let lastQrUrl = null;
+    let qrTabRenderedFor = null;
+    let largeQrRenderedFor = null;
 
     document.body.setAttribute("data-role", isHostDevice ? "host" : "guest");
     document.getElementById("mob-user-id").textContent = userId;
 
-    // --- MUSICAL NOTES INSIDE SEARCH BOXES DRIFTING TO MIDDLE & FADING (ALWAYS ACTIVE) ---
+    // Lazy-load footer ad after page load so it never blocks initial render
+    window.addEventListener("load", function () {
+      var slot = document.getElementById("footer-native-ad-slot");
+      if (slot && !document.getElementById("sb-footer-ad-script")) {
+        var s = document.createElement("script");
+        s.id = "sb-footer-ad-script";
+        s.setAttribute("data-cfasync", "false");
+        s.src = "https://czernik.org/21/4ff566ee6bccbbd41142bef6e007f43e";
+        slot.appendChild(s);
+      }
+    });
+
+    // --- MUSICAL NOTES INSIDE SEARCH BOXES (ACTIVE ONLY ON FOCUS/HOVER TO SAVE CPU) ---
     (function initSearchBoxNotes() {
       const wraps = document.querySelectorAll(".search-input-wrap");
       if (!wraps.length) return;
       const glyphs = ["♪", "♫", "♩", "♬"];
       const colors = ["#e2e8f0", "#38bdf8", "#f472b6", "#fde047"];
 
-      wraps.forEach(function(wrap) {
+      wraps.forEach(function (wrap) {
         const input = wrap.querySelector("input");
         const layer = wrap.querySelector(".search-notes-layer");
         if (!input || !layer) return;
 
         const defaultPlaceholder = input.getAttribute("placeholder") || "";
+        let timerId = null;
 
         function spawnInwardNote() {
           if (document.hidden || wrap.offsetParent === null) return;
@@ -924,24 +940,40 @@
           note.style.animationDuration = duration.toFixed(2) + "s";
 
           layer.appendChild(note);
-          setTimeout(function() {
+          setTimeout(function () {
             if (note.parentNode) note.remove();
           }, duration * 1000 + 100);
         }
 
-        // Clear words on tap/focus while keeping musical notes floating
-        input.addEventListener("focus", function() {
+        function startNotes() {
+          if (timerId) return;
+          spawnInwardNote();
+          timerId = setInterval(spawnInwardNote, 750);
+        }
+
+        function stopNotes() {
+          if (!timerId) return;
+          clearInterval(timerId);
+          timerId = null;
+        }
+
+        input.addEventListener("focus", function () {
           input.value = "";
           input.setAttribute("placeholder", "");
+          startNotes();
         });
 
-        input.addEventListener("blur", function() {
+        input.addEventListener("blur", function () {
           if (!input.value.trim()) {
             input.setAttribute("placeholder", defaultPlaceholder);
           }
+          stopNotes();
         });
 
-        setInterval(spawnInwardNote, 650);
+        wrap.addEventListener("mouseenter", startNotes);
+        wrap.addEventListener("mouseleave", function () {
+          if (document.activeElement !== input) stopNotes();
+        });
       });
     })();
 
@@ -978,6 +1010,7 @@
 
     function openLargeQrModal() {
       if (!activeRoomId) return;
+      ensureLargeQrRendered();
       if (currentTrackId && isStageVideoPlaying) {
         wasPausedByQrModal = true;
         hostCmd("pause");
@@ -1018,7 +1051,7 @@
       joinerSocialBarInjected = false;
       const existingScript = document.getElementById("sb-joiner-socialbar");
       if (existingScript) existingScript.remove();
-      document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"], div[id*="911b0f8697e6f3f5a5ff84eb0b675866"]').forEach(function(el) {
+      document.querySelectorAll('script[src*="czernik.org/14/911b0f8697e6f3f5a5ff84eb0b675866"], iframe[src*="czernik.org"], div[id*="911b0f8697e6f3f5a5ff84eb0b675866"]').forEach(function (el) {
         if (!el.closest(".sb-ad-slot") && !el.closest(".sb-footer-ad-slot")) el.remove();
       });
     }
@@ -1064,6 +1097,9 @@
       isStageVideoPlaying = false;
       wasPausedByQrModal = false;
       pendingLoad = null;
+      lastQrUrl = null;
+      qrTabRenderedFor = null;
+      largeQrRenderedFor = null;
       const modal = document.getElementById("large-qr-modal");
       if (modal) modal.classList.add("hidden");
       if (ytPlayer && typeof ytPlayer.stopVideo === "function") {
@@ -1101,7 +1137,7 @@
       sessionStorage.removeItem("k_active_room");
       resetHostUiToLanding();
 
-      ALL_VIEWS.forEach(function(v) {
+      ALL_VIEWS.forEach(function (v) {
         const viewEl = document.getElementById("view-" + v);
         const navEl = document.getElementById("nav-" + v);
         if (viewEl) viewEl.classList.toggle("hidden", v !== "stage");
@@ -1138,7 +1174,7 @@
       toast.textContent = msg;
       toast.classList.remove("hidden");
       clearTimeout(toast._hideTimer);
-      toast._hideTimer = setTimeout(function() { toast.classList.add("hidden"); }, 3000);
+      toast._hideTimer = setTimeout(function () { toast.classList.add("hidden"); }, 3000);
     }
 
     async function shareToSocial(platform) {
@@ -1203,7 +1239,7 @@
         "theme-gold": "theme-btn-gold",
         "theme-retro": "theme-btn-retro"
       };
-      Object.keys(map).forEach(function(key) {
+      Object.keys(map).forEach(function (key) {
         const el = document.getElementById(map[key]);
         if (el) el.classList.toggle("active-theme", key === cls);
       });
@@ -1229,7 +1265,7 @@
           sharedAudioCtx = new AudioCtx();
         }
         if (sharedAudioCtx.state === "suspended") {
-          sharedAudioCtx.resume().catch(function() {});
+          sharedAudioCtx.resume().catch(function () {});
         }
         const ctx = sharedAudioCtx;
         const now = ctx.currentTime;
@@ -1244,7 +1280,7 @@
           osc.connect(gain); gain.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.9);
         } else if (type === "airhorn") {
-          [440, 554.37, 659.25].forEach(function(freq) {
+          [440, 554.37, 659.25].forEach(function (freq) {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = "sawtooth";
@@ -1286,7 +1322,7 @@
       } catch (e) {}
     }
 
-    window.onYouTubeIframeAPIReady = function() {
+    window.onYouTubeIframeAPIReady = function () {
       ytApiReady = true;
       if (isHostDevice && activeRoomId && !ytPlayer) {
         createYtPlayerInstance();
@@ -1299,7 +1335,7 @@
         width: "100%", height: "100%",
         playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, playsinline: 1, origin: window.location.origin },
         events: {
-          onReady: function() {
+          onReady: function () {
             const iframe = ytPlayer.getIframe && ytPlayer.getIframe();
             if (iframe) iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
             if (pendingLoad && ytPlayer) {
@@ -1311,7 +1347,7 @@
               pendingLoad = null;
             }
           },
-          onStateChange: function(e) {
+          onStateChange: function (e) {
             const eq = document.getElementById("stage-eq");
             if (e.data === YT.PlayerState.PLAYING) {
               isLoadingTrack = false;
@@ -1330,14 +1366,14 @@
               }
             }
           },
-          onError: function() {
+          onError: function () {
             embedBlockedError = true;
             updateStatusTicker(true);
             if (currentYoutubeId) {
               const badId = currentYoutubeId;
               blockedYoutubeIds.add(badId);
               removeBlockedFromResults(badId);
-              setTimeout(function() {
+              setTimeout(function () {
                 socket.emit("video:blocked", { roomId: activeRoomId, youtubeId: badId });
               }, 1400);
             }
@@ -1347,12 +1383,12 @@
     }
 
     function removeBlockedFromResults(badYoutubeId) {
-      hostSearchCache = hostSearchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
-      searchCache = searchCache.filter(function(v) { return v.youtubeId !== badYoutubeId; });
-      document.querySelectorAll('.result-item[data-ytid="' + badYoutubeId + '"]').forEach(function(el) { el.remove(); });
+      hostSearchCache = hostSearchCache.filter(function (v) { return v.youtubeId !== badYoutubeId; });
+      searchCache = searchCache.filter(function (v) { return v.youtubeId !== badYoutubeId; });
+      document.querySelectorAll('.result-item[data-ytid="' + badYoutubeId + '"]').forEach(function (el) { el.remove(); });
     }
 
-    socket.on("video:blocked", function(d) {
+    socket.on("video:blocked", function (d) {
       if (d && d.youtubeId) {
         blockedYoutubeIds.add(d.youtubeId);
         removeBlockedFromResults(d.youtubeId);
@@ -1363,14 +1399,14 @@
       const nextSet = new Set();
       if (d && d.nowPlaying && d.nowPlaying.youtubeId) nextSet.add(d.nowPlaying.youtubeId);
       if (d && Array.isArray(d.queue)) {
-        d.queue.forEach(function(item) { if (item && item.youtubeId) nextSet.add(item.youtubeId); });
+        d.queue.forEach(function (item) { if (item && item.youtubeId) nextSet.add(item.youtubeId); });
       }
       activeReservedIds = nextSet;
       refreshSearchButtons();
     }
 
     function refreshSearchButtons() {
-      document.querySelectorAll("button[data-ytid]").forEach(function(btn) {
+      document.querySelectorAll("button[data-ytid]").forEach(function (btn) {
         const ytId = btn.getAttribute("data-ytid");
         const isRes = activeReservedIds.has(ytId);
         btn.disabled = isRes;
@@ -1396,7 +1432,7 @@
       if (upNextText) messages.push({ text: upNextText, cls: "show-next" });
 
       const activeMsg = messages[tickerStep % messages.length];
-      const applyText = function() {
+      const applyText = function () {
         el.textContent = activeMsg.text;
         el.classList.remove("show-next", "fading");
         if (activeMsg.cls) el.classList.add(activeMsg.cls);
@@ -1409,7 +1445,7 @@
       }
     }
 
-    setInterval(function() {
+    setInterval(function () {
       if (embedBlockedError) return;
       if (!upNextText) { tickerStep = 0; return; }
       tickerStep += 1;
@@ -1422,7 +1458,7 @@
         topDiv.innerHTML = '<small style="color:#94a3b8;">No songs played yet</small>';
         return;
       }
-      topDiv.innerHTML = latestTopSongs.slice(0, 20).map(function(item, idx) {
+      topDiv.innerHTML = latestTopSongs.slice(0, 20).map(function (item, idx) {
         const safeId = escHtml(item.youtubeId);
         const safeTitle = escHtml(item.title);
         const isRes = activeReservedIds.has(item.youtubeId);
@@ -1435,7 +1471,7 @@
 
     function reserveFromTopSongs(ytId, btn) {
       if (!activeRoomId) return alert("Start Hosting or Join a room first!");
-      const song = latestTopSongs.find(function(x) { return x.youtubeId === ytId; });
+      const song = latestTopSongs.find(function (x) { return x.youtubeId === ytId; });
       if (!song || activeReservedIds.has(ytId)) return;
       activeReservedIds.add(ytId);
       btn.textContent = "✓ Reserved";
@@ -1462,7 +1498,7 @@
       try {
         const res = await fetch("/api/search?q=" + encodeURIComponent(q));
         const list = await res.json();
-        const available = list.filter(function(v) { return !activeReservedIds.has(v.youtubeId); });
+        const available = list.filter(function (v) { return !activeReservedIds.has(v.youtubeId); });
         if (!available.length) return alert("No unreserved songs found—try again!");
         const pick = available[Math.floor(Math.random() * available.length)];
         socket.emit("queue:add", {
@@ -1478,13 +1514,13 @@
       } catch (e) {}
     }
 
-    socket.on("connect", function() {
+    socket.on("connect", function () {
       socket.emit("visitor:register", { visitorId: userId });
 
       if (isHostDevice && activeRoomId) {
-        socket.emit("room:reclaimHost", { roomId: activeRoomId, userId: userId }, function(res) {
+        socket.emit("room:reclaimHost", { roomId: activeRoomId, userId: userId }, function (res) {
           if (res && res.error) {
-            socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(created) {
+            socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function (created) {
               if (created && created.roomId) {
                 activeRoomId = created.roomId;
                 renderQrGraphic(activeRoomId);
@@ -1493,13 +1529,13 @@
           }
         });
       } else if (!isHostDevice && joined && activeRoomId && nickname) {
-        socket.emit("room:join", { roomId: activeRoomId, userId: userId, nickname: nickname }, function(res) {
+        socket.emit("room:join", { roomId: activeRoomId, userId: userId, nickname: nickname }, function (res) {
           if (res && !res.error) renderMobile(res);
         });
       }
     });
 
-    socket.on("stats:update", function(s) {
+    socket.on("stats:update", function (s) {
       document.getElementById("stat-daily").textContent = s.daily;
       document.getElementById("stat-weekly").textContent = s.weekly;
       document.getElementById("stat-monthly").textContent = s.monthly;
@@ -1512,7 +1548,7 @@
       const locDiv = document.getElementById("visitor-locations-list");
       if (locDiv) {
         locDiv.innerHTML = (s.locations && s.locations.length)
-          ? s.locations.map(function(item, idx) {
+          ? s.locations.map(function (item, idx) {
               return '<div class="queue-row"><div class="queue-text"><strong>#' + (idx + 1) + ' ' + escHtml(item.flag) + ' ' + escHtml(item.nation) + '</strong></div><span class="singer-pill">' + Number(item.count || 0) + (item.count === 1 ? ' visitor' : ' visitors') + '</span></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No visitor locations recorded yet</small>';
@@ -1525,7 +1561,7 @@
       else drawer.classList.toggle("hidden");
     }
 
-    document.addEventListener("click", function(e) {
+    document.addEventListener("click", function (e) {
       const nav = document.querySelector(".top-nav");
       if (nav && !nav.contains(e.target)) toggleDrawer(false);
     });
@@ -1535,7 +1571,7 @@
     function navigateTo(viewName) {
       const target = ALL_VIEWS.includes(viewName) ? viewName : "stage";
       toggleDrawer(false);
-      ALL_VIEWS.forEach(function(v) {
+      ALL_VIEWS.forEach(function (v) {
         const viewEl = document.getElementById("view-" + v);
         const navEl = document.getElementById("nav-" + v);
         if (viewEl) viewEl.classList.toggle("hidden", v !== target);
@@ -1548,7 +1584,7 @@
         document.getElementById("mobile-view").classList.toggle("hidden", isHostDevice);
       }
       if (target === "topsongs" || target === "visitors") socket.emit("stats:get");
-      if (target === "qr" && activeRoomId) renderQrGraphic(activeRoomId);
+      if (target === "qr" && activeRoomId) ensureQrTabRendered();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1586,23 +1622,47 @@
       el.textContent = emoji;
       el.style.left = (10 + Math.random() * 75) + "%";
       layer.appendChild(el);
-      setTimeout(function() { el.remove(); }, 2600);
+      setTimeout(function () { el.remove(); }, 2600);
+    }
+
+    // --- LAZY QR CODE GENERATION ---
+    function ensureQrTabRendered() {
+      if (!activeRoomId || !lastQrUrl || !window.QRCode) return;
+      if (qrTabRenderedFor === lastQrUrl) return;
+      const box = document.getElementById("qr-box");
+      if (!box) return;
+      box.innerHTML = "";
+      new QRCode(box, { text: lastQrUrl, width: 170, height: 170 });
+      qrTabRenderedFor = lastQrUrl;
+    }
+
+    function ensureLargeQrRendered() {
+      if (!activeRoomId || !lastQrUrl || !window.QRCode) return;
+      if (largeQrRenderedFor === lastQrUrl) return;
+      const largeQrBox = document.getElementById("large-qr-canvas");
+      const largeQrCodeText = document.getElementById("large-qr-code-text");
+      if (!largeQrBox || !largeQrCodeText) return;
+      largeQrBox.innerHTML = "";
+      new QRCode(largeQrBox, { text: lastQrUrl, width: 280, height: 280 });
+      largeQrCodeText.textContent = activeRoomId;
+      largeQrRenderedFor = lastQrUrl;
     }
 
     function renderQrGraphic(code) {
       document.getElementById("qr-tab-code").textContent = code;
-      const url = window.location.origin + "?room=" + code + "&t=" + Date.now();
+      lastQrUrl = window.location.origin + "?room=" + code + "&t=" + Date.now();
+      qrTabRenderedFor = null;
+      largeQrRenderedFor = null;
 
-      const box = document.getElementById("qr-box");
-      box.innerHTML = "";
-      new QRCode(box, { text: url, width: 170, height: 170 });
-
-      const largeQrBox = document.getElementById("large-qr-canvas");
-      const largeQrCodeText = document.getElementById("large-qr-code-text");
-      if (largeQrBox && largeQrCodeText) {
-        largeQrBox.innerHTML = "";
-        new QRCode(largeQrBox, { text: url, width: 280, height: 280 });
-        largeQrCodeText.textContent = code;
+      // Only render the visible QR tab if user is currently on it
+      const qrView = document.getElementById("view-qr");
+      if (qrView && !qrView.classList.contains("hidden")) {
+        ensureQrTabRendered();
+      }
+      // Only render the large QR modal if currently open
+      const largeModal = document.getElementById("large-qr-modal");
+      if (largeModal && !largeModal.classList.contains("hidden")) {
+        ensureLargeQrRendered();
       }
 
       if (!isHostDevice) return;
@@ -1610,9 +1670,9 @@
       document.getElementById("host-mini-code").textContent = code;
       const idleQrBox = document.getElementById("stage-idle-qr");
       const idleCodeText = document.getElementById("stage-idle-code");
-      if (idleQrBox && idleCodeText) {
+      if (idleQrBox && idleCodeText && window.QRCode) {
         idleQrBox.innerHTML = "";
-        new QRCode(idleQrBox, { text: url, width: 120, height: 120 });
+        new QRCode(idleQrBox, { text: lastQrUrl, width: 120, height: 120 });
         idleCodeText.textContent = code;
       }
       syncStageQrVisibility();
@@ -1620,12 +1680,12 @@
 
     function refreshHostQr() {
       if (!activeRoomId) return alert("Tap Start Hosting on the Stage tab first.");
-      socket.emit("room:refresh", { roomId: activeRoomId }, function(res) {
+      socket.emit("room:refresh", { roomId: activeRoomId }, function (res) {
         if (res && res.roomId) {
           renderQrGraphic(res.roomId);
           const btn = document.getElementById("refresh-qr-btn");
           btn.textContent = "✅ Refreshed!";
-          setTimeout(function() { btn.textContent = "🔄 Refresh QR (Keep Songs & Guests)"; }, 1500);
+          setTimeout(function () { btn.textContent = "🔄 Refresh QR (Keep Songs & Guests)"; }, 1500);
         }
       });
     }
@@ -1657,9 +1717,9 @@
     }
 
     function renderSearchResultsHtml(list, handlerName) {
-      const filtered = list.filter(function(v) { return !blockedYoutubeIds.has(v.youtubeId); });
+      const filtered = list.filter(function (v) { return !blockedYoutubeIds.has(v.youtubeId); });
       if (!filtered.length) return '<small style="color:#94a3b8;">No playable karaoke videos found</small>';
-      return filtered.map(function(v) {
+      return filtered.map(function (v) {
         const safeId = escHtml(v.youtubeId);
         const safeTitle = escHtml(v.title);
         const safeDur = escHtml(v.duration);
@@ -1690,7 +1750,7 @@
       currentYoutubeId = track.youtubeId;
       isLoadingTrack = !startPaused;
       isStageVideoPlaying = !startPaused;
-      if (!startPaused) setTimeout(function() { isLoadingTrack = false; }, 2500);
+      if (!startPaused) setTimeout(function () { isLoadingTrack = false; }, 2500);
       nowSingingText = (startPaused ? "⏸ Paused: " : "🎤 Now Singing: ") + track.title + " (" + track.nickname + ")";
       tickerStep = 0;
       updateStatusTicker(true);
@@ -1717,14 +1777,14 @@
       }
       const currentSelect = document.getElementById("transfer-target-select");
       const prevValue = currentSelect ? currentSelect.value : "";
-      const optionsHtml = guests.map(function(g) {
+      const optionsHtml = guests.map(function (g) {
         const selectedAttr = g.socketId === prevValue ? " selected" : "";
         return '<option value="' + escHtml(g.socketId) + '"' + selectedAttr + '>' + escHtml(g.nickname) + ' (ID: ' + escHtml(g.userId) + ')</option>';
       }).join("");
       area.innerHTML =
         '<div style="display:flex;gap:8px;align-items:center;">' +
-          '<select id="transfer-target-select" style="flex:1;">' + optionsHtml + '</select>' +
-          '<button class="btn btn-gold" onclick="confirmTransferHost()">👑 Transfer Host</button>' +
+        '<select id="transfer-target-select" style="flex:1;">' + optionsHtml + '</select>' +
+        '<button class="btn btn-gold" onclick="confirmTransferHost()">👑 Transfer Host</button>' +
         '</div>';
     }
 
@@ -1735,7 +1795,7 @@
       const targetSocketId = sel.value;
       const targetLabel = sel.options[sel.selectedIndex].text;
       if (!confirm("Transfer Host Device control to " + targetLabel + "? The video will pause immediately so they can press Play.")) return;
-      socket.emit("room:transferHost", { roomId: activeRoomId, targetSocketId: targetSocketId }, function(res) {
+      socket.emit("room:transferHost", { roomId: activeRoomId, targetSocketId: targetSocketId }, function (res) {
         if (res && res.error) alert(res.error);
       });
     }
@@ -1749,14 +1809,14 @@
     function respondHostElection(accept) {
       hideHostElectionModal();
       if (!activeRoomId) return;
-      socket.emit("host:electionResponse", { roomId: activeRoomId, accept: Boolean(accept) }, function(res) {
+      socket.emit("host:electionResponse", { roomId: activeRoomId, accept: Boolean(accept) }, function (res) {
         if (res && res.error) {
           alert(res.error);
         }
       });
     }
 
-    socket.on("host:electionPrompt", function(data) {
+    socket.on("host:electionPrompt", function (data) {
       if (isHostDevice || !activeRoomId || data.roomId !== activeRoomId) return;
       const modal = document.getElementById("host-election-modal");
       const desc = document.getElementById("election-desc");
@@ -1766,11 +1826,11 @@
       if (modal) modal.classList.remove("hidden");
     });
 
-    socket.on("host:electionClosed", function() {
+    socket.on("host:electionClosed", function () {
       hideHostElectionModal();
     });
 
-    socket.on("host:roleChanged", function(data) {
+    socket.on("host:roleChanged", function (data) {
       hideHostElectionModal();
       const modal = document.getElementById("large-qr-modal");
       if (modal) modal.classList.add("hidden");
@@ -1815,7 +1875,7 @@
       }
     });
 
-    socket.on("room:closed", function(d) {
+    socket.on("room:closed", function (d) {
       hideHostElectionModal();
       const modal = document.getElementById("large-qr-modal");
       if (modal) modal.classList.add("hidden");
@@ -1824,27 +1884,27 @@
       window.location.href = window.location.pathname;
     });
 
-    socket.on("player:load", function(payload) {
+    socket.on("player:load", function (payload) {
       if (!isHostDevice) return;
       const track = payload && payload.track !== undefined ? payload.track : payload;
       const startPaused = Boolean(payload && payload.startPaused);
       loadTrackOnHostStage(track, startPaused);
     });
 
-    socket.on("player:command", function(d) {
+    socket.on("player:command", function (d) {
       if (!isHostDevice) return;
       applyLocalPlayerAction(d.action);
     });
 
-    socket.on("party:reaction", function(d) {
+    socket.on("party:reaction", function (d) {
       if (isHostDevice) spawnFloater(d.emoji);
     });
 
-    socket.on("party:sfx", function(d) {
+    socket.on("party:sfx", function (d) {
       if (isHostDevice && d && d.sfx) playPartySfx(d.sfx);
     });
 
-    socket.on("room:state", function(d) {
+    socket.on("room:state", function (d) {
       syncReservedIds(d);
       if (isHostDevice) {
         renderTransferGuests(d.guests || []);
@@ -1860,7 +1920,7 @@
           updateStatusTicker(true);
         }
         document.getElementById("host-queue-list").innerHTML = d.queue.length
-          ? d.queue.map(function(item, i) {
+          ? d.queue.map(function (item, i) {
               return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div></div>';
             }).join("")
           : '<small style="color:#94a3b8;">No songs reserved</small>';
@@ -1869,7 +1929,7 @@
       }
     });
 
-    document.getElementById("host-search-form").onsubmit = async function(e) {
+    document.getElementById("host-search-form").onsubmit = async function (e) {
       e.preventDefault();
       if (!activeRoomId) return alert("Tap Start Hosting first!");
       const inp = document.getElementById("host-search-input");
@@ -1883,7 +1943,7 @@
       div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
     };
 
-    document.getElementById("search-form").onsubmit = async function(e) {
+    document.getElementById("search-form").onsubmit = async function (e) {
       e.preventDefault();
       const inp = document.getElementById("search-input");
       const q = inp.value.trim();
@@ -1906,14 +1966,14 @@
       document.getElementById("host-view").classList.remove("hidden");
 
       const startBtn = document.getElementById("start-host-btn");
-      startBtn.onclick = function() {
+      startBtn.onclick = function () {
         startBtn.disabled = true;
         startBtn.textContent = "⏳ Starting Room...";
         if (ytApiReady || (window.YT && window.YT.Player)) {
           createYtPlayerInstance();
         }
-        const createRoomNow = function() {
-          socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function(res) {
+        const createRoomNow = function () {
+          socket.emit("room:create", { userId: userId, nickname: nickname || "Host Device" }, function (res) {
             startBtn.disabled = false;
             startBtn.textContent = "✨ Start Hosting";
             if (!res || !res.roomId) {
@@ -1939,7 +1999,7 @@
     }
 
     function hostReserveSong(ytId, btn) {
-      const s = hostSearchCache.find(function(x) { return x.youtubeId === ytId; });
+      const s = hostSearchCache.find(function (x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
@@ -1985,8 +2045,8 @@
         nickname = val;
         localStorage.setItem("k_nick", nickname);
 
-        const sendJoin = function() {
-          socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function(res) {
+        const sendJoin = function () {
+          socket.emit("room:join", { roomId: code, userId: userId, nickname: nickname }, function (res) {
             joinBtn.disabled = false;
             joinBtn.textContent = "Join Room";
             if (!res || res.error) {
@@ -2016,7 +2076,7 @@
         }
       }
 
-      document.getElementById("join-btn").onclick = function() { attemptJoin(false); };
+      document.getElementById("join-btn").onclick = function () { attemptJoin(false); };
 
       if (nickname && prefillCode && prefillCode.length === 6) {
         attemptJoin(true);
@@ -2045,7 +2105,7 @@
         video.srcObject = qrStream; await video.play();
         document.getElementById("scanner-wrap").classList.remove("hidden");
         const detector = new BarcodeDetector({ formats: ["qr_code"] });
-        const scanLoop = async function() {
+        const scanLoop = async function () {
           if (!qrStream) return;
           try {
             const codes = await detector.detect(video);
@@ -2069,12 +2129,12 @@
     }
 
     function stopQrScanner() {
-      if (qrStream) { qrStream.getTracks().forEach(function(t) { t.stop(); }); qrStream = null; }
+      if (qrStream) { qrStream.getTracks().forEach(function (t) { t.stop(); }); qrStream = null; }
       document.getElementById("scanner-wrap").classList.add("hidden");
     }
 
     function queueSong(ytId, btn) {
-      const s = searchCache.find(function(x) { return x.youtubeId === ytId; });
+      const s = searchCache.find(function (x) { return x.youtubeId === ytId; });
       if (!s || activeReservedIds.has(s.youtubeId)) return;
       activeReservedIds.add(s.youtubeId);
       btn.textContent = "✓ Reserved";
@@ -2099,13 +2159,36 @@
       const statusPrefix = d.isPaused ? "⏸ Paused: " : "";
       document.getElementById("mob-now-playing").textContent = d.nowPlaying ? statusPrefix + d.nowPlaying.title + " — " + d.nowPlaying.nickname : "Nothing playing";
       document.getElementById("mob-queue-list").innerHTML = d.queue.length
-        ? d.queue.map(function(item, i) {
+        ? d.queue.map(function (item, i) {
             const safeItemId = escHtml(item.id);
             return '<div class="queue-row"><div class="queue-text"><strong>#' + (i + 1) + ' ' + escHtml(item.title) + '</strong><br/><span class="singer-pill">🎤 ' + escHtml(item.nickname) + '</span></div>' + (item.userId === userId ? '<button class="btn btn-danger" onclick="removeItem(\'' + safeItemId + '\')">Remove</button>' : '') + '</div>';
           }).join("")
         : '<small style="color:#94a3b8;">No songs reserved</small>';
     }
+
+    document.getElementById("contact-form").onsubmit = async function (e) {
+      e.preventDefault();
+      const name = document.getElementById("contact-name").value.trim();
+      const email = document.getElementById("contact-email").value.trim();
+      const topic = document.getElementById("contact-topic").value;
+      const message = document.getElementById("contact-msg").value.trim();
+      if (!name || !message) return;
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name, email: email, topic: topic, message: message })
+        });
+        if (res.ok) {
+          document.getElementById("contact-form").reset();
+          document.getElementById("contact-sent-banner").classList.remove("hidden");
+        } else {
+          alert("Could not send message right now. Please try again.");
+        }
+      } catch (err) {
+        alert("Network error. Please try again.");
+      }
+    };
   </script>
-  <script src="/stage-addons.js"></script>
 </body>
 </html>
