@@ -7,8 +7,19 @@ const { Server } = require('socket.io');
 const cors = require('cors');
 const yts = require('yt-search');
 
+let compression = null;
+try {
+  compression = require('compression');
+} catch (e) {
+  console.warn('Optional dependency "compression" not installed. Run "npm install compression" for gzip/brotli support.');
+}
+
 const app = express();
 app.set('trust proxy', 1);
+
+if (compression) {
+  app.use(compression());
+}
 
 const ALLOWED_ORIGINS = [
   'https://singbarkada.online',
@@ -29,7 +40,15 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve static assets with caching for non-HTML files
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d',
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -54,6 +73,19 @@ const MAX_TOP_SEARCHES = 500;
 const YT_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// Performance caches
+const SEARCH_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
+const MAX_SEARCH_CACHE = 300;
+const searchCache = new Map();
+
+const EMBED_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const MAX_EMBED_CACHE = 2000;
+const embeddableCache = new Map();
+
+let cachedStatsSummary = null;
+let cachedStatsSummaryAt = 0;
+const STATS_SUMMARY_TTL_MS = 10 * 1000; // 10 seconds
+
 let statsData = {
   visitors: {},
   topSongs: {},
@@ -65,6 +97,8 @@ let statsData = {
 let statsLoadedFromCloud = false;
 let lastDbError = null;
 let saveQueue = Promise.resolve();
+let saveTimer = null;
+let statsDirty = false;
 const ipGeoCache = new Map();
 
 // --- LIGHTWEIGHT IN-MEMORY RATE LIMITER ---
@@ -211,7 +245,7 @@ function normalizeLoadedStats(parsed) {
 
 async function loadStats(force = false) {
   if (statsLoadedFromCloud && !force) {
-    if (pruneExpiredData()) await saveStats();
+    if (pruneExpiredData()) scheduleSaveStats();
     return;
   }
   if (UPSTASH_URL && UPSTASH_TOKEN) {
@@ -225,23 +259,26 @@ async function loadStats(force = false) {
           lastDbError = 'Invalid JSON in Redis key';
         }
       }
-      if (pruneExpiredData()) await saveStats();
+      if (pruneExpiredData()) scheduleSaveStats();
       return;
     }
   }
   try {
     if (fs.existsSync(STATS_FILE)) {
-      statsData = normalizeLoadedStats(JSON.parse(fs.readFileSync(STATS_FILE, 'utf8')));
+      const rawFile = await fs.promises.readFile(STATS_FILE, 'utf8');
+      statsData = normalizeLoadedStats(JSON.parse(rawFile));
       pruneExpiredData();
     }
   } catch (e) {}
 }
 
-function saveStats() {
+function flushSaveStats() {
+  if (!statsDirty) return saveQueue;
+  statsDirty = false;
   saveQueue = saveQueue.then(async () => {
     pruneExpiredData();
     const serialized = JSON.stringify(statsData);
-    try { fs.writeFileSync(STATS_FILE, serialized); } catch (e) {}
+    try { await fs.promises.writeFile(STATS_FILE, serialized, 'utf8'); } catch (e) {}
     if (UPSTASH_URL && UPSTASH_TOKEN) {
       await upstashCmd(['SET', REDIS_KEY, serialized]);
     }
@@ -249,10 +286,29 @@ function saveStats() {
   return saveQueue;
 }
 
+function scheduleSaveStats(immediate = false) {
+  statsDirty = true;
+  cachedStatsSummaryAt = 0; // invalidate summary cache on mutation
+  if (immediate) {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    return flushSaveStats();
+  }
+  if (!saveTimer) {
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      flushSaveStats();
+    }, 5000);
+  }
+  return Promise.resolve();
+}
+
 async function mutateStats(mutatorFn) {
   await loadStats(true);
   await mutatorFn(statsData);
-  await saveStats();
+  await scheduleSaveStats(true);
 }
 
 function extractClientIp(socket) {
@@ -363,7 +419,7 @@ async function recordVisitor(visitorId, socket, clientIp) {
     flag: nation ? nation.flag : '🌍'
   };
 
-  await saveStats();
+  scheduleSaveStats();
 }
 
 async function recordPlayedSong(song) {
@@ -374,25 +430,28 @@ async function recordPlayedSong(song) {
   entry.title = cleanTitle;
   entry.count += 1;
   statsData.topSongs[song.youtubeId] = entry;
-  await saveStats();
+  scheduleSaveStats();
 }
 
-async function recordSearchQuery(rawQuery) {
+function recordSearchQueryAsync(rawQuery) {
   const clean = String(rawQuery || '').trim().replace(/\s+/g, ' ').slice(0, 100);
   if (!clean || clean.length < 2) return;
-  await loadStats();
   const key = clean.toLowerCase();
   const entry = statsData.topSearches[key] || { query: clean, count: 0, lastSearched: 0 };
   entry.query = clean;
   entry.count += 1;
   entry.lastSearched = Date.now();
   statsData.topSearches[key] = entry;
-  await saveStats();
+  scheduleSaveStats();
 }
 
-function getStatsSummary() {
-  pruneExpiredData();
+function getStatsSummary(force = false) {
   const now = Date.now();
+  if (!force && cachedStatsSummary && (now - cachedStatsSummaryAt) < STATS_SUMMARY_TTL_MS) {
+    return { ...cachedStatsSummary, online: io.engine.clientsCount };
+  }
+
+  pruneExpiredData();
   const dayStart = getManilaDayStartMs(now);
   const mondayStart = getManilaMondayStartMs(now);
   const monthCutoff = now - THIRTY_DAYS_MS;
@@ -426,7 +485,7 @@ function getStatsSummary() {
   const locations = Array.from(nationMap.values())
     .sort((a, b) => b.count - a.count || b.lastSeen - a.lastSeen);
 
-  return {
+  cachedStatsSummary = {
     daily,
     weekly,
     monthly,
@@ -435,10 +494,13 @@ function getStatsSummary() {
     locations,
     stageNews: (statsData.stageNews || '').trim()
   };
+  cachedStatsSummaryAt = now;
+  return cachedStatsSummary;
 }
 
 async function markVideoBlocked(youtubeId) {
   if (!YT_ID_REGEX.test(youtubeId)) return;
+  embeddableCache.set(youtubeId, { ok: false, ts: Date.now() });
   await mutateStats((data) => {
     if (!data.blockedVideos.includes(youtubeId)) {
       data.blockedVideos.push(youtubeId);
@@ -452,6 +514,12 @@ async function markVideoBlocked(youtubeId) {
 async function isEmbeddable(youtubeId) {
   if (!YT_ID_REGEX.test(youtubeId)) return false;
   if (statsData.blockedVideos.includes(youtubeId)) return false;
+
+  const cached = embeddableCache.get(youtubeId);
+  if (cached && (Date.now() - cached.ts) < EMBED_CACHE_TTL_MS) {
+    return cached.ok;
+  }
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
@@ -464,7 +532,13 @@ async function isEmbeddable(youtubeId) {
       await markVideoBlocked(youtubeId);
       return false;
     }
-    return res.ok;
+    const ok = res.ok;
+    if (embeddableCache.size >= MAX_EMBED_CACHE) {
+      const oldestKey = embeddableCache.keys().next().value;
+      if (oldestKey) embeddableCache.delete(oldestKey);
+    }
+    embeddableCache.set(youtubeId, { ok, ts: Date.now() });
+    return ok;
   } catch (e) {
     return true;
   }
@@ -522,7 +596,7 @@ app.post('/api/contact', rateLimitMiddleware('contact', 5, 10 * 60 * 1000), asyn
 app.get('/api/admin/overview', rateLimitMiddleware('admin', 30, 60 * 1000), requireAdminAuth, async (req, res) => {
   await loadStats(true);
   const ping = await upstashCmd(['PING']);
-  const summary = getStatsSummary();
+  const summary = getStatsSummary(true);
 
   const topSearches = Object.values(statsData.topSearches || {})
     .sort((a, b) => b.count - a.count || (b.lastSearched || 0) - (a.lastSearched || 0))
@@ -545,7 +619,7 @@ app.post('/api/admin/news', rateLimitMiddleware('admin', 30, 60 * 1000), require
     data.stageNews = newsText;
   });
   io.emit('news:update', { news: newsText });
-  io.emit('stats:update', getStatsSummary());
+  io.emit('stats:update', getStatsSummary(true));
   res.json({ ok: true, news: newsText });
 });
 
@@ -850,7 +924,7 @@ async function playNextFifo(roomId) {
   room.lastAdvanceAt = Date.now();
   room.isPaused = false;
   room.nowPlaying = room.queue.length > 0 ? room.queue.shift() : null;
-  if (room.nowPlaying) await recordPlayedSong(room.nowPlaying);
+  if (room.nowPlaying) recordPlayedSong(room.nowPlaying);
 
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
@@ -867,7 +941,14 @@ app.get('/api/search', rateLimitMiddleware('search', 25, 60 * 1000), async (req,
   const q = String(req.query.q || '').trim().slice(0, 100);
   if (!q) return res.json([]);
   try {
-    await recordSearchQuery(q);
+    recordSearchQueryAsync(q);
+    const cacheKey = q.toLowerCase();
+    const cached = searchCache.get(cacheKey);
+    if (cached && (Date.now() - cached.ts) < SEARCH_CACHE_TTL_MS) {
+      const filtered = cached.data.filter(v => !statsData.blockedVideos.includes(v.youtubeId));
+      return res.json(filtered);
+    }
+
     const result = await yts(q.toLowerCase().includes('karaoke') ? q : q + ' karaoke');
     const candidates = result.videos
       .filter(v => YT_ID_REGEX.test(v.videoId) && !statsData.blockedVideos.includes(v.videoId))
@@ -886,6 +967,12 @@ app.get('/api/search', rateLimitMiddleware('search', 25, 60 * 1000), async (req,
         duration: String(v.timestamp || '').slice(0, 20),
         thumbnail: String(v.thumbnail || '')
       }));
+
+    if (searchCache.size >= MAX_SEARCH_CACHE) {
+      const oldestKey = searchCache.keys().next().value;
+      if (oldestKey) searchCache.delete(oldestKey);
+    }
+    searchCache.set(cacheKey, { data: playable, ts: Date.now() });
 
     res.json(playable);
   } catch (err) {
