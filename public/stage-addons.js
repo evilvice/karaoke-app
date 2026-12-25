@@ -9,8 +9,7 @@
     if (existing) return existing;
 
     var host =
-      document.querySelector('#host-view .stage-column') ||
-      document.getElementById('stage') ||
+      document.getElementById('view-stage') ||
       document.getElementById('mobile-view') ||
       document.body;
 
@@ -29,8 +28,7 @@
       'font-size:0.84rem',
       'font-weight:700',
       'overflow:hidden',
-      'white-space:nowrap',
-      'text-overflow:ellipsis'
+      'white-space:nowrap'
     ].join(';');
 
     if (host.firstChild) {
@@ -46,11 +44,32 @@
     var el = ensureBannerElement();
     if (!clean) {
       el.textContent = '';
+      el.removeAttribute('data-news');
       el.classList.add('hidden');
       return;
     }
-    el.textContent = clean;
     el.classList.remove('hidden');
+    // Same message again: leave the scroll running instead of restarting it
+    if (el.getAttribute('data-news') === clean) return;
+    el.setAttribute('data-news', clean);
+    addMarqueeStyle();
+    var track = document.createElement('span');
+    track.className = 'sb-news-track';
+    track.textContent = clean;
+    track.style.animationDuration = Math.max(10, Math.round(clean.length / 6)) + 's';
+    el.textContent = '';
+    el.appendChild(track);
+  }
+
+  function addMarqueeStyle() {
+    if (document.getElementById('sb-news-style')) return;
+    var style = document.createElement('style');
+    style.id = 'sb-news-style';
+    style.textContent =
+      '.sb-news-track{display:inline-block;min-width:100%;padding-left:100%;' +
+      'box-sizing:content-box;animation:sb-news-scroll linear infinite}' +
+      '@keyframes sb-news-scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}';
+    document.head.appendChild(style);
   }
 
   function attachSocketListener() {

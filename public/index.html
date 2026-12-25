@@ -222,7 +222,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -855,6 +855,7 @@
       reconnectionDelayMax: 5000,
       timeout: 30000
     });
+    window.__sbSocket = socket;
     const params = new URLSearchParams(window.location.search);
     const roomParam = (params.get("room") || "").toUpperCase().trim();
     const modeParam = params.get("mode");
@@ -951,29 +952,19 @@
           timerId = setInterval(spawnInwardNote, 750);
         }
 
-        function stopNotes() {
-          if (!timerId) return;
-          clearInterval(timerId);
-          timerId = null;
-        }
-
         input.addEventListener("focus", function () {
           input.value = "";
           input.setAttribute("placeholder", "");
-          startNotes();
         });
 
         input.addEventListener("blur", function () {
           if (!input.value.trim()) {
             input.setAttribute("placeholder", defaultPlaceholder);
           }
-          stopNotes();
         });
 
-        wrap.addEventListener("mouseenter", startNotes);
-        wrap.addEventListener("mouseleave", function () {
-          if (document.activeElement !== input) stopNotes();
-        });
+        // Notes float all the time, not only while the box is tapped
+        startNotes();
       });
     })();
 
@@ -1939,6 +1930,7 @@
       const div = document.getElementById("host-search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
+      if (!res.ok) { div.innerHTML = '<small style="color:#f87171;">Search failed. Wait a minute and try again.</small>'; return; }
       hostSearchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
     };
@@ -1952,6 +1944,7 @@
       const div = document.getElementById("search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
+      if (!res.ok) { div.innerHTML = '<small style="color:#f87171;">Search failed. Wait a minute and try again.</small>'; return; }
       searchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
     };
@@ -2190,6 +2183,6 @@
       }
     };
   </script>
-  <script src="/stage-addons.js" defer></script>
+  <script src="/stage-addons.js?v=2" defer></script>
 </body>
 </html>
