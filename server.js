@@ -60,7 +60,7 @@ const io = new Server(server, {
 // --- UPSTASH REDIS + LOCAL FALLBACK STORAGE ---
 const UPSTASH_URL = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const UPSTASH_TOKEN = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || 'barkada2026').trim();
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
 const REDIS_KEY = 'singbarkada_stats_v3';
 const STATS_FILE = path.join(__dirname, 'visitor-stats.json');
 
@@ -243,33 +243,33 @@ function normalizeLoadedStats(parsed) {
   };
 }
 
-async function loadStats(force = false) {
-  if (statsLoadedFromCloud && !force) {
+async function loadStats() {
+  // Single server instance: once loaded, memory is the source of truth
+  if (statsLoadedFromCloud) {
     if (pruneExpiredData()) scheduleSaveStats();
     return;
   }
-  if (UPSTASH_URL && UPSTASH_TOKEN) {
+  const useCloud = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+  if (useCloud) {
     const raw = await upstashCmd(['GET', REDIS_KEY]);
-    if (raw !== null) {
-      statsLoadedFromCloud = true;
-      if (raw) {
-        try {
-          statsData = normalizeLoadedStats(JSON.parse(raw));
-        } catch (e) {
-          lastDbError = 'Invalid JSON in Redis key';
-        }
+    if (raw) {
+      try {
+        statsData = normalizeLoadedStats(JSON.parse(raw));
+        statsLoadedFromCloud = true;
+      } catch (e) {
+        lastDbError = 'Invalid JSON in Redis key';
       }
-      if (pruneExpiredData()) scheduleSaveStats();
       return;
     }
+    if (!lastDbError) statsLoadedFromCloud = true; // key does not exist yet
   }
   try {
     if (fs.existsSync(STATS_FILE)) {
-      const rawFile = await fs.promises.readFile(STATS_FILE, 'utf8');
-      statsData = normalizeLoadedStats(JSON.parse(rawFile));
+      statsData = normalizeLoadedStats(JSON.parse(await fs.promises.readFile(STATS_FILE, 'utf8')));
       pruneExpiredData();
     }
   } catch (e) {}
+  if (!useCloud) statsLoadedFromCloud = true;
 }
 
 function flushSaveStats() {
@@ -279,7 +279,7 @@ function flushSaveStats() {
     pruneExpiredData();
     const serialized = JSON.stringify(statsData);
     try { await fs.promises.writeFile(STATS_FILE, serialized, 'utf8'); } catch (e) {}
-    if (UPSTASH_URL && UPSTASH_TOKEN) {
+    if (statsLoadedFromCloud && UPSTASH_URL && UPSTASH_TOKEN) {
       await upstashCmd(['SET', REDIS_KEY, serialized]);
     }
   }).catch(() => {});
@@ -671,36 +671,6 @@ app.get('/sitemap.xml', (req, res) => {
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-  <url>
-    <loc>${baseUrl}/?view=about</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/?view=howto</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/?view=topsongs</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/?view=privacy</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
-    <loc>${baseUrl}/?view=terms</loc>
-    <lastmod>${lastMod}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
 </urlset>`
   );
 });
@@ -733,6 +703,7 @@ const hostGraceTimers = new Map();
 const hostElectionTimers = new Map();
 const HOST_DISCONNECT_GRACE_MS = 12000;
 const HOST_ELECTION_TIMEOUT_MS = 20000;
+const HOST_ALONE_GRACE_MS = 10 * 60 * 1000; // host switched apps or locked phone before anyone joined
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -760,6 +731,12 @@ function clearRoomTimers(roomId) {
     clearTimeout(hostElectionTimers.get(roomId));
     hostElectionTimers.delete(roomId);
   }
+}
+
+function sendPendingTrack(room) {
+  if (!room.pendingHostLoad) return;
+  room.pendingHostLoad = false;
+  io.to(room.hostSocketId).emit('player:load', { track: room.nowPlaying, startPaused: false });
 }
 
 function broadcastRoomState(roomId) {
@@ -873,7 +850,7 @@ function handleParticipantDeparture(socket, roomId, immediateFailover) {
     room.participants.delete(socket.id);
     const remainingGuestsNow = getConnectedGuestsList(room);
 
-    if (remainingGuestsNow.length === 0) {
+    if (remainingGuestsNow.length === 0 && immediateFailover) {
       closeRoomPermanently(roomId, 'Host Device closed the room.');
       return;
     }
@@ -894,7 +871,7 @@ function handleParticipantDeparture(socket, roomId, immediateFailover) {
         currentRoom.hostUserId = null;
         startHostElectionOrFailover(roomId, prevHostName);
       }
-    }, HOST_DISCONNECT_GRACE_MS);
+    }, remainingGuestsNow.length === 0 ? HOST_ALONE_GRACE_MS : HOST_DISCONNECT_GRACE_MS);
     hostGraceTimers.set(roomId, timer);
   } else if (room.participants.has(socket.id)) {
     room.participants.delete(socket.id);
@@ -929,6 +906,8 @@ async function playNextFifo(roomId) {
   broadcastRoomState(roomId);
   io.emit('stats:update', getStatsSummary());
 
+  // Host is away: remember to load this song when they come back
+  room.pendingHostLoad = !room.participants.has(room.hostSocketId);
   if (room.hostSocketId) {
     io.to(room.hostSocketId).emit('player:load', {
       track: room.nowPlaying,
@@ -937,7 +916,7 @@ async function playNextFifo(roomId) {
   }
 }
 
-app.get('/api/search', rateLimitMiddleware('search', 25, 60 * 1000), async (req, res) => {
+app.get('/api/search', rateLimitMiddleware('search', 120, 60 * 1000), async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 100);
   if (!q) return res.json([]);
   try {
@@ -1057,6 +1036,7 @@ io.on('connection', (socket) => {
         socket.join(existingId);
         if (cb) cb({ roomId: existingId, reclaimed: true });
         broadcastRoomState(existingId);
+        sendPendingTrack(existingRoom);
         return;
       }
     }
@@ -1099,6 +1079,7 @@ io.on('connection', (socket) => {
     socket.data.roomId = code;
     socket.join(code);
     broadcastRoomState(code);
+    sendPendingTrack(room);
     if (cb) cb({ ok: true, roomId: code });
   });
 
