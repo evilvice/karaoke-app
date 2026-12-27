@@ -4,10 +4,22 @@
   if (!location.search && location.hash !== '#sing') body.classList.add('on-home');
   function leave() { body.classList.remove('on-home'); window.scrollTo(0, 0); }
   $('start-singing').onclick = leave;
+  function closeMenu() { if (!$('nav-drawer').classList.contains('hidden')) window.toggleDrawer(false); }
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.top-nav')) closeMenu(); }, true);
+  window.addEventListener('blur', closeMenu); // tap on the video or an ad
   document.addEventListener('click', function (e) {
-    if (e.target.closest('.drawer-item')) leave();
-    if (e.target.closest('.brand-emblem, .brand-text-stack')) body.classList.add('on-home');
+    if (e.target.closest('.site-footer button, .drawer-item:not(#nav-home):not(#nav-moments)')) leave();
+    if (e.target.closest('.brand-emblem, .brand-text-stack')) window.goHome();
   });
+  window.goHome = function (section) {
+    if (!$('nav-drawer').classList.contains('hidden')) window.toggleDrawer();
+    window.navigateTo('stage');
+    body.classList.add('on-home');
+    setTimeout(function () {
+      if (section) $(section).parentNode.scrollIntoView();
+      else window.scrollTo(0, 0);
+    }, 300);
+  };
   var ad = '<body style="margin:0;text-align:center"><script>atOptions={key:"59024e7268d4a5f7f7fa204a4dbc13a8",format:"iframe",height:50,width:320,params:{}}<\/script><script data-cfasync="false" src="https://czernik.org/22/59024e7268d4a5f7f7fa204a4dbc13a8"><\/script>';
   document.querySelectorAll('.home-ad').forEach(function (f) { f.srcdoc = ad; });
   fetch('/api/home').then(function (r) { return r.json(); }).then(function (d) {
@@ -20,16 +32,6 @@
     img.src = '/api/slide/' + ids[0];
     setInterval(function () { i = (i + 1) % ids.length; img.src = '/api/slide/' + ids[i]; }, 4000);
   }).catch(function () {});
-  var socket = window.__sbSocket, bar = document.querySelector('.below-stage-bar');
-  if (socket && bar) {
-    var next = document.createElement('div');
-    next.id = 'next-song';
-    bar.after(next);
-    socket.on('room:state', function (s) {
-      var q = s && s.queue && s.queue[0];
-      next.textContent = q ? '⏭ Next Song: ' + q.title : '';
-    });
-  }
 })();
 
 (function () {

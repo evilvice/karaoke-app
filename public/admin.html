@@ -335,7 +335,7 @@
 
 <section style="max-width:640px;margin:20px auto;padding:12px">
   <h2>Home slideshow (up to 8 photos)</h2>
-  <p>Log in above first.</p>
+  
   <input type="file" id="slide-file" accept="image/*">
   <button type="button" id="slide-load">Show photos</button>
   <div id="slide-list"></div>
@@ -398,5 +398,40 @@
     });
   }
   $('mo-load').onclick = load;
+})();
+</script>
+
+<style>
+input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,#a855f7);color:#fff;border:0;border-radius:20px;padding:8px 16px;margin-right:10px;font-weight:800;cursor:pointer}
+#admin-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#admin-tabs button{background:#150a2b;color:#e2e8f0;border:1px solid #00f0ff;border-radius:20px;padding:8px 14px;font-weight:700}
+#admin-tabs button.on{background:linear-gradient(90deg,#ff007f,#a855f7);border-color:transparent}
+#dashboard-area .two-col{display:block}
+.tab-off{display:none !important}
+</style>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var dash = $('dashboard-area');
+  var card = function (id) { return $(id).closest('.card'); };
+  var slides = $('slide-list').parentNode, moments = $('mo-list').parentNode;
+  dash.append(slides, moments);
+  var tabs = [['Overview', card('ad-daily')], ['Top Played Songs', card('ad-top-songs')], ['Top Searched', card('ad-top-searches')],
+    ['Visitor Locations', card('ad-locations')], ['Home Slideshow', slides, 'slide-load'], ['Moments', moments, 'mo-load'],
+    ['Messages', card('ad-messages')], ['News', card('news-input')]];
+  var nav = document.createElement('nav');
+  nav.id = 'admin-tabs';
+  tabs.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = t[0];
+    b.onclick = function () {
+      tabs.forEach(function (o) { o[1].classList.toggle('tab-off', o !== t); });
+      Array.from(nav.children).forEach(function (n) { n.classList.toggle('on', n === b); });
+      if (t[2]) $(t[2]).click();
+    };
+    nav.appendChild(b);
+  });
+  dash.prepend(nav);
+  nav.firstChild.click();
 })();
 </script>

@@ -25,7 +25,7 @@ body.stage-fullscreen .sb-seo-title{display:none}
 
 #home{display:none;max-width:640px;width:100%;margin:0 auto;padding:12px;position:relative;z-index:1}
 body.on-home #home{display:block}
-body.on-home #view-stage,body.on-home .site-footer{display:none !important}
+body.on-home #view-stage,body.on-home #mobile-view{display:none !important}
 #home h1{font-size:1.25rem;text-align:center}
 #home h2{font-size:1.05rem;color:var(--accent-2)}
 #home-slides img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:14px;border:2px solid var(--accent-1);background:#05020c}
@@ -41,9 +41,10 @@ body.on-home #view-stage,body.on-home .site-footer{display:none !important}
 #home-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;list-style-position:inside}
 #home-top li{background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:12px;font-size:.85rem;overflow:hidden}
 #next-song{color:#fde047;font-weight:800;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#host-search-results,#search-results{max-height:340px;overflow-y:auto;overscroll-behavior:contain}
+#host-search-results,#search-results{max-height:340px;overflow-y:auto}
 
 #moments{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #moments figure{margin:0;font-size:.8rem}
 #moments img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
 #home input[type=text],#home input[type=file],#m-send{display:block;width:100%;margin:8px 0;padding:10px;border-radius:10px;color:#fff;background:rgba(255,255,255,.08);border:1px solid var(--card-border)}
+input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,#a855f7);color:#fff;border:0;border-radius:20px;padding:8px 16px;margin-right:10px;font-weight:800;cursor:pointer}

@@ -224,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=7" />
+  <link rel="stylesheet" href="/styles.css?v=9" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -405,9 +405,11 @@
       </div>
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
+        <button id="nav-home" class="drawer-item" onclick="goHome()"><span>🏠 Home</span></button>
+        <button id="nav-moments" class="drawer-item" onclick="goHome('moments')"><span>📸 Share Barkada Moments</span></button>
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
-        <button id="nav-join" class="drawer-item" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
-        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
+        <button id="nav-join" class="drawer-item" style="display:none" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
+        <button id="nav-qr" class="drawer-item" style="display:none" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
         <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
         <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors &amp; Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join &amp; Tutorials</span></button>
@@ -457,7 +459,7 @@
         <p><b>Can friends use their own phones?</b> Yes, they can scan the QR code or type the room code to join.</p>
         <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
       </section>
-      <iframe class="home-ad" title="Advertisement"></iframe>
+      
     </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
@@ -514,7 +516,7 @@
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="hostCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="sendCmd('reload')">🔄 Refresh</button>
             </div>
 
             <div id="host-search-ad" class="sb-ad-slot"></div>
@@ -573,7 +575,7 @@
               <button class="btn btn-cyan" onclick="sendCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="sendCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="sendCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="sendCmd('reload')">🔄 Refresh</button>
             </div>
             <div class="emoji-bar">
               <button class="emoji-btn" onclick="sendReaction('🔥')">🔥</button>
@@ -662,7 +664,7 @@
         <ol style="padding-left:20px;line-height:1.7;color:#e2e8f0;font-size:0.92rem;">
           <li><strong>Start Hosting:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Hosting</em> to generate your 6-character Room Code and QR code.</li>
           <li><strong>Join a Room from Any Phone:</strong> Open SingBarkada and tap <strong>Join Room</strong>, then either tap <strong>📷 Scan QR</strong> or enter your name and the <strong>6-character code</strong> from the Host stage.</li>
-          <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis &amp; soundboard cheers to the stage!</li>
+          <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🔄 <em>Refresh</em> if the video screen goes black, and send floating emojis &amp; soundboard cheers to the stage!</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
@@ -1920,6 +1922,10 @@
     });
 
     socket.on("player:command", function (d) {
+      if (d.action === "reload" && currentYoutubeId && ytPlayer && ytPlayer.loadVideoById) {
+        ytPlayer.loadVideoById(currentYoutubeId, ytPlayer.getCurrentTime() || 0);
+        return;
+      }
       if (!isHostDevice) return;
       applyLocalPlayerAction(d.action);
     });
@@ -2221,6 +2227,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=2"></script>
+<script src="/home.js?v=4"></script>
 </body>
 </html>
