@@ -644,6 +644,100 @@ function getBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
+// Home page: top songs and admin-managed slideshow
+const memSlides = new Map();
+const useRedis = () => Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+const kvGet = async (k) => (useRedis() ? upstashCmd(['GET', k]) : memSlides.get(k));
+const kvSet = async (k, v) => {
+  if (!useRedis()) { memSlides.set(k, v); return true; }
+  return (await upstashCmd(['SET', k, v])) !== null;
+};
+const slideIds = async () => JSON.parse((await kvGet('sb:slides')) || '[]');
+const adminLimit = rateLimitMiddleware('admin', 30, 60 * 1000);
+
+app.get('/api/home', async (req, res) => {
+  await loadStats();
+  const top = Object.values(statsData.topSongs || {}).sort((a, b) => b.count - a.count).slice(0, 6).map((s) => s.title);
+  res.json({ top, slides: await slideIds() });
+});
+app.get('/api/slide/:id', async (req, res) => {
+  const data = /^\d+$/.test(req.params.id) && (await kvGet('sb:slide:' + req.params.id));
+  if (!data) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=86400').type('jpeg').send(Buffer.from(data, 'base64'));
+});
+app.post('/api/admin/slides', adminLimit, requireAdminAuth, async (req, res) => {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.data || ''));
+  const ids = await slideIds();
+  if (!m || ids.length >= 8) return res.status(400).json({ error: 'JPEG only, 8 photos max' });
+  const id = String(Date.now());
+  const ok = (await kvSet('sb:slide:' + id, m[1])) && (await kvSet('sb:slides', JSON.stringify([...ids, id])));
+  res.status(ok ? 200 : 500).json({ ok });
+});
+app.delete('/api/admin/slides/:id', adminLimit, requireAdminAuth, async (req, res) => {
+  const ids = await slideIds();
+  if (!ids.includes(req.params.id)) return res.sendStatus(404);
+  await kvSet('sb:slides', JSON.stringify(ids.filter((i) => i !== req.params.id)));
+  if (useRedis()) await upstashCmd(['DEL', 'sb:slide:' + req.params.id]);
+  else memSlides.delete('sb:slide:' + req.params.id);
+  res.json({ ok: true });
+});
+
+// Barkada Moments: shared photos, admin-approved, deleted after 7 days
+const WEEK = 7 * 24 * 3600;
+let momentLock = Promise.resolve();
+const locked = (fn) => (momentLock = momentLock.then(fn, fn));
+const delKey = async (k) => (useRedis() ? upstashCmd(['DEL', k]) : memSlides.delete(k));
+const putMoment = async (id, m) => {
+  const ttl = WEEK - Math.floor((Date.now() - Number(id)) / 1000);
+  if (ttl <= 0) return false;
+  if (!useRedis()) { memSlides.set('sb:moment:' + id, JSON.stringify(m)); return true; }
+  return (await upstashCmd(['SET', 'sb:moment:' + id, JSON.stringify(m), 'EX', ttl])) !== null;
+};
+const getMoment = async (id) => {
+  if (!/^\d+$/.test(id)) return null;
+  if (Date.now() - Number(id) > WEEK * 1000) { await delKey('sb:moment:' + id); return null; }
+  const raw = await kvGet('sb:moment:' + id);
+  return raw ? JSON.parse(raw) : null;
+};
+const allMoments = async () => {
+  const ids = JSON.parse((await kvGet('sb:moments')) || '[]');
+  const list = await Promise.all(ids.map(async (id) => ({ id, ...(await getMoment(id)) })));
+  return list.filter((m) => m.data);
+};
+
+app.post('/api/moments', rateLimitMiddleware('moment', 3, 60 * 60 * 1000), async (req, res) => {
+  const { data, caption, consent } = req.body || {};
+  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || ''));
+  if (!match || consent !== true) return res.status(400).json({ error: 'Photo and consent are required.' });
+  await locked(async () => {
+    const ids = (await allMoments()).map((m) => m.id);
+    if (ids.length >= 20) return res.status(429).json({ error: 'The wall is full. Try again later.' });
+    const id = String(Date.now());
+    const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false });
+    if (ok) await kvSet('sb:moments', JSON.stringify([...ids, id]));
+    res.status(ok ? 200 : 500).json({ ok, error: ok ? undefined : 'Could not save.' });
+  }).catch(() => res.headersSent || res.sendStatus(500));
+});
+app.get('/api/moments', async (req, res) => {
+  res.json((await allMoments()).filter((m) => m.ok).map((m) => ({ id: m.id, caption: m.caption })).reverse());
+});
+app.get('/api/moments/:id', async (req, res) => {
+  const m = await getMoment(req.params.id);
+  if (!m || !m.ok) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=3600').type('jpeg').send(Buffer.from(m.data, 'base64'));
+});
+app.get('/api/admin/moments', adminLimit, requireAdminAuth, async (req, res) => res.json(await allMoments()));
+app.post('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
+  const m = await getMoment(req.params.id);
+  if (!m) return res.sendStatus(404);
+  res.json({ ok: await putMoment(req.params.id, { ...m, ok: true }) });
+});
+app.delete('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404);
+  await delKey('sb:moment:' + req.params.id);
+  res.json({ ok: true });
+});
+
 app.get('/robots.txt', (req, res) => {
   const baseUrl = getBaseUrl(req);
   res.type('text/plain');
