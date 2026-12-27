@@ -4,15 +4,17 @@
   <meta name="google-site-verification" content="0i2Euy-s-Ijm6BrEqm0NXgW-5F2Lt86di7gaRJu8IGA" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge with Friends</title>
-  <meta name="description" content="SingBarkada is 100% free to use—no subscription, no app download, and no signup required. Create an online KTV &amp; videoke room, scan a QR code from your phone, queue songs, and sing together free!" />
+  <title>Free Online Karaoke &amp; Videoke with Friends | SingBarkada</title>
+  <meta name="description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
   <link rel="canonical" href="https://singbarkada.online/" />
 
   <!-- Social & Link Preview Tags -->
-  <meta property="og:title" content="SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge" />
-  <meta property="og:description" content="Sing karaoke online 100% free with friends! No download or signup—just open a room, scan the QR code, and reserve songs from your phone." />
+  <meta property="og:title" content="Free Online Karaoke &amp; Videoke with Friends | SingBarkada" />
+  <meta property="og:description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
   <meta property="og:url" content="https://singbarkada.online/" />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SingBarkada" />
+  <meta name="twitter:card" content="summary" />
   <meta property="og:image" content="https://singbarkada.online/logo.webp" />
 
   <!-- Structured Data (WebApplication + Visible FAQPage) -->
@@ -222,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css?v=7" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -424,6 +426,39 @@
       </div>
     </nav>
 
+    <main id="home">
+      <h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
+      <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
+      <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div>
+      <iframe class="home-ad" title="Advertisement"></iframe>
+      <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
+      <section><h2>📸 Barkada Moments</h2>
+        <div id="moments"></div>
+        <input type="file" id="m-file" accept="image/*">
+        <input type="text" id="m-caption" maxlength="100" placeholder="Short caption">
+        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
+        <button type="button" id="m-send" class="btn">Share moment</button>
+        <p id="m-msg" role="status"></p>
+      </section>
+      <section><h2>How to use SingBarkada</h2><ol>
+        <li>Tap <b>Start Singing</b>, then <b>Start Hosting</b> on the TV, laptop or phone that will be the stage.</li>
+        <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
+        <li>Search a song and tap <b>Reserve</b>. No phone? Type it on the host device.</li>
+        <li>Take the mic and sing. The next song shows under the video.</li>
+        <li>Share a photo and caption under <b>Barkada Moments</b>. It appears after approval and is deleted after 7 days.</li>
+      </ol></section>
+      <section>
+        <h2>Free Online Videoke with Friends</h2>
+        <p>SingBarkada is a free online karaoke and videoke app for friends and families. Turn your TV, laptop or phone into the stage, share the room code, and reserve songs from your own phone. No app to download and no signup needed.</p>
+        <p>Perfect for birthdays, reunions, Christmas parties, fiestas and weekend bonding. Search Filipino favorites, love songs, rock anthems and pop hits, then take turns on the mic. Let’s sing!</p>
+        <h2>Frequently Asked Questions</h2>
+        <p><b>Is SingBarkada free?</b> Yes, it’s free to use and supported by ads.</p>
+        <p><b>Do I need to install an app?</b> No, it runs in your web browser.</p>
+        <p><b>Can friends use their own phones?</b> Yes, they can scan the QR code or type the room code to join.</p>
+        <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
+      </section>
+      <iframe class="home-ad" title="Advertisement"></iframe>
+    </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
         <div class="stage-column">
@@ -657,6 +692,7 @@
           <h3 style="margin:0;color:#00f0ff;">🔒 Privacy Policy</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
+        <p><b>Barkada Moments:</b> Photos and captions you share are stored on our database service, shown publicly only after approval, and deleted after 7 days. To remove one sooner, use Message Us.</p>
         <span class="legal-badge">Last Updated: December 2026</span>
         <p>Your privacy matters to us. This Privacy Policy explains what limited information <strong>SingBarkada</strong> collects, how it is used, and how third-party services operate when you use our web application.</p>
         <h4>1. Information We Store Locally &amp; Temporarily</h4>
@@ -679,6 +715,7 @@
           <h3 style="margin:0;color:#fde047;">⚖️ Terms, Disclaimer &amp; Copyright</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
+        <p><b>Barkada Moments:</b> Only share photos you have the right to post, with the consent of everyone shown (a parent’s consent for children). No indecent or harmful content. We may refuse or remove any photo.</p>
         <span class="legal-badge">YouTube API &amp; DMCA Compliance</span>
         <p>By accessing or using <strong>SingBarkada</strong>, you agree to be bound by these Terms of Use as well as the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">YouTube Terms of Service</a>.</p>
         <h4>1. Official YouTube IFrame Embedding (Disclaimer)</h4>
@@ -2183,6 +2220,7 @@
       }
     };
   </script>
-  <script src="/stage-addons.js?v=2" defer></script>
+  <script src="/stage-addons.js?v=4" defer></script>
+<script src="/home.js?v=2"></script>
 </body>
 </html>

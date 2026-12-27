@@ -332,3 +332,71 @@
   </script>
 </body>
 </html>
+
+<section style="max-width:640px;margin:20px auto;padding:12px">
+  <h2>Home slideshow (up to 8 photos)</h2>
+  <p>Log in above first.</p>
+  <input type="file" id="slide-file" accept="image/*">
+  <button type="button" id="slide-load">Show photos</button>
+  <div id="slide-list"></div>
+</section>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var auth = function () { return { 'x-admin-password': adminPass, 'Content-Type': 'application/json' }; };
+  async function load() {
+    var d = await (await fetch('/api/home')).json();
+    $('slide-list').innerHTML = '';
+    d.slides.forEach(function (id) {
+      var box = document.createElement('div'), img = new Image(), b = document.createElement('button');
+      img.src = '/api/slide/' + id; img.width = 120; b.textContent = 'Delete';
+      b.onclick = async function () { await fetch('/api/admin/slides/' + id, { method: 'DELETE', headers: auth() }); load(); };
+      box.append(img, b); $('slide-list').appendChild(box);
+    });
+  }
+  $('slide-load').onclick = load;
+  $('slide-file').onchange = async function () {
+    if (!this.files[0]) return;
+    var bmp = await createImageBitmap(this.files[0]), k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+    var c = document.createElement('canvas'), q = 0.8, data;
+    c.width = bmp.width * k; c.height = bmp.height * k;
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    do { data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 95000 && q > 0.2);
+    var r = await fetch('/api/admin/slides', { method: 'POST', headers: auth(), body: JSON.stringify({ data: data }) });
+    if (!r.ok) alert('Upload failed. Check that you are logged in and have fewer than 8 photos.');
+    this.value = ''; load();
+  };
+})();
+</script>
+
+<section style="max-width:640px;margin:20px auto;padding:12px">
+  <h2>Barkada Moments approval</h2>
+  <button type="button" id="mo-load">Show submissions</button>
+  <div id="mo-list"></div>
+</section>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  async function call(path, method) { return fetch('/api/admin/moments' + path, { method: method || 'GET', headers: { 'x-admin-password': adminPass } }); }
+  async function load() {
+    var r = await call('');
+    if (!r.ok) { $('mo-list').textContent = 'Log in first.'; return; }
+    var list = await r.json();
+    $('mo-list').textContent = list.length ? '' : 'Nothing waiting.';
+    list.forEach(function (m) {
+      var box = document.createElement('div'), img = new Image(), text = document.createElement('p');
+      img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200;
+      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption;
+      box.append(img, text);
+      [['Approve', 'POST'], ['Delete', 'DELETE']].forEach(function (a) {
+        if (m.ok && a[1] === 'POST') return;
+        var b = document.createElement('button'); b.textContent = a[0];
+        b.onclick = async function () { await call('/' + m.id, a[1]); load(); };
+        box.appendChild(b);
+      });
+      $('mo-list').appendChild(box);
+    });
+  }
+  $('mo-load').onclick = load;
+})();
+</script>
