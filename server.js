@@ -713,13 +713,13 @@ app.post('/api/moments', rateLimitMiddleware('moment', 3, 60 * 60 * 1000), async
     const ids = (await allMoments()).map((m) => m.id);
     if (ids.length >= 20) return res.status(429).json({ error: 'The wall is full. Try again later.' });
     const id = String(Date.now());
-    const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false });
+    const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false, shoutout: String(req.body.shoutout || '').slice(0, 140) });
     if (ok) await kvSet('sb:moments', JSON.stringify([...ids, id]));
     res.status(ok ? 200 : 500).json({ ok, error: ok ? undefined : 'Could not save.' });
   }).catch(() => res.headersSent || res.sendStatus(500));
 });
 app.get('/api/moments', async (req, res) => {
-  res.json((await allMoments()).filter((m) => m.ok).map((m) => ({ id: m.id, caption: m.caption })).reverse());
+  res.json((await allMoments()).filter((m) => m.ok).map((m) => ({ id: m.id, caption: m.caption, shoutout: m.shoutout })).reverse());
 });
 app.get('/api/moments/:id', async (req, res) => {
   const m = await getMoment(req.params.id);
@@ -1337,6 +1337,8 @@ io.on('connection', (socket) => {
     if (!room) return;
     if (action === 'skip') {
       await playNextFifo(roomId);
+    } else if (action === 'reload') {
+      if (room.hostSocketId) io.to(room.hostSocketId).emit('player:command', { action: 'reload' });
     } else if (action === 'pause') {
       room.isPaused = true;
       broadcastRoomState(roomId);
