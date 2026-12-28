@@ -386,7 +386,7 @@
     list.forEach(function (m) {
       var box = document.createElement('div'), img = new Image(), text = document.createElement('p');
       img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200;
-      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption;
+      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption + (m.shoutout ? ' | Shoutout: ' + m.shoutout : '');
       box.append(img, text);
       [['Approve', 'POST'], ['Delete', 'DELETE']].forEach(function (a) {
         if (m.ok && a[1] === 'POST') return;
