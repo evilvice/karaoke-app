@@ -4,6 +4,7 @@
   function show(page) {
     body.classList.toggle('on-home', page === 'home');
     body.classList.toggle('on-moments', page === 'moments');
+    loadAds();
   }
   if (!location.search) {
     if (location.hash === '#moments') show('moments');
@@ -37,7 +38,14 @@
   });
 
   var ad = '<body style="margin:0;text-align:center"><script>atOptions={key:"59024e7268d4a5f7f7fa204a4dbc13a8",format:"iframe",height:50,width:320,params:{}}<\/script><script data-cfasync="false" src="https://czernik.org/22/59024e7268d4a5f7f7fa204a4dbc13a8"><\/script>';
-  document.querySelectorAll('.home-ad').forEach(function (f) { f.srcdoc = ad; });
+  // Load a banner only once it is actually on screen, so hidden pages don't request ads
+  function loadAds() {
+    if (!ad) return;
+    document.querySelectorAll('.home-ad').forEach(function (f) {
+      if (!f.srcdoc && f.offsetParent !== null) f.srcdoc = ad;
+    });
+  }
+  loadAds();
 
   var get = function (url) { return fetch(url).then(function (r) { return r.json(); }); };
   Promise.all([get('/api/home').catch(function () { return {}; }), get('/api/moments').catch(function () { return []; })]).then(function (res) {

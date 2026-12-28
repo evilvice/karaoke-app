@@ -461,6 +461,7 @@
       <h1>📸 Barkada Moments</h1>
       <section class="share"><h2>Share your moment</h2>
         <input type="file" id="m-file" accept="image/*">
+        <iframe class="home-ad" title="Advertisement"></iframe>
         <p>Choose a background template</p>
         <div id="m-templates"></div>
         <canvas id="m-preview" hidden></canvas>
@@ -1407,7 +1408,9 @@
               }
             }
           },
-          onError: function () {
+          onError: function (e) {
+            // Only removed (100) or embed-disabled (101, 150) videos get blocked for everyone
+            if ([100, 101, 150].indexOf(e.data) === -1) return;
             embedBlockedError = true;
             updateStatusTicker(true);
             if (currentYoutubeId) {
@@ -1571,7 +1574,9 @@
         });
       } else if (!isHostDevice && joined && activeRoomId && nickname) {
         socket.emit("room:join", { roomId: activeRoomId, userId: userId, nickname: nickname }, function (res) {
-          if (res && !res.error) renderMobile(res);
+          if (res && !res.error) return renderMobile(res);
+          alert("This room has ended. Ask the Host for the new Room Code.");
+          switchRoomPrompt();
         });
       }
     });
@@ -2238,6 +2243,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=5"></script>
+<script src="/home.js?v=6"></script>
 </body>
 </html>
