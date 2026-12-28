@@ -14,6 +14,9 @@ try {
   console.warn('Optional dependency "compression" not installed. Run "npm install compression" for gzip/brotli support.');
 }
 
+// A single bad request must never take the whole server (and every room) down
+process.on('unhandledRejection', (err) => console.error('Unhandled rejection:', err));
+
 const app = express();
 app.set('trust proxy', 1);
 
@@ -437,6 +440,7 @@ function recordSearchQueryAsync(rawQuery) {
   const clean = String(rawQuery || '').trim().replace(/\s+/g, ' ').slice(0, 100);
   if (!clean || clean.length < 2) return;
   const key = clean.toLowerCase();
+  if (key in Object.prototype) return; // e.g. "__proto__" would corrupt every object
   const entry = statsData.topSearches[key] || { query: clean, count: 0, lastSearched: 0 };
   entry.query = clean;
   entry.count += 1;
@@ -1063,6 +1067,18 @@ function isSocketInRoom(socket, roomId) {
 
 io.on('connection', (socket) => {
   const clientIp = extractClientIp(socket);
+
+  // Clients can send anything: force an object payload and a real callback, and contain errors
+  const rawOn = socket.on.bind(socket);
+  socket.on = (event, handler) => rawOn(event, async (...args) => {
+    const payload = args[0] && typeof args[0] === 'object' ? args[0] : {};
+    const last = args[args.length - 1];
+    try {
+      await handler(payload, typeof last === 'function' ? last : undefined);
+    } catch (err) {
+      console.error('Socket event failed:', event, err.message);
+    }
+  });
 
   socket.on('visitor:register', async ({ visitorId } = {}) => {
     await recordVisitor(visitorId, socket, clientIp);
