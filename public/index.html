@@ -224,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=9" />
+  <link rel="stylesheet" href="/styles.css?v=10" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -428,20 +428,15 @@
       </div>
     </nav>
 
-    <main id="home">
-      <h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
+    <main id="home" class="page">
+      <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
+        <p>Your TV is the stage. Your phone is the remote.</p>
+        <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
+      <div class="features"><div>🚀<b>No app needed</b>Sing right from your browser</div><div>📱<b>Phone as remote</b>Scan, search and reserve</div><div>📸<b>Barkada Moments</b>Share photos and shoutouts</div></div>
       <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
-      <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div>
+      <button type="button" class="btn wide" onclick="goHome('moments')">📸 See &amp; share Barkada Moments</button>
       <iframe class="home-ad" title="Advertisement"></iframe>
       <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
-      <section><h2>📸 Barkada Moments</h2>
-        <div id="moments"></div>
-        <input type="file" id="m-file" accept="image/*">
-        <input type="text" id="m-caption" maxlength="100" placeholder="Short caption">
-        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
-        <button type="button" id="m-send" class="btn">Share moment</button>
-        <p id="m-msg" role="status"></p>
-      </section>
       <section><h2>How to use SingBarkada</h2><ol>
         <li>Tap <b>Start Singing</b>, then <b>Start Hosting</b> on the TV, laptop or phone that will be the stage.</li>
         <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
@@ -460,6 +455,22 @@
         <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
       </section>
       
+    
+    </main>
+    <main id="moments-page" class="page">
+      <h1>📸 Barkada Moments</h1>
+      <section class="share"><h2>Share your moment</h2>
+        <input type="file" id="m-file" accept="image/*">
+        <p>Choose a background template</p>
+        <div id="m-templates"></div>
+        <canvas id="m-preview" hidden></canvas>
+        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
+        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
+        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
+        <button type="button" id="m-send" class="btn wide">Send for approval</button>
+        <p id="m-msg" role="status"></p>
+      </section>
+      <div id="moments"></div>
     </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
@@ -2227,6 +2238,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=4"></script>
+<script src="/home.js?v=5"></script>
 </body>
 </html>
