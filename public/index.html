@@ -4,15 +4,17 @@
   <meta name="google-site-verification" content="0i2Euy-s-Ijm6BrEqm0NXgW-5F2Lt86di7gaRJu8IGA" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge with Friends</title>
-  <meta name="description" content="SingBarkada is 100% free to use—no subscription, no app download, and no signup required. Create an online KTV &amp; videoke room, scan a QR code from your phone, queue songs, and sing together free!" />
+  <title>Free Online Karaoke &amp; Videoke with Friends | SingBarkada</title>
+  <meta name="description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
   <link rel="canonical" href="https://singbarkada.online/" />
 
   <!-- Social & Link Preview Tags -->
-  <meta property="og:title" content="SingBarkada — 100% Free Online Videoke &amp; Karaoke Lounge" />
-  <meta property="og:description" content="Sing karaoke online 100% free with friends! No download or signup—just open a room, scan the QR code, and reserve songs from your phone." />
+  <meta property="og:title" content="Free Online Karaoke &amp; Videoke with Friends | SingBarkada" />
+  <meta property="og:description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
   <meta property="og:url" content="https://singbarkada.online/" />
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SingBarkada" />
+  <meta name="twitter:card" content="summary" />
   <meta property="og:image" content="https://singbarkada.online/logo.webp" />
 
   <!-- Structured Data (WebApplication + Visible FAQPage) -->
@@ -222,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=11" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -403,9 +405,11 @@
       </div>
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
+        <button id="nav-home" class="drawer-item" onclick="goHome()"><span>🏠 Home</span></button>
+        <button id="nav-moments" class="drawer-item" onclick="goHome('moments')"><span>📸 Share Barkada Moments</span></button>
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
-        <button id="nav-join" class="drawer-item" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
-        <button id="nav-qr" class="drawer-item" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
+        <button id="nav-join" class="drawer-item" style="display:none" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
+        <button id="nav-qr" class="drawer-item" style="display:none" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
         <button id="nav-topsongs" class="drawer-item" onclick="navigateTo('topsongs')"><span>🏆 Top Songs</span></button>
         <button id="nav-visitors" class="drawer-item" onclick="navigateTo('visitors')"><span>📊 Visitors &amp; Locations</span><span style="color:#00f0ff;font-size:0.8rem;" id="nav-online">1 online</span></button>
         <button id="nav-howto" class="drawer-item" onclick="navigateTo('howto')"><span>📖 How to Join &amp; Tutorials</span></button>
@@ -424,6 +428,52 @@
       </div>
     </nav>
 
+    <main id="home" class="page">
+      <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
+        <p>Your TV is the stage. Your phone is the remote.</p>
+        <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
+      <div class="features"><div>🚀<b>No app needed</b>Sing right from your browser</div><div>📱<b>Phone as remote</b>Scan, search and reserve</div><div>📸<b>Barkada Moments</b>Share photos and shoutouts</div></div>
+      <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
+      <button type="button" class="btn wide" onclick="goHome('moments')">📸 See &amp; share Barkada Moments</button>
+      <iframe class="home-ad" title="Advertisement"></iframe>
+      <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
+      <section><h2>How to use SingBarkada</h2><ol>
+        <li>Tap <b>Start Singing</b>, then <b>Start Hosting</b> on the TV, laptop or phone that will be the stage.</li>
+        <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
+        <li>Search a song and tap <b>Reserve</b>. No phone? Type it on the host device.</li>
+        <li>Take the mic and sing. The next song shows under the video.</li>
+        <li>Share a photo and caption under <b>Barkada Moments</b>. It appears after approval and is deleted after 7 days.</li>
+      </ol></section>
+      <section>
+        <h2>Free Online Videoke with Friends</h2>
+        <p>SingBarkada is a free online karaoke and videoke app for friends and families. Turn your TV, laptop or phone into the stage, share the room code, and reserve songs from your own phone. No app to download and no signup needed.</p>
+        <p>Perfect for birthdays, reunions, Christmas parties, fiestas and weekend bonding. Search Filipino favorites, love songs, rock anthems and pop hits, then take turns on the mic. Let’s sing!</p>
+        <h2>Frequently Asked Questions</h2>
+        <p><b>Is SingBarkada free?</b> Yes, it’s free to use and supported by ads.</p>
+        <p><b>Do I need to install an app?</b> No, it runs in your web browser.</p>
+        <p><b>Can friends use their own phones?</b> Yes, they can scan the QR code or type the room code to join.</p>
+        <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
+      </section>
+      
+    
+    </main>
+    <main id="moments-page" class="page">
+      <h1>📸 Barkada Moments</h1>
+      <section class="share"><h2>Share your moment</h2>
+        <input type="file" id="m-file" accept="image/*">
+        <iframe class="home-ad" title="Advertisement"></iframe>
+        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
+        <p>Choose a background</p>
+        <div id="m-templates"></div>
+        <canvas id="m-preview" hidden></canvas>
+        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
+        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
+        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
+        <button type="button" id="m-send" class="btn wide">Send for approval</button>
+        <p id="m-msg" role="status"></p>
+      </section>
+      <div id="moments"></div>
+    </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
         <div class="stage-column">
@@ -479,7 +529,7 @@
               <button class="btn btn-cyan" onclick="hostCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="hostCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="hostCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="sendCmd('reload')">🔄 Refresh</button>
             </div>
 
             <div id="host-search-ad" class="sb-ad-slot"></div>
@@ -538,7 +588,7 @@
               <button class="btn btn-cyan" onclick="sendCmd('resume')">▶ Play</button>
               <button class="btn btn-cyan" onclick="sendCmd('pause')">⏸ Pause</button>
               <button class="btn btn-danger" onclick="sendCmd('skip')">⏭ Skip</button>
-              <button class="btn btn-gold" onclick="spinRandomHit()">🎲 Hit</button>
+              <button class="btn btn-gold" onclick="sendCmd('reload')">🔄 Refresh</button>
             </div>
             <div class="emoji-bar">
               <button class="emoji-btn" onclick="sendReaction('🔥')">🔥</button>
@@ -627,7 +677,7 @@
         <ol style="padding-left:20px;line-height:1.7;color:#e2e8f0;font-size:0.92rem;">
           <li><strong>Start Hosting:</strong> Connect your phone, Smart TV browser, tablet, or PC/laptop to a Bluetooth speaker, then tap <em>Start Hosting</em> to generate your 6-character Room Code and QR code.</li>
           <li><strong>Join a Room from Any Phone:</strong> Open SingBarkada and tap <strong>Join Room</strong>, then either tap <strong>📷 Scan QR</strong> or enter your name and the <strong>6-character code</strong> from the Host stage.</li>
-          <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🎲 <em>Hit</em> for a surprise song, and send floating emojis &amp; soundboard cheers to the stage!</li>
+          <li><strong>Reserve &amp; Cheer Live:</strong> Search karaoke songs in FIFO order, tap 🔄 <em>Refresh</em> if the video screen goes black, and send floating emojis &amp; soundboard cheers to the stage!</li>
         </ol>
         <button class="btn" style="width:100%;margin-top:8px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
       </div>
@@ -657,6 +707,7 @@
           <h3 style="margin:0;color:#00f0ff;">🔒 Privacy Policy</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
+        <p><b>Barkada Moments:</b> Photos and captions you share are stored on our database service, shown publicly only after approval, and deleted after 7 days. To remove one sooner, use Message Us.</p>
         <span class="legal-badge">Last Updated: December 2026</span>
         <p>Your privacy matters to us. This Privacy Policy explains what limited information <strong>SingBarkada</strong> collects, how it is used, and how third-party services operate when you use our web application.</p>
         <h4>1. Information We Store Locally &amp; Temporarily</h4>
@@ -679,6 +730,7 @@
           <h3 style="margin:0;color:#fde047;">⚖️ Terms, Disclaimer &amp; Copyright</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
+        <p><b>Barkada Moments:</b> Only share photos you have the right to post, with the consent of everyone shown (a parent’s consent for children). No indecent or harmful content. We may refuse or remove any photo.</p>
         <span class="legal-badge">YouTube API &amp; DMCA Compliance</span>
         <p>By accessing or using <strong>SingBarkada</strong>, you agree to be bound by these Terms of Use as well as the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">YouTube Terms of Service</a>.</p>
         <h4>1. Official YouTube IFrame Embedding (Disclaimer)</h4>
@@ -855,6 +907,7 @@
       reconnectionDelayMax: 5000,
       timeout: 30000
     });
+    window.__sbSocket = socket;
     const params = new URLSearchParams(window.location.search);
     const roomParam = (params.get("room") || "").toUpperCase().trim();
     const modeParam = params.get("mode");
@@ -951,29 +1004,19 @@
           timerId = setInterval(spawnInwardNote, 750);
         }
 
-        function stopNotes() {
-          if (!timerId) return;
-          clearInterval(timerId);
-          timerId = null;
-        }
-
         input.addEventListener("focus", function () {
           input.value = "";
           input.setAttribute("placeholder", "");
-          startNotes();
         });
 
         input.addEventListener("blur", function () {
           if (!input.value.trim()) {
             input.setAttribute("placeholder", defaultPlaceholder);
           }
-          stopNotes();
         });
 
-        wrap.addEventListener("mouseenter", startNotes);
-        wrap.addEventListener("mouseleave", function () {
-          if (document.activeElement !== input) stopNotes();
-        });
+        // Notes float all the time, not only while the box is tapped
+        startNotes();
       });
     })();
 
@@ -1366,7 +1409,9 @@
               }
             }
           },
-          onError: function () {
+          onError: function (e) {
+            // Only removed (100) or embed-disabled (101, 150) videos get blocked for everyone
+            if ([100, 101, 150].indexOf(e.data) === -1) return;
             embedBlockedError = true;
             updateStatusTicker(true);
             if (currentYoutubeId) {
@@ -1530,7 +1575,9 @@
         });
       } else if (!isHostDevice && joined && activeRoomId && nickname) {
         socket.emit("room:join", { roomId: activeRoomId, userId: userId, nickname: nickname }, function (res) {
-          if (res && !res.error) renderMobile(res);
+          if (res && !res.error) return renderMobile(res);
+          alert("This room has ended. Ask the Host for the new Room Code.");
+          switchRoomPrompt();
         });
       }
     });
@@ -1892,6 +1939,10 @@
     });
 
     socket.on("player:command", function (d) {
+      if (d.action === "reload" && currentYoutubeId && ytPlayer && ytPlayer.loadVideoById) {
+        ytPlayer.loadVideoById(currentYoutubeId, ytPlayer.getCurrentTime() || 0);
+        return;
+      }
       if (!isHostDevice) return;
       applyLocalPlayerAction(d.action);
     });
@@ -1939,6 +1990,7 @@
       const div = document.getElementById("host-search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
+      if (!res.ok) { div.innerHTML = '<small style="color:#f87171;">Search failed. Wait a minute and try again.</small>'; return; }
       hostSearchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(hostSearchCache, "hostReserveSong");
     };
@@ -1952,6 +2004,7 @@
       const div = document.getElementById("search-results");
       div.innerHTML = '<small style="color:#00f0ff;">Searching playable karaoke...</small>';
       const res = await fetch("/api/search?q=" + encodeURIComponent(q));
+      if (!res.ok) { div.innerHTML = '<small style="color:#f87171;">Search failed. Wait a minute and try again.</small>'; return; }
       searchCache = await res.json();
       div.innerHTML = renderSearchResultsHtml(searchCache, "queueSong");
     };
@@ -2190,6 +2243,7 @@
       }
     };
   </script>
-  <script src="/stage-addons.js" defer></script>
+  <script src="/stage-addons.js?v=4" defer></script>
+<script src="/home.js?v=7"></script>
 </body>
 </html>
