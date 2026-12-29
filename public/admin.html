@@ -1,328 +1,403 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
- <meta charset="UTF-8" />
- <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <meta name="robots" content="noindex, nofollow" />
- <title>SingBarkada — Admin Console</title>
- <link rel="icon" type="image/png" href="/logo.webp" />
- <style>
- * { box-sizing: border-box; }
- body {
- margin: 0; padding: 0;
- font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
- background: #070312;
- background-image:
- radial-gradient(circle at 12% 15%, rgba(255, 0, 127, 0.22), transparent 42%),
- radial-gradient(circle at 88% 15%, rgba(0, 240, 255, 0.18), transparent 42%);
- color: #f8fafc;
- min-height: 100dvh;
- }
- .hidden { display: none !important; }
- .topbar {
- display: flex; align-items: center; justify-content: space-between;
- padding: 12px 18px;
- background: rgba(12, 6, 26, 0.95);
- border-bottom: 1px solid rgba(255, 0, 127, 0.45);
- position: sticky; top: 0; z-index: 30;
- }
- .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.05rem; }
- .brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #ff007f; }
- .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
- .card {
- background: rgba(16, 8, 34, 0.9);
- border: 1px solid rgba(255, 0, 127, 0.38);
- border-radius: 14px; padding: 16px; margin-bottom: 14px;
- box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
- }
- .card h3 { margin: 0 0 10px; font-size: 1.02rem; }
- input, textarea {
- width: 100%; padding: 10px 12px; border-radius: 10px;
- border: 1px solid rgba(0, 240, 255, 0.45);
- background: rgba(9, 4, 20, 0.95); color: #fff; font-size: 0.94rem;
- }
- input:focus, textarea:focus { outline: none; border-color: #ff007f; }
- .btn {
- background: linear-gradient(135deg, #ff007f, #a855f7);
- color: #fff; border: none; padding: 9px 14px; border-radius: 10px;
- font-weight: 700; cursor: pointer; font-size: 0.85rem;
- text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
- }
- .btn-cyan { background: linear-gradient(135deg, #0284c7, #00f0ff); color: #05020c; }
- .btn-danger { background: linear-gradient(135deg, #be123c, #f43f5e); }
- .btn-dark { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
- .btn-approve { background: linear-gradient(135deg, #16a34a, #4ade80); color: #052e16; }
- .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
- .stat-box {
- background: rgba(12, 6, 26, 0.95);
- border: 1px solid rgba(0, 240, 255, 0.35);
- border-radius: 12px; padding: 14px; text-align: center;
- }
- .stat-num {
- font-size: 1.9rem; font-weight: 900;
- background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff);
- -webkit-background-clip: text; -webkit-text-fill-color: transparent;
- }
- .stat-label { font-size: 0.74rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
- .two-col { display: grid; grid-template-columns: 1fr; gap: 14px; }
- @media (min-width: 820px) { .two-col { grid-template-columns: 1fr 1fr; } }
- .list-row {
- display: flex; justify-content: space-between; align-items: center; gap: 10px;
- padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
- font-size: 0.88rem;
- }
- .list-row:last-child { border-bottom: none; }
- .pill {
- padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
- background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35);
- white-space: nowrap;
- }
- .msg-card {
- background: rgba(10, 5, 22, 0.9);
- border: 1px solid rgba(255, 255, 255, 0.12);
- border-radius: 10px; padding: 12px; margin-bottom: 10px;
- }
- .msg-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 0.84rem; color: #00f0ff; }
- .msg-email-link { color: #fde047; text-decoration: underline; font-weight: 700; word-break: break-all; }
- .msg-body { font-size: 0.92rem; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
- .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
- /* Barkada Moments Approval Grid */
- .mo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
- .mo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
- .mo-card {
- background: rgba(12, 6, 26, 0.95);
- border: 1px solid rgba(253, 224, 71, 0.35);
- border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
- }
- .mo-card img { width: 100%; height: 170px; object-fit: cover; display: block; background: #140a28; }
- .mo-card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; }
- .mo-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
- </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SingBarkada — Admin Console</title>
+  <link rel="icon" type="image/png" href="/logo.webp" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #070312;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(255, 0, 127, 0.22), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(0, 240, 255, 0.18), transparent 42%);
+      color: #f8fafc;
+      min-height: 100dvh;
+    }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px;
+      background: rgba(12, 6, 26, 0.95);
+      border-bottom: 1px solid rgba(255, 0, 127, 0.45);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.05rem; }
+    .brand img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1.5px solid #ff007f; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: rgba(16, 8, 34, 0.9);
+      border: 1px solid rgba(255, 0, 127, 0.38);
+      border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 1.02rem; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(9, 4, 20, 0.95); color: #fff; font-size: 0.94rem;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #ff007f; }
+    .btn {
+      background: linear-gradient(135deg, #ff007f, #a855f7);
+      color: #fff; border: none; padding: 9px 14px; border-radius: 10px;
+      font-weight: 700; cursor: pointer; font-size: 0.85rem;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, #00f0ff); color: #05020c; }
+    .btn-danger { background: linear-gradient(135deg, #be123c, #f43f5e); }
+    .btn-dark { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255,255,255,0.2); }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .stat-box {
+      background: rgba(12, 6, 26, 0.95);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .stat-num {
+      font-size: 1.9rem; font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #ff007f, #00f0ff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 0.74rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 820px) { .two-col { grid-template-columns: 1fr 1fr; } }
+    .list-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.88rem;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+      background: rgba(0, 240, 255, 0.14); color: #38bdf8; border: 1px solid rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+    .msg-card {
+      background: rgba(10, 5, 22, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    }
+    .msg-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; font-size: 0.84rem; color: #00f0ff; }
+    .msg-email-link { color: #fde047; text-decoration: underline; font-weight: 700; word-break: break-all; }
+    .msg-body { font-size: 0.92rem; color: #e2e8f0; white-space: pre-wrap; word-break: break-word; }
+    .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  </style>
 </head>
 <body>
- <div class="topbar">
- <div class="brand">
- <img src="/logo.webp" alt="SingBarkada" />
- <span>SINGBARKADA <span style="color:#00f0ff;">ADMIN</span></span>
- </div>
- <div id="topbar-actions" class="hidden" style="display:flex;gap:8px;">
- <button class="btn btn-cyan" onclick="loadDashboard()">↻ Refresh</button>
- <button class="btn btn-dark" onclick="logoutAdmin()">Lock</button>
- </div>
- </div>
+  <div class="topbar">
+    <div class="brand">
+      <img src="/logo.webp" alt="SingBarkada" />
+      <span>SINGBARKADA <span style="color:#00f0ff;">ADMIN</span></span>
+    </div>
+    <div id="topbar-actions" class="hidden" style="display:flex;gap:8px;">
+      <button class="btn btn-cyan" onclick="loadDashboard()">↻ Refresh</button>
+      <button class="btn btn-dark" onclick="logoutAdmin()">Lock</button>
+    </div>
+  </div>
 
- <div class="wrap">
- <!-- Login Card -->
- <div id="login-card" class="card" style="max-width:420px;margin:40px auto;">
- <h3 style="color:#ff4da6;">🔐 Admin Access</h3>
- <p style="font-size:0.86rem;color:#cbd5e1;margin:0 0 12px;">Enter your admin password to view Upstash analytics, visitor messages, and broadcast stage news.</p>
- <form onsubmit="submitLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
- <input type="password" id="admin-pass-input" placeholder="Admin password..." required />
- <button type="submit" class="btn">Unlock Dashboard</button>
- </form>
- <div id="login-error" class="hidden" style="color:#f87171;font-size:0.84rem;margin-top:8px;"></div>
- </div>
+  <div class="wrap">
+    <!-- Login Card -->
+    <div id="login-card" class="card" style="max-width:420px;margin:40px auto;">
+      <h3 style="color:#ff4da6;">🔐 Admin Access</h3>
+      <p style="font-size:0.86rem;color:#cbd5e1;margin:0 0 12px;">Enter your admin password to view Upstash analytics, visitor messages, and broadcast stage news.</p>
+      <form onsubmit="submitLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="password" id="admin-pass-input" placeholder="Admin password..." required />
+        <button type="submit" class="btn">Unlock Dashboard</button>
+      </form>
+      <div id="login-error" class="hidden" style="color:#f87171;font-size:0.84rem;margin-top:8px;"></div>
+    </div>
 
- <!-- Main Dashboard -->
- <div id="dashboard-area" class="hidden">
- <!-- 1. Upstash Status + Visitor Counts -->
- <div class="card">
- <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
- <h3 style="margin:0;color:#00f0ff;">📊 Upstash Live Metrics</h3>
- <span id="db-status-badge" style="font-size:0.8rem;font-weight:700;">Checking Upstash...</span>
- </div>
- <div class="stats-grid">
- <div class="stat-box"><div class="stat-num" id="ad-daily">0</div><div class="stat-label">Daily Visitors</div></div>
- <div class="stat-box"><div class="stat-num" id="ad-weekly">0</div><div class="stat-label">Weekly Visitors</div></div>
- <div class="stat-box"><div class="stat-num" id="ad-monthly">0</div><div class="stat-label">Monthly (30d)</div></div>
- <div class="stat-box"><div class="stat-num" id="ad-online">0</div><div class="stat-label">Online Now</div></div>
- <div class="stat-box"><div class="stat-num" id="ad-rooms">0</div><div class="stat-label">Active Rooms</div></div>
- </div>
- </div>
+    <!-- Main Dashboard -->
+    <div id="dashboard-area" class="hidden">
+      <!-- 1. Upstash Status + Visitor Counts -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <h3 style="margin:0;color:#00f0ff;">📊 Upstash Live Metrics</h3>
+          <span id="db-status-badge" style="font-size:0.8rem;font-weight:700;">Checking Upstash...</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-num" id="ad-daily">0</div><div class="stat-label">Daily Visitors</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-weekly">0</div><div class="stat-label">Weekly Visitors</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-monthly">0</div><div class="stat-label">Monthly (30d)</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-online">0</div><div class="stat-label">Online Now</div></div>
+          <div class="stat-box"><div class="stat-num" id="ad-rooms">0</div><div class="stat-label">Active Rooms</div></div>
+        </div>
+      </div>
 
- <!-- 2. Message Us Inbox -->
- <div class="card">
- <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
- <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox <span id="ad-msg-count" class="pill" style="margin-left:6px;">0</span></h3>
- <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="deleteMessage('all')">Clear All</button>
- </div>
- <div id="ad-messages"><small style="color:#94a3b8;">No messages received yet</small></div>
- </div>
+      <!-- 2. Message Us Inbox -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;color:#ff4da6;">✉️ Message Us Inbox <span id="ad-msg-count" class="pill" style="margin-left:6px;">0</span></h3>
+          <button class="btn btn-danger" style="padding:5px 10px;font-size:0.75rem;" onclick="deleteMessage('all')">Clear All</button>
+        </div>
+        <div id="ad-messages"><small style="color:#94a3b8;">No messages received yet</small></div>
+      </div>
 
- <!-- 3. Stage News Broadcaster -->
- <div class="card">
- <h3 style="color:#fde047;">📢 Live Stage News Banner</h3>
- <p style="font-size:0.84rem;color:#cbd5e1;margin:0 0 10px;">Write a message below and tap <strong>Publish News</strong> to pop it up on the Party Stage &amp; Join screens immediately. Long messages automatically scroll right-to-left. Leave blank and save to hide the bar.</p>
- <textarea id="news-input" rows="2" maxlength="300" placeholder="Type announcement here (leave blank for no news banner)..."></textarea>
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
- <button class="btn btn-cyan" onclick="saveStageNews()">📣 Publish News</button>
- <button class="btn btn-dark" onclick="clearStageNews()">✕ Clear (Hide Banner)</button>
- <span id="news-status" style="font-size:0.82rem;color:#38bdf8;"></span>
- </div>
- </div>
+      <!-- 3. Stage News Broadcaster -->
+      <div class="card">
+        <h3 style="color:#fde047;">📢 Live Stage News Banner</h3>
+        <p style="font-size:0.84rem;color:#cbd5e1;margin:0 0 10px;">Write a message below and tap <strong>Publish News</strong> to pop it up on the Party Stage &amp; Join screens immediately. Long messages automatically scroll right-to-left. Leave blank and save to hide the bar.</p>
+        <textarea id="news-input" rows="2" maxlength="300" placeholder="Type announcement here (leave blank for no news banner)..."></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+          <button class="btn btn-cyan" onclick="saveStageNews()">📣 Publish News</button>
+          <button class="btn btn-dark" onclick="clearStageNews()">✕ Clear (Hide Banner)</button>
+          <span id="news-status" style="font-size:0.82rem;color:#38bdf8;"></span>
+        </div>
+      </div>
 
- <!-- 4. Top Searched Songs + Top Played Songs -->
- <div class="two-col">
- <div class="card">
- <h3 style="color:#ff4da6;">🔍 Top Searched Songs</h3>
- <div id="ad-top-searches"><small style="color:#94a3b8;">No searches recorded yet</small></div>
- </div>
- <div class="card">
- <h3 style="color:#fde047;">🏆 Top Played Songs</h3>
- <div id="ad-top-songs"><small style="color:#94a3b8;">No songs played yet</small></div>
- </div>
- </div>
+      <!-- 4. Top Searched Songs + Top Played Songs -->
+      <div class="two-col">
+        <div class="card">
+          <h3 style="color:#ff4da6;">🔍 Top Searched Songs</h3>
+          <div id="ad-top-searches"><small style="color:#94a3b8;">No searches recorded yet</small></div>
+        </div>
+        <div class="card">
+          <h3 style="color:#fde047;">🏆 Top Played Songs</h3>
+          <div id="ad-top-songs"><small style="color:#94a3b8;">No songs played yet</small></div>
+        </div>
+      </div>
 
- <!-- 5. Visitor Locations -->
- <div class="card">
- <h3 style="color:#00f0ff;">🌍 Visitor Locations</h3>
- <div id="ad-locations"><small style="color:#94a3b8;">No locations recorded yet</small></div>
+      <!-- 5. Visitor Locations -->
+      <div class="card">
+        <h3 style="color:#00f0ff;">🌍 Visitor Locations</h3>
+        <div id="ad-locations"><small style="color:#94a3b8;">No locations recorded yet</small></div>
+      </div>
+    </div>
+  </div>
 
+  <script>
+    let adminPass = sessionStorage.getItem('sb_admin_pass') || '';
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      adminPass = document.getElementById('admin-pass-input').value.trim();
+      await loadDashboard(true);
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('sb_admin_pass');
+      adminPass = '';
+      document.getElementById('dashboard-area').classList.add('hidden');
+      document.getElementById('topbar-actions').classList.add('hidden');
+      document.getElementById('login-card').classList.remove('hidden');
+    }
+
+    async function loadDashboard(isLoginAttempt) {
+      if (!adminPass) return;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/admin/overview', {
+          headers: { 'x-admin-password': adminPass }
+        });
+        if (res.status === 401) {
+          sessionStorage.removeItem('sb_admin_pass');
+          if (isLoginAttempt) {
+            errEl.textContent = 'Incorrect admin password.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (res.status === 429) {
+          if (isLoginAttempt) {
+            errEl.textContent = 'Too many attempts. Please wait a minute and try again.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+        const data = await res.json();
+        sessionStorage.setItem('sb_admin_pass', adminPass);
+
+        document.getElementById('login-card').classList.add('hidden');
+        document.getElementById('dashboard-area').classList.remove('hidden');
+        document.getElementById('topbar-actions').classList.remove('hidden');
+
+        const badge = document.getElementById('db-status-badge');
+        badge.innerHTML = data.dbConnected
+          ? '<span class="status-dot" style="background:#22c55e;"></span><span style="color:#4ade80;">Upstash Connected</span>'
+          : '<span class="status-dot" style="background:#ef4444;"></span><span style="color:#f87171;">Local Fallback (' + escHtml(data.dbError || 'Not connected') + ')</span>';
+
+        document.getElementById('ad-daily').textContent = data.stats.daily;
+        document.getElementById('ad-weekly').textContent = data.stats.weekly;
+        document.getElementById('ad-monthly').textContent = data.stats.monthly;
+        document.getElementById('ad-online').textContent = data.stats.online;
+        document.getElementById('ad-rooms').textContent = data.activeRooms;
+        document.getElementById('news-input').value = data.stageNews || '';
+
+        const msgs = data.messages || [];
+        document.getElementById('ad-msg-count').textContent = msgs.length;
+        const msgEl = document.getElementById('ad-messages');
+        msgEl.innerHTML = msgs.length
+          ? msgs.map(m => {
+              const dt = new Date(m.createdAt).toLocaleString();
+              const rawEmail = (m.email || '').trim();
+              const validEmail = EMAIL_REGEX.test(rawEmail) ? rawEmail : '';
+              const mailSubject = encodeURIComponent('Re: SingBarkada (' + (m.topic || 'Message') + ')');
+              const emailBadge = validEmail
+                ? '<div style="margin-top:3px;">📧 <a class="msg-email-link" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">' + escHtml(validEmail) + '</a></div>'
+                : '<div style="margin-top:3px;font-size:0.75rem;color:#64748b;">No valid email provided</div>';
+              const replyBtn = validEmail
+                ? '<a class="btn btn-cyan" style="padding:3px 9px;font-size:0.72rem;" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">↩ Reply</a>'
+                : '';
+              return '<div class="msg-card">' +
+                '<div class="msg-head">' +
+                  '<div><strong>' + escHtml(m.name) + '</strong> • ' + escHtml(m.topic) + emailBadge + '</div>' +
+                  '<div style="display:flex;gap:6px;">' +
+                    replyBtn +
+                    '<button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteMessage(\'' + escHtml(m.id) + '\')">Delete</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:6px;">' + escHtml(dt) + '</div>' +
+                '<div class="msg-body">' + escHtml(m.message) + '</div>' +
+              '</div>';
+            }).join('')
+          : '<small style="color:#94a3b8;">No messages received yet</small>';
+
+        const searchesEl = document.getElementById('ad-top-searches');
+        searchesEl.innerHTML = (data.topSearches && data.topSearches.length)
+          ? data.topSearches.map((s, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.query) + '</div><span class="pill">' + Number(s.count || 0) + 'x</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No searches recorded yet</small>';
+
+        const songsEl = document.getElementById('ad-top-songs');
+        songsEl.innerHTML = (data.stats.topSongs && data.stats.topSongs.length)
+          ? data.stats.topSongs.map((s, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.title) + '</div><span class="pill">' + Number(s.count || 0) + ' plays</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No songs played yet</small>';
+
+        const locEl = document.getElementById('ad-locations');
+        locEl.innerHTML = (data.stats.locations && data.stats.locations.length)
+          ? data.stats.locations.map((l, idx) =>
+              '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + Number(l.count || 0) + '</span></div>'
+            ).join('')
+          : '<small style="color:#94a3b8;">No locations recorded yet</small>';
+      } catch (e) {
+        if (isLoginAttempt) {
+          errEl.textContent = 'Connection error. Please try again.';
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function saveStageNews() {
+      const news = document.getElementById('news-input').value.trim();
+      const status = document.getElementById('news-status');
+      status.textContent = 'Saving...';
+      const res = await fetch('/api/admin/news', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-password': adminPass
+        },
+        body: JSON.stringify({ news })
+      });
+      if (res.ok) {
+        status.textContent = news ? '✅ Live news published to stage!' : '✅ News cleared (banner hidden).';
+        setTimeout(() => { status.textContent = ''; }, 3000);
+      }
+    }
+
+    async function clearStageNews() {
+      document.getElementById('news-input').value = '';
+      await saveStageNews();
+    }
+
+    async function deleteMessage(id) {
+      if (id === 'all' && !confirm('Delete all messages from your inbox?')) return;
+      await fetch('/api/admin/messages/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'x-admin-password': adminPass }
+      });
+      await loadDashboard(false);
+    }
+
+    if (adminPass) loadDashboard(false);
+  </script>
+</body>
+</html>
 
 <section style="max-width:640px;margin:20px auto;padding:12px">
- <h2>Home slideshow (up to 8 photos)</h2>
- <input type="file" id="slide-file" accept="image/*">
- <button type="button" id="slide-load">Show photos</button>
- <div id="slide-list"></div>
+  <h2>Home slideshow (up to 8 photos)</h2>
+  
+  <input type="file" id="slide-file" accept="image/*">
+  <button type="button" id="slide-load">Show photos</button>
+  <div id="slide-list"></div>
 </section>
 <script>
 (function () {
- var $ = function (id) { return document.getElementById(id); };
- var auth = function () { return { 'x-admin-password': adminPass, 'Content-Type': 'application/json' }; };
- async function load() {
- var d = await (await fetch('/api/home')).json();
- $('slide-list').innerHTML = '';
- d.slides.forEach(function (id) {
- var box = document.createElement('div'), img = new Image(), b = document.createElement('button');
- img.src = '/api/slide/' + id; img.width = 120; b.textContent = 'Delete';
- b.onclick = async function () { await fetch('/api/admin/slides/' + id, { method: 'DELETE', headers: auth() }); load(); };
- box.append(img, b); $('slide-list').appendChild(box);
- });
- }
- $('slide-load').onclick = load;
- $('slide-file').onchange = async function () {
- if (!this.files[0]) return;
- var bmp = await createImageBitmap(this.files[0]), k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
- var c = document.createElement('canvas'), q = 0.8, data;
- c.width = bmp.width * k; c.height = bmp.height * k;
- c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
- do { data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 95000 && q > 0.2);
- var r = await fetch('/api/admin/slides', { method: 'POST', headers: auth(), body: JSON.stringify({ data: data }) });
- if (!r.ok) alert('Upload failed. Check that you are logged in and have fewer than 8 photos.');
- this.value = ''; load();
- };
+  var $ = function (id) { return document.getElementById(id); };
+  var auth = function () { return { 'x-admin-password': adminPass, 'Content-Type': 'application/json' }; };
+  async function load() {
+    var d = await (await fetch('/api/home')).json();
+    $('slide-list').innerHTML = '';
+    d.slides.forEach(function (id) {
+      var box = document.createElement('div'), img = new Image(), b = document.createElement('button');
+      img.src = '/api/slide/' + id; img.width = 120; b.textContent = 'Delete';
+      b.onclick = async function () { await fetch('/api/admin/slides/' + id, { method: 'DELETE', headers: auth() }); load(); };
+      box.append(img, b); $('slide-list').appendChild(box);
+    });
+  }
+  $('slide-load').onclick = load;
+  $('slide-file').onchange = async function () {
+    if (!this.files[0]) return;
+    var bmp = await createImageBitmap(this.files[0]), k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+    var c = document.createElement('canvas'), q = 0.8, data;
+    c.width = bmp.width * k; c.height = bmp.height * k;
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    do { data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 95000 && q > 0.2);
+    var r = await fetch('/api/admin/slides', { method: 'POST', headers: auth(), body: JSON.stringify({ data: data }) });
+    if (!r.ok) alert('Upload failed. Check that you are logged in and have fewer than 8 photos.');
+    this.value = ''; load();
+  };
 })();
 </script>
 
-<!-- UPGRADED BARKADA MOMENTS APPROVAL SECTION (Upstash-backed) -->
-<section class="card" style="max-width:960px;margin:20px auto;padding:16px">
- <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
- <h3 style="margin:0;color:#fde047;">📸 Barkada Moments Approval</h3>
- <button type="button" class="btn btn-cyan" id="mo-load">↻ Load Submissions</button>
- </div>
- <div class="mo-stats">
- <div class="stat-box"><div class="stat-num" id="mo-stat-queue" style="font-size:1.35rem;">0/100</div><div class="stat-label">Upstash Queue</div></div>
- <div class="stat-box"><div class="stat-num" id="mo-stat-live" style="font-size:1.35rem;">0/10</div><div class="stat-label">Live (7-Day Cap)</div></div>
- <div class="stat-box"><div class="stat-num" id="mo-stat-pending" style="font-size:1.35rem;">0</div><div class="stat-label">Pending Approval</div></div>
- </div>
- <div id="mo-list" class="mo-grid"><small style="color:#94a3b8;">Tap Load Submissions to fetch from Upstash.</small></div>
+<section style="max-width:640px;margin:20px auto;padding:12px">
+  <h2>Barkada Moments approval</h2>
+  <button type="button" id="mo-load">Show submissions</button>
+  <div id="mo-list"></div>
 </section>
 <script>
 (function () {
- var $ = function (id) { return document.getElementById(id); };
- var MAX_QUEUE = 100;
- var MAX_LIVE = 10;
- var SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
- function formatCountdown(expiresAt) {
-  if (!expiresAt) return '7d 00h left';
-  var diff = Math.max(0, Number(expiresAt) - Date.now());
-  var days = Math.floor(diff / (24 * 3600 * 1000));
-  var hrs = Math.floor((diff % (24 * 3600 * 1000)) / (3600 * 1000));
-  return days + 'd ' + String(hrs).padStart(2, '0') + 'h left';
- }
-
- async function call(path, method) {
-  return fetch('/api/admin/moments' + path, {
-   method: method || 'GET',
-   headers: { 'x-admin-password': adminPass }
-  });
- }
-
- async function load() {
-  var r = await call('');
-  if (!r.ok) { $('mo-list').textContent = 'Log in first.'; return; }
-  var list = await r.json();
-  var liveList = list.filter(function (m) { return Boolean(m.ok); });
-  var pendingList = list.filter(function (m) { return !m.ok; });
-
-  $('mo-stat-queue').textContent = list.length + '/' + MAX_QUEUE;
-  $('mo-stat-live').textContent = liveList.length + '/' + MAX_LIVE;
-  $('mo-stat-pending').textContent = pendingList.length;
-
-  var boxWrap = $('mo-list');
-  boxWrap.textContent = list.length ? '' : 'Nothing waiting.';
-
-  list.forEach(function (m) {
-   var card = document.createElement('div');
-   card.className = 'mo-card';
-
-   var img = new Image();
-   img.src = (m.data && m.data.indexOf('data:') === 0) ? m.data : ('data:image/jpeg;base64,' + (m.data || ''));
-   img.alt = m.caption || 'Barkada Moment';
-
-   var body = document.createElement('div');
-   body.className = 'mo-card-body';
-
-   var meta = document.createElement('div');
-   meta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.74rem;gap:6px;';
-   var badge = document.createElement('span');
-   badge.className = 'pill';
-   badge.textContent = m.ok ? ('LIVE • ' + formatCountdown(m.expiresAt || (Date.now() + SEVEN_DAYS_MS))) : 'PENDING';
-   var reacts = document.createElement('span');
-   reacts.style.color = '#cbd5e1';
-   reacts.textContent = '❤️ ' + (m.hearts || 0) + '  👍 ' + (m.thumbs || 0);
-   meta.append(badge, reacts);
-
-   var text = document.createElement('div');
-   text.style.cssText = 'font-size:0.86rem;color:#f8fafc;';
-   text.textContent = (m.caption || 'Barkada Moment') + (m.shoutout ? ' — ' + m.shoutout : '');
-
-   var actions = document.createElement('div');
-   actions.className = 'mo-card-actions';
-
-   if (!m.ok) {
-    var approveBtn = document.createElement('button');
-    approveBtn.className = 'btn btn-approve';
-    approveBtn.textContent = 'Approve (7d)';
-    approveBtn.onclick = async function () {
-     if (liveList.length >= MAX_LIVE) {
-      alert('Homepage showcase is full (10/10). Permanently delete an active photo first to swap this one in.');
-      return;
-     }
-     await call('/' + m.id, 'POST');
-     load();
-    };
-    actions.appendChild(approveBtn);
-   }
-
-   var delBtn = document.createElement('button');
-   delBtn.className = 'btn btn-danger';
-   delBtn.textContent = m.ok ? 'Remove & Delete Permanently' : 'Delete Permanently';
-   delBtn.onclick = async function () {
-    if (!confirm('Permanently delete this photo from Upstash? This cannot be undone.')) return;
-    await call('/' + m.id, 'DELETE');
-    load();
-   };
-   actions.appendChild(delBtn);
-
-   body.append(meta, text, actions);
-   card.append(img, body);
-   boxWrap.appendChild(card);
-  });
- }
-
- $('mo-load').onclick = load;
+  var $ = function (id) { return document.getElementById(id); };
+  async function call(path, method) { return fetch('/api/admin/moments' + path, { method: method || 'GET', headers: { 'x-admin-password': adminPass } }); }
+  async function load() {
+    var r = await call('');
+    if (!r.ok) { $('mo-list').textContent = 'Log in first.'; return; }
+    var list = await r.json();
+    $('mo-list').textContent = list.length ? '' : 'Nothing waiting.';
+    list.forEach(function (m) {
+      var box = document.createElement('div'), img = new Image(), text = document.createElement('p');
+      img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200;
+      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption + (m.shoutout ? ' | Shoutout: ' + m.shoutout : '');
+      box.append(img, text);
+      [['Approve', 'POST'], ['Delete', 'DELETE']].forEach(function (a) {
+        if (m.ok && a[1] === 'POST') return;
+        var b = document.createElement('button'); b.textContent = a[0];
+        b.onclick = async function () { await call('/' + m.id, a[1]); load(); };
+        box.appendChild(b);
+      });
+      $('mo-list').appendChild(box);
+    });
+  }
+  $('mo-load').onclick = load;
 })();
 </script>
 
@@ -336,195 +411,27 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
 </style>
 <script>
 (function () {
- var $ = function (id) { return document.getElementById(id); };
- var dash = $('dashboard-area');
- var card = function (id) { return $(id).closest('.card'); };
- var slides = $('slide-list').parentNode, moments = $('mo-list').closest('section');
- var tabs = [['Overview', card('ad-daily')], ['Top Played Songs', card('ad-top-songs')], ['Top Searched', card('ad-top-searches')],
- ['Visitor Locations', card('ad-locations')], ['Home Slideshow', slides, 'slide-load'], ['Moments', moments, 'mo-load'],
- ['Messages', card('ad-messages')], ['News', card('news-input')]];
- var nav = document.createElement('nav');
- nav.id = 'admin-tabs';
- tabs.forEach(function (t) {
- var b = document.createElement('button');
- b.type = 'button'; b.textContent = t[0];
- b.onclick = function () {
- tabs.forEach(function (o) { o[1].classList.toggle('tab-off', o !== t); });
- Array.from(nav.children).forEach(function (n) { n.classList.toggle('on', n === b); });
- if (t[2]) $(t[2]).click();
- };
- nav.appendChild(b);
- });
- dash.prepend(nav);
- nav.firstChild.click();
+  var $ = function (id) { return document.getElementById(id); };
+  var dash = $('dashboard-area');
+  var card = function (id) { return $(id).closest('.card'); };
+  var slides = $('slide-list').parentNode, moments = $('mo-list').parentNode;
+  dash.append(slides, moments);
+  var tabs = [['Overview', card('ad-daily')], ['Top Played Songs', card('ad-top-songs')], ['Top Searched', card('ad-top-searches')],
+    ['Visitor Locations', card('ad-locations')], ['Home Slideshow', slides, 'slide-load'], ['Moments', moments, 'mo-load'],
+    ['Messages', card('ad-messages')], ['News', card('news-input')]];
+  var nav = document.createElement('nav');
+  nav.id = 'admin-tabs';
+  tabs.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = t[0];
+    b.onclick = function () {
+      tabs.forEach(function (o) { o[1].classList.toggle('tab-off', o !== t); });
+      Array.from(nav.children).forEach(function (n) { n.classList.toggle('on', n === b); });
+      if (t[2]) $(t[2]).click();
+    };
+    nav.appendChild(b);
+  });
+  dash.prepend(nav);
+  nav.firstChild.click();
 })();
 </script>
-
-
- </div>
- </div>
- </div>
-
- <script>
- let adminPass = sessionStorage.getItem('sb_admin_pass') || '';
- const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
- function escHtml(str) {
- return String(str || '')
- .replace(/&/g, '&amp;')
- .replace(/</g, '&lt;')
- .replace(/>/g, '&gt;')
- .replace(/"/g, '&quot;')
- .replace(/'/g, '&#39;');
- }
-
- async function submitLogin(e) {
- e.preventDefault();
- adminPass = document.getElementById('admin-pass-input').value.trim();
- await loadDashboard(true);
- }
-
- function logoutAdmin() {
- sessionStorage.removeItem('sb_admin_pass');
- adminPass = '';
- document.getElementById('dashboard-area').classList.add('hidden');
- document.getElementById('topbar-actions').classList.add('hidden');
- document.getElementById('login-card').classList.remove('hidden');
- }
-
- async function loadDashboard(isLoginAttempt) {
- if (!adminPass) return;
- const errEl = document.getElementById('login-error');
- errEl.classList.add('hidden');
-
- try {
- const res = await fetch('/api/admin/overview', {
- headers: { 'x-admin-password': adminPass }
- });
- if (res.status === 401) {
- sessionStorage.removeItem('sb_admin_pass');
- if (isLoginAttempt) {
- errEl.textContent = 'Incorrect admin password.';
- errEl.classList.remove('hidden');
- }
- return;
- }
- if (res.status === 429) {
- if (isLoginAttempt) {
- errEl.textContent = 'Too many attempts. Please wait a minute and try again.';
- errEl.classList.remove('hidden');
- }
- return;
- }
- const data = await res.json();
- sessionStorage.setItem('sb_admin_pass', adminPass);
-
- document.getElementById('login-card').classList.add('hidden');
- document.getElementById('dashboard-area').classList.remove('hidden');
- document.getElementById('topbar-actions').classList.remove('hidden');
-
- const badge = document.getElementById('db-status-badge');
- badge.innerHTML = data.dbConnected
- ? '<span class="status-dot" style="background:#22c55e;"></span><span style="color:#4ade80;">Upstash Connected</span>'
- : '<span class="status-dot" style="background:#ef4444;"></span><span style="color:#f87171;">Local Fallback (' + escHtml(data.dbError || 'Not connected') + ')</span>';
-
- document.getElementById('ad-daily').textContent = data.stats.daily;
- document.getElementById('ad-weekly').textContent = data.stats.weekly;
- document.getElementById('ad-monthly').textContent = data.stats.monthly;
- document.getElementById('ad-online').textContent = data.stats.online;
- document.getElementById('ad-rooms').textContent = data.activeRooms;
- document.getElementById('news-input').value = data.stageNews || '';
-
- const msgs = data.messages || [];
- document.getElementById('ad-msg-count').textContent = msgs.length;
- const msgEl = document.getElementById('ad-messages');
- msgEl.innerHTML = msgs.length
- ? msgs.map(m => {
- const dt = new Date(m.createdAt).toLocaleString();
- const rawEmail = (m.email || '').trim();
- const validEmail = EMAIL_REGEX.test(rawEmail) ? rawEmail : '';
- const mailSubject = encodeURIComponent('Re: SingBarkada (' + (m.topic || 'Message') + ')');
- const emailBadge = validEmail
- ? '<div style="margin-top:3px;">📧 <a class="msg-email-link" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">' + escHtml(validEmail) + '</a></div>'
- : '<div style="margin-top:3px;font-size:0.75rem;color:#64748b;">No valid email provided</div>';
- const replyBtn = validEmail
- ? '<a class="btn btn-cyan" style="padding:3px 9px;font-size:0.72rem;" href="mailto:' + escHtml(validEmail) + '?subject=' + mailSubject + '">↩ Reply</a>'
- : '';
- return '<div class="msg-card">' +
- '<div class="msg-head">' +
- '<div><strong>' + escHtml(m.name) + '</strong> • ' + escHtml(m.topic) + emailBadge + '</div>' +
- '<div style="display:flex;gap:6px;">' +
- replyBtn +
- '<button class="btn btn-danger" style="padding:3px 8px;font-size:0.72rem;" onclick="deleteMessage(\'' + escHtml(m.id) + '\')">Delete</button>' +
- '</div>' +
- '</div>' +
- '<div style="font-size:0.72rem;color:#94a3b8;margin-bottom:6px;">' + escHtml(dt) + '</div>' +
- '<div class="msg-body">' + escHtml(m.message) + '</div>' +
- '</div>';
- }).join('')
- : '<small style="color:#94a3b8;">No messages received yet</small>';
-
- const searchesEl = document.getElementById('ad-top-searches');
- searchesEl.innerHTML = (data.topSearches && data.topSearches.length)
- ? data.topSearches.map((s, idx) =>
- '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.query) + '</div><span class="pill">' + Number(s.count || 0) + 'x</span></div>'
- ).join('')
- : '<small style="color:#94a3b8;">No searches recorded yet</small>';
-
- const songsEl = document.getElementById('ad-top-songs');
- songsEl.innerHTML = (data.stats.topSongs && data.stats.topSongs.length)
- ? data.stats.topSongs.map((s, idx) =>
- '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(s.title) + '</div><span class="pill">' + Number(s.count || 0) + ' plays</span></div>'
- ).join('')
- : '<small style="color:#94a3b8;">No songs played yet</small>';
-
- const locEl = document.getElementById('ad-locations');
- locEl.innerHTML = (data.stats.locations && data.stats.locations.length)
- ? data.stats.locations.map((l, idx) =>
- '<div class="list-row"><div><strong>#' + (idx + 1) + '</strong> ' + escHtml(l.flag) + ' ' + escHtml(l.nation) + '</div><span class="pill">' + Number(l.count || 0) + '</span></div>'
- ).join('')
- : '<small style="color:#94a3b8;">No locations recorded yet</small>';
- } catch (e) {
- if (isLoginAttempt) {
- errEl.textContent = 'Connection error. Please try again.';
- errEl.classList.remove('hidden');
- }
- }
- }
-
- async function saveStageNews() {
- const news = document.getElementById('news-input').value.trim();
- const status = document.getElementById('news-status');
- status.textContent = 'Saving...';
- const res = await fetch('/api/admin/news', {
- method: 'POST',
- headers: {
- 'Content-Type': 'application/json',
- 'x-admin-password': adminPass
- },
- body: JSON.stringify({ news })
- });
- if (res.ok) {
- status.textContent = news ? '✅ Live news published to stage!' : '✅ News cleared (banner hidden).';
- setTimeout(() => { status.textContent = ''; }, 3000);
- }
- }
-
- async function clearStageNews() {
- document.getElementById('news-input').value = '';
- await saveStageNews();
- }
-
- async function deleteMessage(id) {
- if (id === 'all' && !confirm('Delete all messages from your inbox?')) return;
- await fetch('/api/admin/messages/' + encodeURIComponent(id), {
- method: 'DELETE',
- headers: { 'x-admin-password': adminPass }
- });
- await loadDashboard(false);
- }
-
- if (adminPass) loadDashboard(false);
- </script>
-</body>
-</html>
