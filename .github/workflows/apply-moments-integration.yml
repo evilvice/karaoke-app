@@ -19,15 +19,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Preserve regular expressions in template patch
-        run: sed -i 's/const block = `/const block = String.raw`/' scripts/integrate-moments.js
       - name: Apply guarded server integration
         run: node scripts/integrate-moments.js
-      - name: Check server syntax and existing regressions
+      - name: Validate generated server and photo routes
         run: |
           node --check server.js
           node --test tests/moments-regression.test.js
-      - name: Commit validated server integration to feature branch
+          node - <<'NODE'
+          const fs=require('fs');
+          const s=fs.readFileSync('server.js','utf8');
+          for(const text of ['MOMENTS RETENTION V2','MOMENTS_MAX = 100','approvedAt:m.approvedAt||Date.now()']) {
+            if(!s.includes(text)) throw new Error('Integration missing: '+text);
+          }
+          if(!s.includes("if (!/^\\d+$/.test(String(id)))")) throw new Error('Moment ID validation corrupted');
+          console.log('Moments integration validation passed');
+          NODE
+      - name: Commit validated integration only to feature branch
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
