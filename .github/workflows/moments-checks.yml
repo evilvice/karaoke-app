@@ -17,5 +17,7 @@ jobs:
           node --check server.js
           node --check public/home.js
           node --check public/stage-addons.js
-      - name: Run regression tests
-        run: node --test tests/moments-regression.test.js
+          node --check public/moments-wall.js
+          node --check lib/moments-policy.js
+      - name: Run regression and policy tests
+        run: node --test tests/*.test.js
