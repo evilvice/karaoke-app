@@ -224,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=10" />
+  <link rel="stylesheet" href="/styles.css?v=11" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -462,7 +462,8 @@
       <section class="share"><h2>Share your moment</h2>
         <input type="file" id="m-file" accept="image/*">
         <iframe class="home-ad" title="Advertisement"></iframe>
-        <p>Choose a background template</p>
+        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
+        <p>Choose a background</p>
         <div id="m-templates"></div>
         <canvas id="m-preview" hidden></canvas>
         <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
@@ -2243,6 +2244,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=6"></script>
+<script src="/home.js?v=7"></script>
 </body>
 </html>

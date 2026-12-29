@@ -77,3 +77,5 @@ body.on-moments #view-stage,body.on-moments #mobile-view{display:none !important
   #host-sidebar>.card{flex:none}
   #host-sidebar>.card:nth-of-type(2){order:-1;max-height:42vh;overflow-y:auto}
 }
+.share label input[type=checkbox]{width:22px !important;height:22px;flex:none;margin:0}
+.share label{justify-content:flex-start;text-align:left}
