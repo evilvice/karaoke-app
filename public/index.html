@@ -224,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=12" />
+  <link rel="stylesheet" href="/styles.css?v=13" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -1635,8 +1635,11 @@
 
     const ALL_VIEWS = ["stage", "qr", "topsongs", "visitors", "howto", "about", "privacy", "terms", "contact"];
 
+    window.toggleDrawer = toggleDrawer;
+    window.navigateTo = navigateTo;
     function navigateTo(viewName) {
       const target = ALL_VIEWS.includes(viewName) ? viewName : "stage";
+      document.body.classList.remove("on-home", "on-moments");
       toggleDrawer(false);
       ALL_VIEWS.forEach(function (v) {
         const viewEl = document.getElementById("view-" + v);
@@ -2264,6 +2267,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=8"></script>
+<script src="/home.js?v=9"></script>
 </body>
 </html>

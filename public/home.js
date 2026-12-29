@@ -19,19 +19,22 @@
   function closeMenu() { if (!$('nav-drawer').classList.contains('hidden')) window.toggleDrawer(false); }
   document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.top-nav')) closeMenu(); }, true);
   window.addEventListener('blur', closeMenu);
-  $('start-singing').onclick = function () { show(); window.scrollTo(0, 0); };
+  if ($('start-singing')) $('start-singing').onclick = function () { show(); window.scrollTo(0, 0); };
   document.addEventListener('click', function (e) {
     if (e.target.closest('.site-footer button, .drawer-item:not(#nav-home):not(#nav-moments)')) show();
     if (e.target.closest('.top-nav .brand-emblem, .top-nav .brand-text-stack')) window.goHome();
   });
 
-  // Professional menu order and names
-  var drawer = $('nav-drawer'), items = drawer.querySelectorAll('.drawer-item');
-  var anchor = items[items.length - 1].nextElementSibling;
-  ['home', 'stage', 'moments', 'topsongs', 'howto', 'visitors', 'about', 'contact', 'privacy', 'terms'].forEach(function (n) {
-    var el = $('nav-' + n);
-    if (el) drawer.insertBefore(el, anchor);
-  });
+  // Professional menu order and names (guarded against missing nodes)
+  var drawer = $('nav-drawer');
+  if (drawer) {
+    var items = drawer.querySelectorAll('.drawer-item');
+    var anchor = items.length ? items[items.length - 1].nextElementSibling : null;
+    ['home', 'stage', 'moments', 'topsongs', 'howto', 'visitors', 'about', 'contact', 'privacy', 'terms'].forEach(function (n) {
+      var el = $('nav-' + n);
+      if (el && el.parentNode === drawer) drawer.insertBefore(el, anchor);
+    });
+  }
   [['stage', '🎤 Start Singing'], ['moments', '📸 Barkada Moments'], ['howto', '📖 How It Works'], ['contact', '💬 Contact Us']].forEach(function (p) {
     var el = $('nav-' + p[0]);
     if (el) (el.querySelector('span') || el).textContent = p[1];

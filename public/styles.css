@@ -178,3 +178,10 @@ body.on-moments #view-stage,body.on-moments #mobile-view{display:none !important
 }
 #moments figcaption{display:flex;flex-direction:column;gap:3px}
 #moments .moment-shout{color:#fde047;font-weight:600;margin:2px 0}
+
+/* Ensure Home and Barkada Moments views stay above overlays and clear cleanly */
+#home,#moments-page{position:relative;z-index:2}
+body.on-home #view-stage,body.on-home #mobile-view,body.on-home [id^="view-"]{display:none !important}
+body.on-moments #view-stage,body.on-moments #mobile-view,body.on-moments [id^="view-"]{display:none !important}
+body.on-home #home{display:block !important}
+body.on-moments #moments-page{display:block !important}
