@@ -16,3 +16,10 @@ Smart Search & Fair FIFO Queue: Search millions of karaoke tracks, auto-clear fo
 Optional Videoke Scoring & Barkada Leaderboard: Switch Videoke Scoring ON to score completed performances (91–100) based on completion and crowd hype, rank the top singers, and download a shareable Recap Poster Card for social media.
 ​
 🎲 Random Hit Roulette & Custom Themes: Spin a surprise party anthem when someone can't decide, switch between Neon KTV, VIP Gold, and 90s Retro lounge themes, or hand over Host control to another device anytime.
+
+
+Barkada Moments configuration
+------------------------------
+- Upstash storage remains configured with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The photo queue is capped at 100 pending + approved photos; each photo expires after seven days.
+- Optional premium group-photo background removal: set `REMOVE_BG_API_KEY` from a remove.bg account in your server environment. Without it, the editor falls back to on-device MediaPipe segmentation. remove.bg usage may be billed by that provider.
+- The public homepage shows up to 10 approved Barkada Moments. Pending submissions remain in `/admin` for approval.

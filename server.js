@@ -35,7 +35,7 @@ const ALLOWED_ORIGINS = [
 const corsOptions = { origin: ALLOWED_ORIGINS };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '12mb' }));
 
 // Ensure strict-origin-when-cross-origin Referrer-Policy for YouTube IFrame Player API compliance
 app.use((req, res, next) => {
@@ -711,21 +711,54 @@ const allMoments = async () => {
   return list.filter((m) => m.data);
 };
 
+// Optional premium cutout provider. Set REMOVE_BG_API_KEY to enable high-detail group-photo matting.
+app.post('/api/moments/remove-background', rateLimitMiddleware('moment-cutout', 5, 60 * 60 * 1000), async (req, res) => {
+  const apiKey = (process.env.REMOVE_BG_API_KEY || '').trim();
+  if (!apiKey) return res.status(503).json({ error: 'Premium background removal is not configured. Using the on-device AI fallback.' });
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).data || ''));
+  if (!match) return res.status(400).json({ error: 'A JPEG, PNG or WebP image is required.' });
+  const bytes = Buffer.from(match[2], 'base64');
+  if (bytes.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Please use a photo smaller than 8 MB.' });
+  try {
+    const form = new FormData();
+    form.append('image_file', new Blob([bytes], { type: 'image/' + match[1] }), 'barkada-photo.' + match[1]);
+    form.append('size', 'auto');
+    const response = await fetch('https://api.remove.bg/v1.0/removebg', { method: 'POST', headers: { 'X-Api-Key': apiKey }, body: form });
+    if (!response.ok) { const detail = await response.text(); console.error('remove.bg error:', response.status, detail.slice(0, 300)); return res.status(502).json({ error: 'Premium AI removal could not process this photo. Try the on-device option.' }); }
+    const output = Buffer.from(await response.arrayBuffer());
+    res.json({ data: 'data:image/png;base64,' + output.toString('base64'), provider: 'remove.bg' });
+  } catch (error) { console.error('remove.bg request failed:', error.message); res.status(502).json({ error: 'Premium AI removal is temporarily unavailable.' }); }
+});
+
 app.post('/api/moments', rateLimitMiddleware('moment', 3, 60 * 60 * 1000), async (req, res) => {
   const { data, caption, consent } = req.body || {};
   const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || ''));
   if (!match || consent !== true) return res.status(400).json({ error: 'Photo and consent are required.' });
   await locked(async () => {
     const ids = (await allMoments()).map((m) => m.id);
-    if (ids.length >= 20) return res.status(429).json({ error: 'The wall is full. Try again later.' });
+    if (ids.length >= 100) return res.status(429).json({ code: 'CAPACITY_REACHED', error: 'Server Capacity Reached — Barkada Moments has reached the maximum capacity of 100 photos. Please try again after older moments expire or are cleared.' });
     const id = String(Date.now());
-    const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false, shoutout: String(req.body.shoutout || '').slice(0, 140) });
+    const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false, shoutout: String(req.body.shoutout || '').slice(0, 140), template: String(req.body.template || 'Karaoke & Singing').slice(0, 40), reactions: { heart: 0, laugh: 0, fire: 0, clap: 0 } });
     if (ok) await kvSet('sb:moments', JSON.stringify([...ids, id]));
     res.status(ok ? 200 : 500).json({ ok, error: ok ? undefined : 'Could not save.' });
   }).catch(() => res.headersSent || res.sendStatus(500));
 });
 app.get('/api/moments', async (req, res) => {
-  res.json((await allMoments()).filter((m) => m.ok).map((m) => ({ id: m.id, caption: m.caption, shoutout: m.shoutout })).reverse());
+  res.json((await allMoments()).filter((m) => m.ok).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 10).map((m) => ({ id: m.id, caption: m.caption, shoutout: m.shoutout, template: m.template || 'Karaoke & Singing', reactions: m.reactions || {} })));
+});
+
+app.post('/api/moments/:id/react', rateLimitMiddleware('moment-reaction', 30, 60 * 60 * 1000), async (req, res) => {
+  const allowed = ['heart', 'laugh', 'fire', 'clap'];
+  const type = String((req.body || {}).type || '');
+  if (!allowed.includes(type)) return res.status(400).json({ error: 'Unsupported reaction.' });
+  await locked(async () => {
+    const m = await getMoment(req.params.id);
+    if (!m || !m.ok) return res.sendStatus(404);
+    const reactions = Object.assign({ heart: 0, laugh: 0, fire: 0, clap: 0 }, m.reactions || {});
+    reactions[type] = Math.min(99999, Number(reactions[type] || 0) + 1);
+    const ok = await putMoment(req.params.id, Object.assign({}, m, { reactions }));
+    res.status(ok ? 200 : 500).json({ ok, reactions });
+  }).catch(() => res.headersSent || res.sendStatus(500));
 });
 app.get('/api/moments/:id', async (req, res) => {
   const m = await getMoment(req.params.id);
