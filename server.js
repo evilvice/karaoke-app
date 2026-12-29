@@ -701,6 +701,7 @@ const putMoment = async (id, m) => {
 };
 const getMoment = async (id) => {
   if (!/^\d+$/.test(id)) return null;
+  if (Date.now() - Number(id) > WEEK * 1000) { await delKey('sb:moment:' + id); return null; }
   const raw = await kvGet('sb:moment:' + id);
   return raw ? JSON.parse(raw) : null;
 };
@@ -716,49 +717,32 @@ app.post('/api/moments', rateLimitMiddleware('moment', 3, 60 * 60 * 1000), async
   if (!match || consent !== true) return res.status(400).json({ error: 'Photo and consent are required.' });
   await locked(async () => {
     const ids = (await allMoments()).map((m) => m.id);
-    if (ids.length >= 100) return res.status(429).json({ error: 'The review queue is full (max 100 photos). Try again later.' });
+    if (ids.length >= 20) return res.status(429).json({ error: 'The wall is full. Try again later.' });
     const id = String(Date.now());
     const ok = await putMoment(id, { data: match[1], caption: String(caption || '').slice(0, 100), ok: false, shoutout: String(req.body.shoutout || '').slice(0, 140) });
     if (ok) await kvSet('sb:moments', JSON.stringify([...ids, id]));
     res.status(ok ? 200 : 500).json({ ok, error: ok ? undefined : 'Could not save.' });
   }).catch(() => res.headersSent || res.sendStatus(500));
 });
-const isMomentLive = (m) => m && m.ok === true && (!m.expiresAt || Date.now() < m.expiresAt);
 app.get('/api/moments', async (req, res) => {
-  res.json((await allMoments()).filter(isMomentLive).map((m) => ({
-    id: m.id,
-    caption: m.caption,
-    shoutout: m.shoutout,
-    approvedAt: m.approvedAt || Number(m.id),
-    durationHours: m.durationHours || 168,
-    expiresAt: m.expiresAt || null
-  })).reverse());
+  res.json((await allMoments()).filter((m) => m.ok).map((m) => ({ id: m.id, caption: m.caption, shoutout: m.shoutout })).reverse());
 });
 app.get('/api/moments/:id', async (req, res) => {
   const m = await getMoment(req.params.id);
-  if (!isMomentLive(m)) return res.sendStatus(404);
+  if (!m || !m.ok) return res.sendStatus(404);
   res.set('Cache-Control', 'public, max-age=3600').type('jpeg').send(Buffer.from(m.data, 'base64'));
 });
-app.get('/api/admin/moments', adminLimit, requireAdminAuth, async (req, res) => {
-  const list = await allMoments();
-  res.json(list.sort((a, b) => Number(b.id) - Number(a.id)));
-});
+app.get('/api/admin/moments', adminLimit, requireAdminAuth, async (req, res) => res.json(await allMoments()));
 app.post('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
   const m = await getMoment(req.params.id);
   if (!m) return res.sendStatus(404);
-  const rawHours = Number((req.body && req.body.hours) || m.durationHours || 168);
-  const hours = Math.max(1, Math.min(720, Number.isFinite(rawHours) ? Math.round(rawHours) : 168));
-  const approvedAt = m.approvedAt || Date.now();
-  const expiresAt = approvedAt + hours * 3600 * 1000;
-  const ok = await putMoment(req.params.id, { ...m, ok: true, approvedAt, durationHours: hours, expiresAt });
+  const ok = await putMoment(req.params.id, { ...m, ok: true });
   io.emit('photos:changed');
-  res.json({ ok, approvedAt, durationHours: hours, expiresAt });
+  res.json({ ok });
 });
 app.delete('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404);
   await delKey('sb:moment:' + req.params.id);
-  const ids = JSON.parse((await kvGet('sb:moments')) || '[]').filter((x) => x !== req.params.id);
-  await kvSet('sb:moments', JSON.stringify(ids));
   io.emit('photos:changed');
   res.json({ ok: true });
 });
