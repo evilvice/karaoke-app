@@ -93,3 +93,5 @@ body.on-moments #view-stage,body.on-moments #mobile-view{display:none !important
 #moments figure{display:flex;flex-direction:column;gap:6px;border:1px solid var(--card-border);padding:8px}
 #moments figcaption{display:flex;flex-direction:column;gap:3px}
 #moments .moment-shout{color:#fde047;font-weight:600;margin:2px 0}
+
+#m-template-select{display:block;width:100%;margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:#160d2b;color:#fff;border:1px solid var(--accent-1);font-weight:700;font-size:.95rem}

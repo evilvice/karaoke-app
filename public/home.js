@@ -84,17 +84,22 @@
   if (socket) { socket.on('photos:changed', load); socket.on('connect', load); }
   setInterval(load, 5 * 60 * 1000);
 
-  // Beauty filters, photo adjustments, celebration templates & shout-out studio
+  // World holiday templates (no Neon / non-holiday items) + crisp cutout studio
   var templates = [
-    { name: 'Fiesta', c1: '#f97316', c2: '#db2777', accent: '#fde047', icon: '🎊', banner: 'FIESTA NIGHT' },
-    { name: 'Christmas', c1: '#991b1b', c2: '#065f46', accent: '#fef08a', icon: '🎄', banner: 'MERRY CHRISTMAS' },
-    { name: 'New Year', c1: '#090d16', c2: '#6d28d9', accent: '#38bdf8', icon: '🎆', banner: 'HAPPY NEW YEAR' },
-    { name: 'Birthday', c1: '#db2777', c2: '#0284c7', accent: '#fde68a', icon: '🎂', banner: 'HAPPY BIRTHDAY' },
-    { name: 'Anniversary', c1: '#881337', c2: '#d97706', accent: '#fecdd3', icon: '💞', banner: 'ANNIVERSARY' },
-    { name: 'Graduation', c1: '#1e3a8a', c2: '#0f766e', accent: '#fde047', icon: '🎓', banner: 'CONGRATS GRAD' },
-    { name: 'Valentines', c1: '#be123c', c2: '#f472b6', accent: '#fff1f2', icon: '❤️', banner: 'BARKADA LOVE' },
-    { name: 'Halloween', c1: '#111827', c2: '#ea580c', accent: '#a855f7', icon: '🎃', banner: 'SPOOKY BARKADA' },
-    { name: 'Neon Stage', c1: '#ff007f', c2: '#240b4c', accent: '#22d3ee', icon: '🎤', banner: 'SINGBARKADA LIVE' }
+    { name: 'Christmas', region: 'Global', c1: '#7f1d1d', c2: '#064e3b', accent: '#fde68a', icon: '🎄', banner: 'MERRY CHRISTMAS' },
+    { name: 'New Year', region: 'Global', c1: '#0f172a', c2: '#4c1d95', accent: '#fde047', icon: '🎆', banner: 'HAPPY NEW YEAR' },
+    { name: 'Lunar New Year', region: 'East & SE Asia', c1: '#991b1b', c2: '#7c2d12', accent: '#facc15', icon: '🧧', banner: 'LUNAR NEW YEAR' },
+    { name: 'Diwali', region: 'India & Diaspora', c1: '#78350f', c2: '#9d174d', accent: '#fde047', icon: '🪔', banner: 'HAPPY DIWALI' },
+    { name: 'Eid al-Fitr', region: 'Islamic World', c1: '#065f46', c2: '#134e4a', accent: '#fde68a', icon: '🌙', banner: 'EID MUBARAK' },
+    { name: 'Thanksgiving', region: 'North America', c1: '#7c2d12', c2: '#92400e', accent: '#fdba74', icon: '🦃', banner: 'HAPPY THANKSGIVING' },
+    { name: 'Halloween', region: 'Global', c1: '#1c1917', c2: '#9a3412', accent: '#fb923c', icon: '🎃', banner: 'HAPPY HALLOWEEN' },
+    { name: 'Día de los Muertos', region: 'Mexico', c1: '#4c1d95', c2: '#b45309', accent: '#f472b6', icon: '🌼', banner: 'DÍA DE LOS MUERTOS' },
+    { name: 'Oktoberfest', region: 'Germany', c1: '#1e3a8a', c2: '#92400e', accent: '#fef08a', icon: '🥨', banner: 'PROST OKTOBERFEST' },
+    { name: 'Carnival / Fiesta', region: 'Brazil & Philippines', c1: '#be185d', c2: '#ea580c', accent: '#fde047', icon: '🎊', banner: 'FIESTA & CARNIVAL' },
+    { name: 'Hanukkah', region: 'Jewish Heritage', c1: '#1d4ed8', c2: '#0f172a', accent: '#e0f2fe', icon: '🕎', banner: 'HAPPY HANUKKAH' },
+    { name: 'Songkran', region: 'Thailand', c1: '#0284c7', c2: '#0f766e', accent: '#fef08a', icon: '💦', banner: 'HAPPY SONGKRAN' },
+    { name: 'Valentine's Day', region: 'Global', c1: '#9f1239', c2: '#be185d', accent: '#fecdd3', icon: '❤️', banner: 'VALENTINE'S DAY' },
+    { name: 'Graduation Day', region: 'Global', c1: '#1e3a8a', c2: '#312e81', accent: '#fde047', icon: '🎓', banner: 'CONGRATULATIONS' }
   ];
   var presets = {
     natural: { smooth: 25, glow: 15, brightness: 103, contrast: 103, saturate: 106, warmth: 8 },
@@ -122,6 +127,8 @@
     var base = document.createElement('canvas');
     base.width = w; base.height = h;
     var bg = base.getContext('2d');
+    bg.imageSmoothingEnabled = true;
+    bg.imageSmoothingQuality = 'high';
     bg.filter = 'brightness(' + adj.brightness + '%) contrast(' + adj.contrast + '%) saturate(' + adj.saturate + '%)';
     bg.drawImage(src, 0, 0, w, h);
     bg.filter = 'none';
@@ -130,10 +137,10 @@
       var soft = document.createElement('canvas');
       soft.width = w; soft.height = h;
       var sg = soft.getContext('2d');
-      sg.filter = 'blur(' + (adj.smooth * 0.14).toFixed(1) + 'px) brightness(106%)';
+      sg.filter = 'blur(' + (adj.smooth * 0.12).toFixed(1) + 'px) brightness(105%)';
       sg.drawImage(base, 0, 0, w, h);
       bg.save();
-      bg.globalAlpha = Math.min(0.45, adj.smooth / 180);
+      bg.globalAlpha = Math.min(0.4, adj.smooth / 200);
       bg.drawImage(soft, 0, 0, w, h);
       bg.restore();
     }
@@ -142,11 +149,11 @@
       var bloom = document.createElement('canvas');
       bloom.width = w; bloom.height = h;
       var lg = bloom.getContext('2d');
-      lg.filter = 'blur(' + (adj.glow * 0.22).toFixed(1) + 'px) brightness(115%)';
+      lg.filter = 'blur(' + (adj.glow * 0.2).toFixed(1) + 'px) brightness(112%)';
       lg.drawImage(base, 0, 0, w, h);
       bg.save();
       bg.globalCompositeOperation = 'screen';
-      bg.globalAlpha = Math.min(0.35, adj.glow / 220);
+      bg.globalAlpha = Math.min(0.3, adj.glow / 240);
       bg.drawImage(bloom, 0, 0, w, h);
       bg.restore();
     }
@@ -154,7 +161,7 @@
     if (adj.warmth !== 0) {
       bg.save();
       bg.globalCompositeOperation = adj.warmth > 0 ? 'soft-light' : 'overlay';
-      bg.globalAlpha = Math.min(0.35, Math.abs(adj.warmth) / 140);
+      bg.globalAlpha = Math.min(0.32, Math.abs(adj.warmth) / 150);
       bg.fillStyle = adj.warmth > 0 ? '#ff9e44' : '#38bdf8';
       bg.fillRect(0, 0, w, h);
       bg.restore();
@@ -180,68 +187,62 @@
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
 
-    // Celebration backdrop
     var grad = g.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, t.c1);
-    grad.addColorStop(0.55, t.c2);
+    grad.addColorStop(0.58, t.c2);
     grad.addColorStop(1, '#090714');
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
 
-    // Radial spotlight behind subject
-    var spot = g.createRadialGradient(W / 2, 430, 40, W / 2, 430, 420);
-    spot.addColorStop(0, 'rgba(255,255,255,0.28)');
-    spot.addColorStop(0.6, 'rgba(255,255,255,0.06)');
+    var spot = g.createRadialGradient(W / 2, 430, 30, W / 2, 430, 420);
+    spot.addColorStop(0, 'rgba(255,255,255,0.24)');
+    spot.addColorStop(0.65, 'rgba(255,255,255,0.05)');
     spot.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = spot;
     g.fillRect(0, 0, W, H);
 
-    // Subtle celebration confetti & sparkles
     g.save();
     g.textAlign = 'center';
-    for (var i = 0; i < 24; i++) {
-      var px = ((i * 293 + chosen * 71) % (W - 60)) + 30;
-      var py = ((i * 197 + chosen * 43) % 640) + 95;
-      g.globalAlpha = i % 3 === 0 ? 0.36 : 0.18;
-      g.font = (26 + (i % 3) * 14) + 'px sans-serif';
+    for (var i = 0; i < 20; i++) {
+      var px = ((i * 293 + chosen * 71) % (W - 70)) + 35;
+      var py = ((i * 197 + chosen * 43) % 620) + 115;
+      g.globalAlpha = i % 3 === 0 ? 0.3 : 0.14;
+      g.font = (24 + (i % 3) * 12) + 'px sans-serif';
       g.fillText(t.icon, px, py);
     }
     g.restore();
 
-    // Inner decorative border frame
     g.save();
     g.strokeStyle = t.accent;
-    g.lineWidth = 4;
-    g.globalAlpha = 0.72;
-    roundRect(g, 24, 24, W - 48, H - 48, 32);
+    g.lineWidth = 3.5;
+    g.globalAlpha = 0.65;
+    roundRect(g, 24, 24, W - 48, H - 48, 30);
     g.stroke();
     g.restore();
 
-    // Top celebration ribbon
     g.save();
-    roundRect(g, 150, 44, W - 300, 68, 34);
-    g.fillStyle = 'rgba(10, 8, 22, 0.72)';
+    roundRect(g, 110, 42, W - 220, 68, 34);
+    g.fillStyle = 'rgba(10, 8, 22, 0.78)';
     g.fill();
     g.strokeStyle = t.accent;
-    g.lineWidth = 2.5;
+    g.lineWidth = 2;
     g.stroke();
     g.fillStyle = '#fff';
-    g.font = '800 30px system-ui, -apple-system, sans-serif';
+    g.font = '800 28px system-ui, -apple-system, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(t.icon + '  ' + t.banner + '  ' + t.icon, W / 2, 79);
+    g.fillText(t.icon + '  ' + t.banner + '  ' + t.icon, W / 2, 76);
     g.restore();
 
-    // Subject (background-removed cutout or framed photo) with beauty adjustments
     var rawSub = cut || bmp;
     var editedSub = buildAdjustedSubject(rawSub, adj);
     var hasShoutFooter = adj.includeShout && (($('m-caption') && $('m-caption').value.trim()) || ($('m-shout') && $('m-shout').value.trim()));
-    var maxBoxH = hasShoutFooter ? 560 : 660;
+    var maxBoxH = hasShoutFooter ? 565 : 665;
     var maxBoxW = cut ? 730 : 640;
     var scale = Math.min(maxBoxW / editedSub.width, maxBoxH / editedSub.height);
     var pw = editedSub.width * scale, ph = editedSub.height * scale;
     var px = (W - pw) / 2;
-    var py = cut ? (hasShoutFooter ? 715 - ph : 815 - ph) : (145 + (maxBoxH - ph) / 2);
+    var py = cut ? (hasShoutFooter ? 715 - ph : 815 - ph) : (142 + (maxBoxH - ph) / 2);
 
     g.save();
     if (!cut) {
@@ -257,19 +258,18 @@
       g.drawImage(editedSub, px, py, pw, ph);
     } else {
       g.shadowColor = 'rgba(0,0,0,0.65)';
-      g.shadowBlur = 26;
+      g.shadowBlur = 24;
       g.shadowOffsetY = 8;
       g.drawImage(editedSub, px, py, pw, ph);
     }
     g.restore();
 
-    // Shout-out & caption card overlay at bottom of exported image
     if (hasShoutFooter) {
       var cap = ($('m-caption') ? $('m-caption').value.trim() : '');
       var shout = ($('m-shout') ? $('m-shout').value.trim() : '');
       g.save();
       roundRect(g, 48, 728, W - 96, 114, 22);
-      g.fillStyle = 'rgba(11, 9, 24, 0.84)';
+      g.fillStyle = 'rgba(11, 9, 24, 0.86)';
       g.fill();
       g.strokeStyle = 'rgba(255,255,255,0.22)';
       g.lineWidth = 2;
@@ -285,7 +285,7 @@
     }
   }
 
-  // Background removal runs on the user's own device
+  // Clean cutout + subtle edge feathering on the user's device
   async function removeBackground() {
     var msg = $('m-msg'), source = bmp;
     cut = null; draw();
@@ -307,18 +307,26 @@
       var result = await new Promise(function (ok, fail) {
         var timer = setTimeout(fail, 30000);
         segmenter.onResults(function (r) { clearTimeout(timer); ok(r); });
-        var input = document.createElement('canvas'), k = Math.min(1, 800 / Math.max(source.width, source.height));
+        var input = document.createElement('canvas'), k = Math.min(1, 960 / Math.max(source.width, source.height));
         input.width = source.width * k; input.height = source.height * k;
         input.getContext('2d').drawImage(source, 0, 0, input.width, input.height);
         segmenter.send({ image: input }).catch(fail);
       });
       if (source !== bmp) return;
+      var maskCanvas = document.createElement('canvas');
+      maskCanvas.width = result.image.width; maskCanvas.height = result.image.height;
+      var mg = maskCanvas.getContext('2d');
+      mg.filter = 'blur(2.5px)';
+      mg.drawImage(result.segmentationMask, 0, 0, maskCanvas.width, maskCanvas.height);
+      mg.filter = 'none';
+
       var c = document.createElement('canvas'), g = c.getContext('2d');
       c.width = result.image.width; c.height = result.image.height;
-      g.drawImage(result.segmentationMask, 0, 0, c.width, c.height);
+      g.drawImage(maskCanvas, 0, 0, c.width, c.height);
       g.globalCompositeOperation = 'source-in';
       g.drawImage(result.image, 0, 0);
-      cut = c; msg.textContent = 'Background removed! Pick a celebration template and tune your beauty filters.';
+      cut = c;
+      msg.textContent = 'Background removed cleanly! Pick a world holiday and fine-tune your beauty filters.';
       draw();
     } catch (e) { msg.textContent = 'Could not remove the background, so your photo is framed instead.'; }
   }
@@ -347,17 +355,19 @@
     if (el) el.addEventListener('input', draw), el.addEventListener('change', draw);
   });
 
-  templates.forEach(function (t, n) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.textContent = t.icon + ' ' + t.name;
-    b.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
-    if (!n) b.className = 'on';
-    b.onclick = function () {
-      chosen = n; draw();
-      Array.from($('m-templates').children).forEach(function (c) { c.className = c === b ? 'on' : ''; });
+  var sel = $('m-template-select');
+  if (sel) {
+    templates.forEach(function (t, n) {
+      var opt = document.createElement('option');
+      opt.value = String(n);
+      opt.textContent = t.icon + ' ' + t.name + ' (' + t.region + ')';
+      sel.appendChild(opt);
+    });
+    sel.onchange = function () {
+      chosen = Math.max(0, Math.min(templates.length - 1, parseInt(sel.value, 10) || 0));
+      draw();
     };
-    $('m-templates').appendChild(b);
-  });
+  }
   $('m-file').onchange = async function () {
     try { bmp = await createImageBitmap(this.files[0]); removeBackground(); }
     catch (e) { bmp = null; canvas.hidden = true; $('m-msg').textContent = 'That file is not a photo I can open.'; }
@@ -371,7 +381,7 @@
     try {
       var r = await fetch('/api/moments', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data: data, caption: $('m-caption').value, shoutout: $('m-shout').value, consent: true }) });
-      msg.textContent = r.ok ? 'Sent! It will appear on the homepage after approval.' : 'Could not send. The wall may be full, or try again later.';
+      msg.textContent = r.ok ? 'Sent! It will appear on the homepage after admin approval.' : 'Could not send. The review queue may be full, or try again later.';
       if (r.ok) { $('m-file').value = $('m-caption').value = $('m-shout').value = ''; $('m-ok').checked = false; bmp = null; cut = null; canvas.hidden = true; }
     } catch (e) { msg.textContent = 'Could not send. Check your internet.'; }
     btn.disabled = false;
