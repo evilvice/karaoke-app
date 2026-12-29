@@ -1,0 +1,38 @@
+name: Integrate Moments on development branch
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - scripts/integrate-moments.js
+      - .github/workflows/apply-moments-integration.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve regular expressions in template patch
+        run: sed -i 's/const block = `/const block = String.raw`/' scripts/integrate-moments.js
+      - name: Apply guarded server integration
+        run: node scripts/integrate-moments.js
+      - name: Check server syntax and existing regressions
+        run: |
+          node --check server.js
+          node --test tests/moments-regression.test.js
+      - name: Commit validated server integration to feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add server.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'Integrate approval-based Moments retention into legacy server'
+            git push origin HEAD:feature/barkada-moments-polish
+          fi
