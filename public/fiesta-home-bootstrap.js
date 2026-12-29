@@ -10,23 +10,50 @@ function init(){
   });
  }
  const stage=byId('stage');if(stage)stage.classList.add('sb-sticky-stage');
- // Preserve the mounted YouTube iframe on pause. The original routine hides it
- // and shows welcome artwork; only override that when a real track is active.
  const originalSync=window.syncStageQrVisibility;
  if(typeof originalSync==='function'){
   window.syncStageQrVisibility=function(){
-   const video=byId('yt-player-container');
-   const wasVisible=!!video&&!video.classList.contains('hidden');
-   originalSync();
-   let hasTrack=false;
-   try { hasTrack=Boolean(window.eval('currentTrackId')); } catch (_) {}
+   const video=byId('yt-player-container');const wasVisible=!!video&&!video.classList.contains('hidden');
+   originalSync();let hasTrack=false;
+   try{hasTrack=Boolean(window.eval('currentTrackId'));}catch(_){}
    const host=byId('host-view');
    if(wasVisible&&hasTrack&&host&&!host.classList.contains('hidden')&&video){
-    video.classList.remove('hidden');
-    const welcome=byId('party-welcome-art');if(welcome)welcome.classList.add('hidden');
+    video.classList.remove('hidden');const welcome=byId('party-welcome-art');if(welcome)welcome.classList.add('hidden');
     const mini=byId('stage-mini-qr-btn');if(mini)mini.classList.remove('hidden');
    }
   };
+ }
+ // The original QR functions already pause and conditionally resume the player.
+ // Add guards for a changed track or a manual Pause/Skip while QR is open.
+ const modal=byId('large-qr-modal');
+ const openQr=window.openLargeQrModal,closeQr=window.closeLargeQrModal,hostCommand=window.hostCmd;
+ if(modal&&typeof openQr==='function'&&typeof closeQr==='function'&&typeof hostCommand==='function'){
+  let opening=false,openedTrack=null,returnFocus=null;
+  const activeTrack=()=>{try{return window.eval('currentTrackId');}catch(_){return null;}};
+  const cancelAutoResume=()=>{try{window.eval('wasPausedByQrModal = false');}catch(_){}};
+  window.hostCmd=function(action){
+   if(!opening&&!modal.classList.contains('hidden')&&(action==='pause'||action==='skip'))cancelAutoResume();
+   return hostCommand.apply(this,arguments);
+  };
+  window.openLargeQrModal=function(){
+   if(!modal.classList.contains('hidden'))return;
+   returnFocus=document.activeElement;openedTrack=activeTrack();opening=true;
+   try{return openQr.apply(this,arguments);}finally{
+    opening=false;
+    if(!modal.classList.contains('hidden')){
+     const closeButton=modal.querySelector('.sb-qr-modal-close');if(closeButton)closeButton.focus({preventScroll:true});
+    }
+   }
+  };
+  window.closeLargeQrModal=function(){
+   if(modal.classList.contains('hidden'))return;
+   if(openedTrack!==activeTrack())cancelAutoResume();
+   const result=closeQr.apply(this,arguments);openedTrack=null;
+   if(returnFocus&&returnFocus.isConnected&&typeof returnFocus.focus==='function')returnFocus.focus({preventScroll:true});
+   returnFocus=null;return result;
+  };
+  modal.addEventListener('click',e=>{if(e.target===modal)window.closeLargeQrModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.classList.contains('hidden')){e.preventDefault();window.closeLargeQrModal();}});
  }
  const nav=byId('nav-drawer'),btn=byId('menu-btn');
  if(nav&&btn){
