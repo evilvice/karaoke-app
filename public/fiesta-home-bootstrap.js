@@ -10,24 +10,21 @@ function init(){
   });
  }
  const stage=byId('stage');if(stage)stage.classList.add('sb-sticky-stage');
- // The original sync hides the YouTube iframe on PAUSED, replacing it with the
- // welcome artwork. Keep the existing iframe mounted after it has been shown.
- // Do not interfere with idle (no song), role switches or skip-to-empty.
+ // Preserve the mounted YouTube iframe on pause. The original routine hides it
+ // and shows welcome artwork; only override that when a real track is active.
  const originalSync=window.syncStageQrVisibility;
  if(typeof originalSync==='function'){
   window.syncStageQrVisibility=function(){
    const video=byId('yt-player-container');
    const wasVisible=!!video&&!video.classList.contains('hidden');
    originalSync();
-   const welcome=byId('party-welcome-art');
+   let hasTrack=false;
+   try { hasTrack=Boolean(window.eval('currentTrackId')); } catch (_) {}
    const host=byId('host-view');
-   const status=byId('host-status-ticker');
-   const pausedTrack=!!status&&/Paused:/.test(status.textContent||'');
-   if(wasVisible&&pausedTrack&&host&&!host.classList.contains('hidden')&&video){
+   if(wasVisible&&hasTrack&&host&&!host.classList.contains('hidden')&&video){
     video.classList.remove('hidden');
-    if(welcome)welcome.classList.add('hidden');
-    const mini=byId('stage-mini-qr-btn');
-    if(mini)mini.classList.remove('hidden');
+    const welcome=byId('party-welcome-art');if(welcome)welcome.classList.add('hidden');
+    const mini=byId('stage-mini-qr-btn');if(mini)mini.classList.remove('hidden');
    }
   };
  }
