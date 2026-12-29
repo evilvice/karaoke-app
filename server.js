@@ -675,6 +675,7 @@ app.post('/api/admin/slides', adminLimit, requireAdminAuth, async (req, res) => 
   if (!m || ids.length >= 8) return res.status(400).json({ error: 'JPEG only, 8 photos max' });
   const id = String(Date.now());
   const ok = (await kvSet('sb:slide:' + id, m[1])) && (await kvSet('sb:slides', JSON.stringify([...ids, id])));
+  if (ok) io.emit('photos:changed');
   res.status(ok ? 200 : 500).json({ ok });
 });
 app.delete('/api/admin/slides/:id', adminLimit, requireAdminAuth, async (req, res) => {
@@ -683,6 +684,7 @@ app.delete('/api/admin/slides/:id', adminLimit, requireAdminAuth, async (req, re
   await kvSet('sb:slides', JSON.stringify(ids.filter((i) => i !== req.params.id)));
   if (useRedis()) await upstashCmd(['DEL', 'sb:slide:' + req.params.id]);
   else memSlides.delete('sb:slide:' + req.params.id);
+  io.emit('photos:changed');
   res.json({ ok: true });
 });
 
@@ -734,11 +736,14 @@ app.get('/api/admin/moments', adminLimit, requireAdminAuth, async (req, res) => 
 app.post('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
   const m = await getMoment(req.params.id);
   if (!m) return res.sendStatus(404);
-  res.json({ ok: await putMoment(req.params.id, { ...m, ok: true }) });
+  const ok = await putMoment(req.params.id, { ...m, ok: true });
+  io.emit('photos:changed');
+  res.json({ ok });
 });
 app.delete('/api/admin/moments/:id', adminLimit, requireAdminAuth, async (req, res) => {
   if (!/^\d+$/.test(req.params.id)) return res.sendStatus(404);
   await delKey('sb:moment:' + req.params.id);
+  io.emit('photos:changed');
   res.json({ ok: true });
 });
 
