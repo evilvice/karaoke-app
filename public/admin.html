@@ -369,86 +369,31 @@
 })();
 </script>
 
-<section style="max-width:760px;margin:20px auto;padding:12px">
-  <h2>Barkada Moments approval &amp; timer</h2>
-  <p style="font-size:.9rem;opacity:.85;margin-top:-4px;">Queue limit: <strong>100</strong> submissions. Default display timer: <strong>168 hours (7 days)</strong>. Deleted photos are permanently removed and cannot be recovered.</p>
+<section style="max-width:640px;margin:20px auto;padding:12px">
+  <h2>Barkada Moments approval</h2>
   <button type="button" id="mo-load">Show submissions</button>
-  <span id="mo-summary" style="margin-left:10px;font-size:.9rem;opacity:.9;"></span>
-  <div id="mo-list" style="margin-top:12px;display:grid;gap:12px;"></div>
+  <div id="mo-list"></div>
 </section>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  function fmtElapsed(ms) {
-    if (ms < 0) ms = 0;
-    var totalMin = Math.floor(ms / 60000);
-    var h = Math.floor(totalMin / 60), m = totalMin % 60;
-    if (h >= 24) { var d = Math.floor(h / 24); return d + 'd ' + (h % 24) + 'h ' + m + 'm'; }
-    return h + 'h ' + m + 'm';
-  }
-  async function call(path, method, body) {
-    var opts = { method: method || 'GET', headers: { 'x-admin-password': adminPass } };
-    if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    return fetch('/api/admin/moments' + path, opts);
-  }
+  async function call(path, method) { return fetch('/api/admin/moments' + path, { method: method || 'GET', headers: { 'x-admin-password': adminPass } }); }
   async function load() {
     var r = await call('');
     if (!r.ok) { $('mo-list').textContent = 'Log in first.'; return; }
     var list = await r.json();
-    var liveCount = list.filter(function (x) { return x.ok && (!x.expiresAt || Date.now() < x.expiresAt); }).length;
-    var pendingCount = list.filter(function (x) { return !x.ok; }).length;
-    if ($('mo-summary')) $('mo-summary').textContent = 'Total: ' + list.length + '/100  |  LIVE: ' + liveCount + '  |  PENDING: ' + pendingCount;
     $('mo-list').textContent = list.length ? '' : 'Nothing waiting.';
     list.forEach(function (m) {
-      var expired = m.ok && m.expiresAt && Date.now() >= m.expiresAt;
-      var box = document.createElement('div');
-      box.style.cssText = 'border:1px solid rgba(0,240,255,.35);border-radius:12px;padding:10px;background:rgba(15,10,30,.75);';
-      var img = new Image(); img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200; img.style.borderRadius = '8px';
-      var text = document.createElement('p'); text.style.margin = '8px 0 4px';
-      var badge = m.ok ? (expired ? 'EXPIRED: ' : 'LIVE: ') : 'PENDING: ';
-      text.textContent = badge + (m.caption || '(no caption)') + (m.shoutout ? ' | Shoutout: ' + m.shoutout : '');
-
-      var meta = document.createElement('p'); meta.style.cssText = 'margin:2px 0 8px;font-size:.82rem;opacity:.82;';
-      var subTime = new Date(Number(m.id)).toLocaleString();
-      var info = 'Submitted: ' + subTime;
-      if (m.ok) {
-        var appAt = m.approvedAt || Number(m.id);
-        info += ' | Approved: ' + new Date(appAt).toLocaleString();
-        info += ' | Live for: ' + fmtElapsed(Date.now() - appAt);
-        var exp = m.expiresAt || (appAt + 168 * 3600000);
-        var rem = exp - Date.now();
-        info += rem > 0 ? (' | Time left: ' + fmtElapsed(rem) + ' (limit ' + (m.durationHours || 168) + 'h)') : ' | Timer ended (hidden from homepage)';
-      }
-      meta.textContent = info;
-
-      var controls = document.createElement('div'); controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
-      var hrsLabel = document.createElement('label'); hrsLabel.style.fontSize = '.82rem'; hrsLabel.textContent = 'Hours: ';
-      var hrsInput = document.createElement('input'); hrsInput.type = 'number'; hrsInput.min = '1'; hrsInput.max = '720';
-      hrsInput.value = String(m.durationHours || 168);
-      hrsInput.style.cssText = 'width:76px;padding:4px 6px;border-radius:6px;';
-      hrsLabel.appendChild(hrsInput);
-      controls.appendChild(hrsLabel);
-
-      var approveBtn = document.createElement('button');
-      approveBtn.textContent = m.ok ? 'Update timer' : 'Approve to Homepage';
-      approveBtn.onclick = async function () {
-        var h = Math.max(1, Math.min(720, parseInt(hrsInput.value, 10) || 168));
-        await call('/' + m.id, 'POST', { hours: h });
-        load();
-      };
-      controls.appendChild(approveBtn);
-
-      var delBtn = document.createElement('button');
-      delBtn.textContent = m.ok ? 'Delete from Homepage (Permanent)' : 'Delete (Permanent)';
-      delBtn.style.cssText = 'background:#b91c1c;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;';
-      delBtn.onclick = async function () {
-        if (!confirm('Delete this photo permanently? Once deleted, it can no longer be recovered.')) return;
-        await call('/' + m.id, 'DELETE');
-        load();
-      };
-      controls.appendChild(delBtn);
-
-      box.append(img, text, meta, controls);
+      var box = document.createElement('div'), img = new Image(), text = document.createElement('p');
+      img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200;
+      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption + (m.shoutout ? ' | Shoutout: ' + m.shoutout : '');
+      box.append(img, text);
+      [['Approve', 'POST'], ['Delete', 'DELETE']].forEach(function (a) {
+        if (m.ok && a[1] === 'POST') return;
+        var b = document.createElement('button'); b.textContent = a[0];
+        b.onclick = async function () { await call('/' + m.id, a[1]); load(); };
+        box.appendChild(b);
+      });
       $('mo-list').appendChild(box);
     });
   }

@@ -224,7 +224,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/styles.css?v=13" />
+  <link rel="stylesheet" href="/styles.css?v=11" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -462,30 +462,12 @@
       <section class="share"><h2>Share your moment</h2>
         <input type="file" id="m-file" accept="image/*">
         <iframe class="home-ad" title="Advertisement"></iframe>
-        <label><input type="checkbox" id="m-remove" checked> Remove background &amp; swap to celebration template</label>
-        <p class="m-label">Celebration template</p>
-        <select id="m-template-select" aria-label="Choose a world holiday background"></select>
-        <div class="m-studio-panel">
-          <p class="m-label">Beauty filter &amp; photo adjustments</p>
-          <div class="m-presets">
-            <button type="button" data-preset="natural" class="on">✨ Natural</button>
-            <button type="button" data-preset="studio">💎 Studio Glow</button>
-            <button type="button" data-preset="golden">🌅 Golden Hour</button>
-            <button type="button" data-preset="pop">🎤 Stage Pop</button>
-          </div>
-          <div class="m-sliders">
-            <label><span>Skin Smooth</span><input type="range" id="m-smooth" min="0" max="100" value="30"></label>
-            <label><span>Soft Glow</span><input type="range" id="m-glow" min="0" max="100" value="20"></label>
-            <label><span>Brightness</span><input type="range" id="m-bright" min="70" max="135" value="104"></label>
-            <label><span>Contrast</span><input type="range" id="m-contrast" min="70" max="140" value="104"></label>
-            <label><span>Vibrance</span><input type="range" id="m-sat" min="50" max="160" value="110"></label>
-            <label><span>Warmth</span><input type="range" id="m-warm" min="-50" max="50" value="10"></label>
-          </div>
-        </div>
+        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
+        <p>Choose a background</p>
+        <div id="m-templates"></div>
         <canvas id="m-preview" hidden></canvas>
-        <input type="text" id="m-caption" maxlength="100" placeholder="Caption (shows on homepage wall)">
-        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada (shows on homepage)">
-        <label><input type="checkbox" id="m-shout-card" checked> Show shoutout banner on the exported photo</label>
+        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
+        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
         <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
         <button type="button" id="m-send" class="btn wide">Send for approval</button>
         <p id="m-msg" role="status"></p>
@@ -739,7 +721,6 @@
         <h4>3. Advertising &amp; Third-Party Cookies</h4>
         <p>To keep SingBarkada free for everyone, we may display non-intrusive advertisements outside the video player frame through third-party ad partners (such as Google AdSense or certified ad networks). These partners may use cookies or web beacons to serve relevant ads based on prior visits. You can manage or opt out of personalized advertising through <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">Google Ads Settings</a> or <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">aboutads.info</a>.</p>
         <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
-        <p style="margin-top:12px;padding:10px 12px;border-left:3px solid #00f0ff;background:rgba(0,240,255,.08);border-radius:6px;"><strong>Barkada Moments Privacy Update:</strong> Photos uploaded to Barkada Moments (up to 100 submissions in the review queue) are stored privately for admin review and only appear on the public homepage after explicit admin approval. Approved photos stay on the homepage according to the admin-set display timer (default: 7 days / 168 hours) or until removed by an admin. Once a photo is deleted by the admin, it is permanently erased from our database and cannot be recovered.</p>
       </div>
     </div>
 
@@ -761,7 +742,6 @@
         <h4>2. Copyright &amp; Takedown Requests (DMCA)</h4>
         <p>All song compositions, lyrics, recordings, thumbnails, and video streams remain the sole property of their respective copyright holders and YouTube uploaders. Because all media streams directly from YouTube, disabling embedding inside YouTube Studio immediately prevents playback across SingBarkada. Rights holders may also use our <strong>Message Us</strong> form to request immediate blocklisting of specific YouTube video IDs from our search index.</p>
         <button class="btn" style="width:100%;margin-top:10px;" onclick="navigateTo('stage')">🎉 Back to Stage</button>
-        <p style="margin-top:12px;padding:10px 12px;border-left:3px solid #fde047;background:rgba(253,224,71,.08);border-radius:6px;"><strong>Barkada Moments Terms of Use Update:</strong> By submitting a photo and shoutout to Barkada Moments, you confirm everyone pictured consented to sharing it. The review queue holds up to 100 submitted photos; all submissions go to the admin panel for approval before appearing on the homepage. Approved photos remain on the homepage based on the admin-controlled display timer (default: 7 days / 168 hours) or until deleted by an admin. Admins may reject or permanently delete any pending or live photo at any time, and deleted photos cannot be recovered.</p>
       </div>
     </div>
 
@@ -1635,11 +1615,8 @@
 
     const ALL_VIEWS = ["stage", "qr", "topsongs", "visitors", "howto", "about", "privacy", "terms", "contact"];
 
-    window.toggleDrawer = toggleDrawer;
-    window.navigateTo = navigateTo;
     function navigateTo(viewName) {
       const target = ALL_VIEWS.includes(viewName) ? viewName : "stage";
-      document.body.classList.remove("on-home", "on-moments");
       toggleDrawer(false);
       ALL_VIEWS.forEach(function (v) {
         const viewEl = document.getElementById("view-" + v);
@@ -2267,6 +2244,6 @@
     };
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
-<script src="/home.js?v=9"></script>
+<script src="/home.js?v=7"></script>
 </body>
 </html>
