@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createMomentsStore}=require('../lib/moments-upstash');
+const {WEEK_MS}=require('../lib/moments-policy');
+function setup(){let clock=1000000;const db=new Map();const command=async ([op,key,value,opt,seconds])=>{if(op==='GET'){const e=db.get(key);if(!e)return null;if(e.until!==null&&clock>=e.until){db.delete(key);return null}return e.value}if(op==='SET'){db.set(key,{value,until:opt==='EX'?clock+Number(seconds)*1000:null});return 'OK'}if(op==='DEL')return db.delete(key)?1:0;throw Error('Unexpected command')};return {store:createMomentsStore({command,now:()=>clock}),advance:ms=>clock+=ms,db};}
+const payload={data:'A'.repeat(500),caption:'Birthday',shoutout:'Hello',consent:true};
+test('pending remains private and does not expire before approval',async()=>{const s=setup();const {id}=await s.store.submit(payload);s.advance(WEEK_MS*2);assert.equal((await s.store.list({publicOnly:true})).length,0);assert.ok(await s.store.read(id));});
+test('approval publishes and expires photo after seven days',async()=>{const s=setup();const {id}=await s.store.submit(payload);s.advance(2000);const a=await s.store.approveId(id);assert.equal(a.ok,true);assert.equal((await s.store.list({publicOnly:true})).length,1);s.advance(WEEK_MS+1000);assert.equal((await s.store.list({publicOnly:true})).length,0);assert.equal(await s.store.read(id),null)});
+test('deletion removes pending or approved photo and index',async()=>{const s=setup();const a=await s.store.submit(payload);const b=await s.store.submit(payload);await s.store.approveId(b.id);assert.equal(await s.store.deleteId(a.id),true);assert.equal(await s.store.deleteId(b.id),true);assert.deepEqual(await s.store.list(),[])});
+test('rejects submission without consent',async()=>{const s=setup();await assert.rejects(s.store.submit({...payload,consent:false}),/Invalid/)});
