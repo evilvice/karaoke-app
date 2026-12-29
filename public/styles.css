@@ -79,3 +79,17 @@ body.on-moments #view-stage,body.on-moments #mobile-view{display:none !important
 }
 .share label input[type=checkbox]{width:22px !important;height:22px;flex:none;margin:0}
 .share label{justify-content:flex-start;text-align:left}
+
+.share{background:var(--card-bg);border:1px solid var(--card-border);border-radius:18px;padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.share h2{margin-top:0}
+.m-label{margin:12px 0 6px;font-size:.88rem;font-weight:700;opacity:.9}
+.m-studio-panel{margin:12px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--card-border)}
+.m-presets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.m-presets button{padding:9px 10px;border-radius:10px;border:1px solid var(--card-border);background:rgba(255,255,255,.06);color:#fff;font-weight:700;cursor:pointer}
+.m-presets button.on{border-color:#fff;background:linear-gradient(135deg,var(--accent-1),var(--accent-2))}
+.m-sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.m-sliders label{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;font-size:.78rem}
+.m-sliders input[type=range]{width:100%;accent-color:var(--accent-1)}
+#moments figure{display:flex;flex-direction:column;gap:6px;border:1px solid var(--card-border);padding:8px}
+#moments figcaption{display:flex;flex-direction:column;gap:3px}
+#moments .moment-shout{color:#fde047;font-weight:600;margin:2px 0}
