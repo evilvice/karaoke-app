@@ -1,8 +1,7 @@
-/* Progressive homepage integration: preserves original socket and YouTube handlers. */
+/* Progressive homepage integration: preserve original karaoke, QR and ad handlers. */
 (function(){'use strict';
 function init(){
  const byId=id=>document.getElementById(id);
- // The original page already animates notes; do not start duplicate note generators.
  for(const id of ['host-search-input','search-input']){
   const input=byId(id);if(!input)continue;
   input.addEventListener('focus',()=>{
@@ -10,8 +9,28 @@ function init(){
    setTimeout(reveal,180);setTimeout(reveal,450);
   });
  }
- // Keep original karaoke and QR functions; only improve layout.
- const stage=byId('stage');if(stage){stage.classList.add('sb-sticky-stage')}
+ const stage=byId('stage');if(stage)stage.classList.add('sb-sticky-stage');
+ // The original sync hides the YouTube iframe on PAUSED, replacing it with the
+ // welcome artwork. Keep the existing iframe mounted after it has been shown.
+ // Do not interfere with idle (no song), role switches or skip-to-empty.
+ const originalSync=window.syncStageQrVisibility;
+ if(typeof originalSync==='function'){
+  window.syncStageQrVisibility=function(){
+   const video=byId('yt-player-container');
+   const wasVisible=!!video&&!video.classList.contains('hidden');
+   originalSync();
+   const welcome=byId('party-welcome-art');
+   const host=byId('host-view');
+   const status=byId('host-status-ticker');
+   const pausedTrack=!!status&&/Paused:/.test(status.textContent||'');
+   if(wasVisible&&pausedTrack&&host&&!host.classList.contains('hidden')&&video){
+    video.classList.remove('hidden');
+    if(welcome)welcome.classList.add('hidden');
+    const mini=byId('stage-mini-qr-btn');
+    if(mini)mini.classList.remove('hidden');
+   }
+  };
+ }
  const nav=byId('nav-drawer'),btn=byId('menu-btn');
  if(nav&&btn){
   const overlay=document.createElement('div');overlay.id='sb-nav-overlay';overlay.hidden=true;document.body.append(overlay);
@@ -25,7 +44,6 @@ function init(){
    nav.addEventListener('click',e=>{if(e.target.closest('button,a'))window.toggleDrawer(false)});
   }
  }
- // Move existing ad slots, never clone their scripts or add a second ad.
  for(const [form,ad] of [['host-search-form','host-search-ad'],['search-form','joiner-search-ad']]){
   const f=byId(form),a=byId(ad);if(f&&a&&f.nextElementSibling!==a)f.insertAdjacentElement('afterend',a);
  }
