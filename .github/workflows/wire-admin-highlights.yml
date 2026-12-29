@@ -1,0 +1,32 @@
+name: Wire admin highlights
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - public/admin-highlights.js
+      - scripts/wire-admin-highlights.js
+      - .github/workflows/wire-admin-highlights.yml
+  workflow_dispatch:
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/wire-admin-highlights.js
+      - run: node --check public/admin-highlights.js
+      - name: Commit admin page wiring
+        run: |
+          if ! git diff --quiet -- public/admin.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/admin.html
+            git commit -m 'Wire admin highlight buttons into admin page'
+            git push
+          fi
