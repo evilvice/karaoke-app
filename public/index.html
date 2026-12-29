@@ -427,53 +427,51 @@
         </div>
       </div>
     </nav>
+    <div class="sb-page-tabs" role="navigation" aria-label="Main pages">
+      <button id="tab-home" class="sb-page-tab active" type="button" onclick="goHome()">⌂ <span>Home</span></button>
+      <button id="tab-moments" class="sb-page-tab" type="button" onclick="goHome('moments')">▦ <span>Barkada Moments</span></button>
+    </div>
 
-    <main id="home" class="page">
-      <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
-        <p>Your TV is the stage. Your phone is the remote.</p>
-        <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
-      <div class="features"><div>🚀<b>No app needed</b>Sing right from your browser</div><div>📱<b>Phone as remote</b>Scan, search and reserve</div><div>📸<b>Barkada Moments</b>Share photos and shoutouts</div></div>
-      <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
-      <button type="button" class="btn wide" onclick="goHome('moments')">📸 See &amp; share Barkada Moments</button>
+    <main id="home" class="page sb-home-page">
+      <section class="sb-live-hero">
+        <div class="sb-live-copy"><span class="sb-eyebrow">✦ THE BARKADA LOUNGE</span><h1>Your friends. Your songs. Your stage.</h1><p>Start a live karaoke room, show the QR code, and let everyone join the queue from their phones.</p><button id="start-singing" type="button" class="sb-gold-btn">🎤 Open Live Karaoke Stage</button><div class="sb-live-note"><span class="sb-live-dot"></span> Ready for your next sing-along <button type="button" class="sb-join-inline" onclick="switchToJoinMode()">Join a room</button></div><div id="home-stage-news" class="sb-stage-news" hidden></div></div>
+        <div class="sb-live-visual"><div class="sb-mic-art">🎤</div><div class="sb-soundwave"></div><div class="sb-live-visual-label"><b>LIVE KARAOKE STAGE</b><span>Scan the room QR · Join · Sing</span></div><div class="sb-stage-chips"><span>🎶 YouTube karaoke</span><span>📱 Room QR join</span></div></div>
+      </section>
+      <section class="sb-moments-section">
+        <div class="sb-section-heading"><div><span class="sb-eyebrow">✦ MEMORIES THAT STAY</span><h2>🔥 Recent Barkada Moments</h2><p>Celebrations, sing-alongs and good times.</p></div><button class="sb-outline-btn" onclick="goHome('moments')">Share a moment ↗</button></div>
+        <div id="moments" class="sb-moments-grid"></div>
+        <p class="sb-expiry-note">⏳ Up to 10 approved moments are shown. Photos expire after 7 days or may be removed earlier by an admin without notice.</p>
+      </section>
+      <section class="sb-how-strip"><div>🎤 <b>Open the stage</b><span>Use your TV, phone or laptop.</span></div><div>📲 <b>Invite your barkada</b><span>Join with a room code or QR.</span></div><div>📸 <b>Keep the memory</b><span>Share a celebration photo.</span></div></section>
       <iframe class="home-ad" title="Advertisement"></iframe>
       <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
-      <section><h2>How to use SingBarkada</h2><ol>
-        <li>Tap <b>Start Singing</b>, then <b>Start Hosting</b> on the TV, laptop or phone that will be the stage.</li>
-        <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
-        <li>Search a song and tap <b>Reserve</b>. No phone? Type it on the host device.</li>
-        <li>Take the mic and sing. The next song shows under the video.</li>
-        <li>Share a photo and caption under <b>Barkada Moments</b>. It appears after approval and is deleted after 7 days.</li>
-      </ol></section>
-      <section>
-        <h2>Free Online Videoke with Friends</h2>
-        <p>SingBarkada is a free online karaoke and videoke app for friends and families. Turn your TV, laptop or phone into the stage, share the room code, and reserve songs from your own phone. No app to download and no signup needed.</p>
-        <p>Perfect for birthdays, reunions, Christmas parties, fiestas and weekend bonding. Search Filipino favorites, love songs, rock anthems and pop hits, then take turns on the mic. Let’s sing!</p>
-        <h2>Frequently Asked Questions</h2>
-        <p><b>Is SingBarkada free?</b> Yes, it’s free to use and supported by ads.</p>
-        <p><b>Do I need to install an app?</b> No, it runs in your web browser.</p>
-        <p><b>Can friends use their own phones?</b> Yes, they can scan the QR code or type the room code to join.</p>
-        <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
-      </section>
-      
-    
     </main>
-    <main id="moments-page" class="page">
-      <h1>📸 Barkada Moments</h1>
-      <section class="share"><h2>Share your moment</h2>
-        <input type="file" id="m-file" accept="image/*">
-        <iframe class="home-ad" title="Advertisement"></iframe>
-        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
-        <p>Choose a background</p>
-        <div id="m-templates"></div>
-        <canvas id="m-preview" hidden></canvas>
-        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
-        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
-        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
-        <button type="button" id="m-send" class="btn wide">Send for approval</button>
-        <p id="m-msg" role="status"></p>
-      </section>
-      <div id="moments"></div>
+    <main id="moments-page" class="page sb-moments-page">
+      <header class="sb-moments-heading"><span class="sb-eyebrow">✦ YOUR BARKADA, YOUR MOMENT</span><h1>Share Your Barkada Moment!</h1><p>Make the memory shine with a celebration frame and a little editing magic.</p><span class="sb-capacity-pill">Max 100 queue capacity</span></header>
+      <div class="sb-editor-layout">
+        <section class="sb-editor-main">
+          <div class="sb-editor-panel"><label class="sb-field-label" for="m-template">1. CHOOSE CELEBRATION TEMPLATE</label>
+            <select id="m-template" class="sb-template-select">
+              <option value="0">🎤 Karaoke &amp; Singing (SingBarkada Stage)</option><option value="1">🎄 Christmas</option><option value="2">🎆 New Year</option><option value="3">❤️ Valentine's Day</option><option value="4">🐣 Easter</option><option value="5">🌙 Eid</option><option value="6">🎃 Halloween</option><option value="7">🎂 Birthday</option><option value="8">🎊 Fiesta / Party</option><option value="9">💞 Anniversary</option><option value="10">🎓 Graduation</option>
+            </select>
+          </div>
+          <div class="sb-editor-panel"><label class="sb-field-label" for="m-file">2. UPLOAD PHOTO</label><input type="file" id="m-file" accept="image/*" class="sb-upload-input">
+            <div class="sb-preview-wrap"><canvas id="m-preview" width="1000" height="1000" hidden></canvas><div id="m-empty-preview"><span>📸</span><b>Your celebration preview</b><small>Choose a group photo to get started</small></div></div>
+            <div class="sb-ai-status" id="m-ai-status">✨ AI background removal is processed on your device when available.</div>
+            <label class="sb-check-row"><input type="checkbox" id="m-remove" checked> Remove original background</label>
+          </div>
+          <div class="sb-editor-panel sb-caption-panel"><label class="sb-field-label" for="m-caption">3. ADD YOUR SHOUT-OUT</label><input type="text" id="m-caption" maxlength="100" placeholder="Add a caption for this moment"><input type="text" id="m-shout" maxlength="140" placeholder="Shout-out to your barkada"><label class="sb-check-row"><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label></div>
+        </section>
+        <aside class="sb-editor-tools"><div class="sb-editor-panel"><h2>✦ PRO PHOTO EDITOR</h2><div class="sb-tool-group"><b>Beauty Enhancer</b><label class="sb-toggle-row">✨ Smooth Skin <input type="checkbox" id="m-smooth"></label><label class="sb-toggle-row">🌞 Face Brighten <input type="checkbox" id="m-brighten"></label><label class="sb-toggle-row">☀️ Warm Glow <input type="checkbox" id="m-warm"></label></div>
+          <div class="sb-tool-group"><b>Quick Filters</b><div class="sb-filter-list"><button type="button" data-filter="none" class="on">Original</button><button type="button" data-filter="stage">Stage Glow</button><button type="button" data-filter="party">Party Vibe</button><button type="button" data-filter="gold">Warm Gold</button><button type="button" data-filter="retro">Retro Mic</button><button type="button" data-filter="crisp">Crisp HD</button><button type="button" data-filter="bw">B&amp;W</button></div></div>
+          <div class="sb-tool-group sb-sliders"><label>Brightness <input type="range" id="m-bright" min="70" max="140" value="100"></label><label>Contrast <input type="range" id="m-contrast" min="70" max="140" value="100"></label><label>Saturation <input type="range" id="m-saturation" min="0" max="160" value="100"></label><label>Sharpness <input type="range" id="m-sharp" min="0" max="100" value="20"></label></div>
+          <div class="sb-watermark">singbarkada.online</div></div>
+          <button type="button" id="m-send" class="sb-gold-btn sb-submit-btn">✨ Continue to Share &amp; Submit</button><p id="m-msg" role="status" class="sb-form-status"></p>
+        </aside>
+      </div>
+      <p class="sb-storage-note">Photos are reviewed by an admin before appearing on Home. Approved moments expire after 7 days; admins may remove them earlier without notice.</p>
     </main>
+    <div id="m-share-modal" class="sb-modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-share-title"><div class="sb-modal-card"><button id="m-share-close" class="sb-modal-close" type="button" aria-label="Close">×</button><h2 id="m-share-title">Want to share your Barkada Moment?</h2><p>Your finished photo is ready. Share or download it before submitting to SingBarkada.</p><div class="sb-modal-actions"><button id="m-share-native" class="sb-gold-btn" type="button">Share photo</button><button id="m-download" class="sb-outline-btn" type="button">Download photo</button><button id="m-skip" class="sb-outline-btn" type="button">Skip &amp; Submit to SingBarkada</button></div></div></div>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
         <div class="stage-column">
