@@ -23,8 +23,6 @@ function init(){
    }
   };
  }
- // The original QR functions already pause and conditionally resume the player.
- // Add guards for a changed track or a manual Pause/Skip while QR is open.
  const modal=byId('large-qr-modal');
  const openQr=window.openLargeQrModal,closeQr=window.closeLargeQrModal,hostCommand=window.hostCmd;
  if(modal&&typeof openQr==='function'&&typeof closeQr==='function'&&typeof hostCommand==='function'){
@@ -70,6 +68,10 @@ function init(){
  }
  for(const [form,ad] of [['host-search-form','host-search-ad'],['search-form','joiner-search-ad']]){
   const f=byId(form),a=byId(ad);if(f&&a&&f.nextElementSibling!==a)f.insertAdjacentElement('afterend',a);
+ }
+ // Load the existing-homepage Moments gallery enhancement without touching karaoke handlers.
+ if(!byId('sb-moments-integration-script')){
+  const s=document.createElement('script');s.id='sb-moments-integration-script';s.src='/moments-integration.js?v=1';s.defer=true;document.body.append(s);
  }
 }
 const css=document.createElement('style');css.textContent=`
