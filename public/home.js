@@ -113,6 +113,10 @@
     }
     g.font = 'bold 54px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 6;
     g.strokeText(t[0], 400, 66); g.fillText(t[0], 400, 66);
+    // Brand the exported canvas itself, not just the HTML preview.
+    g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, 757, 800, 43);
+    g.font = 'bold 25px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
+    g.fillText('singbarkada.online', 400, 785);
   }
   // Background removal runs on the user's own device
   async function removeBackground() {
@@ -136,7 +140,8 @@
       var result = await new Promise(function (ok, fail) {
         var timer = setTimeout(fail, 30000);
         segmenter.onResults(function (r) { clearTimeout(timer); ok(r); });
-        var input = document.createElement('canvas'), k = Math.min(1, 800 / Math.max(source.width, source.height));
+        // Moments cutout refinement v1: larger segmentation input for cleaner boundaries.
+        var input = document.createElement('canvas'), k = Math.min(1, 1280 / Math.max(source.width, source.height));
         input.width = source.width * k; input.height = source.height * k;
         input.getContext('2d').drawImage(source, 0, 0, input.width, input.height);
         segmenter.send({ image: input }).catch(fail);
@@ -144,9 +149,15 @@
       if (source !== bmp) return;
       var c = document.createElement('canvas'), g = c.getContext('2d');
       c.width = result.image.width; c.height = result.image.height;
-      g.drawImage(result.segmentationMask, 0, 0, c.width, c.height);
-      g.globalCompositeOperation = 'source-in';
-      g.drawImage(result.image, 0, 0);
+      // Refine only the alpha edge; keep original RGB pixels unblurred.
+      var mask = document.createElement('canvas'); mask.width = c.width; mask.height = c.height;
+      var mg = mask.getContext('2d');
+      mg.filter = 'blur(1.2px)';
+      mg.drawImage(result.segmentationMask, 0, 0, c.width, c.height);
+      g.drawImage(result.image, 0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(mask, 0, 0);
+      g.globalCompositeOperation = 'source-over';
       cut = c; msg.textContent = 'Check the preview. Untick "Remove background" if anyone is cut off.';
       draw();
     } catch (e) { msg.textContent = 'Could not remove the background, so your photo is framed instead.'; }
