@@ -92,6 +92,13 @@
     ['Birthday', '#ec4899', '#38bdf8', '🎂'], ['Anniversary', '#9f1239', '#f59e0b', '💞'], ['Graduation', '#1e3a8a', '#0f766e', '🎓'],
     ['Valentines', '#e11d48', '#f9a8d4', '❤️'], ['Halloween', '#111827', '#ea580c', '🎃'], ['Neon', '#ff007f', '#2a0a5e', '🎤']];
   var chosen = 0, bmp = null, cut = null, segmenter = null, canvas = $('m-preview');
+  var aiBackground = null, aiOccasion = '';
+  document.addEventListener('sb:ai-background-ready', function (event) {
+    var detail = event.detail || {};
+    if (!detail.image || !detail.occasion) return;
+    aiBackground = detail.image; aiOccasion = detail.occasion; draw();
+  });
+  document.addEventListener('sb:occasion-reset', function () { aiBackground = null; aiOccasion = ''; draw(); });
   function draw() {
     if (!bmp) return;
     var t = templates[chosen], g = canvas.getContext('2d');
@@ -99,8 +106,13 @@
     var bg = g.createLinearGradient(0, 0, 800, 800);
     bg.addColorStop(0, t[1]); bg.addColorStop(1, t[2]);
     g.fillStyle = bg; g.fillRect(0, 0, 800, 800);
+    if (aiBackground) {
+      var scale = Math.max(800 / aiBackground.width, 800 / aiBackground.height);
+      var iw = aiBackground.width * scale, ih = aiBackground.height * scale;
+      g.drawImage(aiBackground, (800 - iw) / 2, (800 - ih) / 2, iw, ih);
+    }
     g.textAlign = 'center';
-    for (var i = 0; i < 26; i++) {
+    for (var i = 0; !aiBackground && i < 26; i++) {
       g.font = (34 + (i % 3) * 18) + 'px sans-serif';
       g.fillText(t[3], (i * 307) % 780 + 10, (i * 173) % 760 + 50);
     }
@@ -112,7 +124,7 @@
       g.drawImage(bmp, 400 - w / 2, 400 - h / 2, w, h);
     }
     g.font = 'bold 54px sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 6;
-    g.strokeText(t[0], 400, 66); g.fillText(t[0], 400, 66);
+    g.strokeText(aiBackground ? aiOccasion : t[0], 400, 66); g.fillText(aiBackground ? aiOccasion : t[0], 400, 66);
     // Brand the exported canvas itself, not just the HTML preview.
     g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(0, 757, 800, 43);
     g.font = 'bold 25px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
@@ -169,7 +181,7 @@
     b.style.background = 'linear-gradient(135deg,' + t[1] + ',' + t[2] + ')';
     if (!n) b.className = 'on';
     b.onclick = function () {
-      chosen = n; draw();
+      chosen = n; aiBackground = null; aiOccasion = ''; draw();
       Array.from($('m-templates').children).forEach(function (c) { c.className = c === b ? 'on' : ''; });
     };
     $('m-templates').appendChild(b);
