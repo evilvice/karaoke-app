@@ -1,0 +1,33 @@
+name: AI Moments staging integration checks
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - 'public/home.js'
+      - 'public/celebration-ai-editor.js'
+      - 'public/staging-critical-ui.js'
+      - 'lib/celebration-ai-route.js'
+      - 'tests/celebration-ai-canvas.test.js'
+      - '.github/workflows/celebration-ai-integration-check.yml'
+  pull_request:
+    paths:
+      - 'public/home.js'
+      - 'public/celebration-ai-editor.js'
+      - 'public/staging-critical-ui.js'
+      - 'lib/celebration-ai-route.js'
+      - 'tests/celebration-ai-canvas.test.js'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax and focused integration tests
+        run: |
+          node --check public/home.js
+          node --check public/celebration-ai-editor.js
+          node --check public/staging-critical-ui.js
+          node --check lib/celebration-ai-route.js
+          node --test tests/celebration-ai-canvas.test.js tests/celebration-ai-route.test.js
