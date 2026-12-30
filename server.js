@@ -688,6 +688,23 @@ app.delete('/api/admin/slides/:id', adminLimit, requireAdminAuth, async (req, re
   res.json({ ok: true });
 });
 
+// BEGIN MOMENTS UPLOAD MAINTENANCE GUARD
+// Applied before V2 and legacy photo routes; karaoke and advertisements unaffected.
+const { createUploadMaintenanceGuard } = require('./lib/moments-upload-maintenance');
+app.use(createUploadMaintenanceGuard(async (args) => {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) throw Error('Upstash unavailable');
+  const response = await fetch(UPSTASH_URL, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + UPSTASH_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  });
+  if (!response.ok) throw Error('Upstash HTTP ' + response.status);
+  const body = await response.json();
+  if (body.error) throw Error('Upstash command error');
+  return body.result;
+}));
+// END MOMENTS UPLOAD MAINTENANCE GUARD
+
 // BEGIN BARKADA MOMENTS ROUTER MOUNT
 // Opt-in on staging only until legacy Moments data has been migrated.
 // Mounted BEFORE legacy routes; production defaults to the existing implementation.
