@@ -75,6 +75,10 @@
   });
   }
   load();
+  // Refresh the gallery and featured slideshow without reloading the page.
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load();});
+  window.addEventListener('focus',load);
+  setInterval(function(){if(!document.hidden)load();},30000);
   setInterval(function () {
     if (photos.length > 1) { slide = (slide + 1) % photos.length; $('home-slides').firstElementChild.src = photos[slide]; }
   }, 4000);
