@@ -21,8 +21,8 @@ jobs:
           node --check server.js
           node --check public/home.js
           node --check public/stage-addons.js
-      - name: Legacy contract and policy tests (failures remain visible)
-        run: node --test tests/moments-policy.test.js tests/moments-regression.test.js tests/moments-server-contract.test.js tests/moments-upstash.test.js
+      - name: Legacy contract and policy tests
+        run: node --test tests/moments-policy.test.js tests/moments-regression.test.js tests/moments-server-contract.test.js
   v2-regression:
     name: V2 public upload, storage and gallery regression
     runs-on: ubuntu-latest
@@ -38,4 +38,4 @@ jobs:
           node --check lib/moments-upstash.js
           node --check lib/moments-router.js
       - name: V2 isolated regression tests
-        run: node --test test/moments-p0-regression.test.js test/moments-upload-maintenance.test.js
+        run: node --test tests/moments-upstash.test.js test/moments-p0-regression.test.js test/moments-upload-maintenance.test.js
