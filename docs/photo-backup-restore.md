@@ -1,29 +1,15 @@
-# SingBarkada photo snapshot (staging-first)
+# SingBarkada photo backup and staging restore
 
-This utility copies Redis **string** keys from a manually confirmed photo-only namespace using Upstash REST. It is deliberately not a full-database dump. Do not run it until you have inspected the current key schema: the legacy app may store photos in a list, hash, or differently named keys. The utility will not capture those structures. If the photo storage uses a different schema, adapt and test a schema-specific exporter first.
+Scope: indexed Redis photos in legacy Moments (`sb:moments`, `sb:moment:<id>`), V2 Moments (`sb:moment:v2:index`, `sb:moment:v2:photo:<id>`), and old slideshow uploads (`sb:slides`, `sb:slide:<id>`). Preserves raw photo records and order; does not convert schemas. Does not capture orphan keys, data held only in app memory, or Redis data unrelated to these features. An absent index is reported explicitly: reconcile counts against the running app and stop if a populated feature is absent. Missing indexed photos or a detected change abort the backup. The double read is a consistency check, not an atomic snapshot: pause photo uploads, moderation and slideshow changes for cutover, and reconcile counts again before switching traffic.
 
-## Safety rules
-- Never commit the resulting JSON file. It contains private image data and captions. Store encrypted offline, restrict access, and delete local copies securely when no longer needed.
-- Run on isolated staging first. Verify photo count, actual image bytes, metadata, approval flags, featured flags, and timestamps against the application.
-- Set `PHOTO_BACKUP_KEY_PREFIX` to the **exact** Redis key prefix of photo records. No wildcards. A broad prefix is unsafe.
-- Set `PHOTO_BACKUP_SOURCE_ID` to an operator-chosen unique database identifier, different for source and destination. This is a guard, not cryptographic database identity verification.
-- Never use the same Upstash URL/token for source and destination. Restore uses `SET NX` and refuses overwrites.
-- Snapshot TTLs are captured at backup time and **do not count down while offline**. Before production use, implement absolute-expiry handling from original upload timestamps to avoid extending seven-day retention. This utility is suitable for isolated restore rehearsal, not final production cutover without that change.
-- Backup reads only string keys and fails on other Redis types; it is not proof that every photo was captured.
+Run with Node 20.10+ and use a private output path outside the repository and web root. Snapshots contain private photos, including pending ones; the file is restricted on creation but **not encrypted**. Keep it in encrypted storage, never commit or upload it to CI, and follow the site's retention policy. Never share the tokens.
 
-## Commands (Node 20+)
-Set `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `PHOTO_BACKUP_KEY_PREFIX`, and `PHOTO_BACKUP_SOURCE_ID` in your shell environment. Never paste secrets into GitHub.
+1. With `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (source read-only token preferred), run `node scripts/photo-backup-restore.mjs backup /private/photos.json`.
+2. Run `node scripts/photo-backup-restore.mjs verify /private/photos.json` offline. Format 1 snapshots are not accepted because they lack absolute deadlines and complete coverage; take a new backup. A valid checksum does not prove the source was complete.
+3. Set `PHOTO_RESTORE_STAGING_URL` and `PHOTO_RESTORE_STAGING_TOKEN` to an empty, isolated Upstash database with the staging app disconnected. Run `node scripts/photo-backup-restore.mjs restore /private/photos.json` for the no-write preflight.
+4. Set `PHOTO_RESTORE_CONFIRM_HOST` to that same isolated endpoint's hostname, then run `node scripts/photo-backup-restore.mjs restore /private/photos.json --apply`. The source origin is blocked. Never point the staging variables at a production database, including a different production endpoint. Each photo is written without overwriting and checked before its index is published. This is not an all-or-nothing database transaction: if interrupted, don't connect the app to the partial destination; use a fresh isolated destination and repeat.
+5. On isolated staging verify pending and approved counts, images, captions, timestamps, feature flags and slideshow separately. Check both app modes before switching the feature flag on production; this tool does not do a legacy-to-V2 conversion.
 
-```sh
-node scripts/photo-backup-restore.mjs backup photos-private.json --apply
-node scripts/photo-backup-restore.mjs verify photos-private.json
-```
+A restored deadline is the earlier of the source Redis deadline and the application's existing deadline: V2 counts from submission (approval fallback), approved legacy counts from approval (submission/ID fallback). Legacy pending entries and manual slides without an existing deadline stay unchanged for rollback. This script does not change the website's retention policy; moving all legacy photos to a seven-day-from-upload rule is a separate migration and must not be hidden in recovery tooling.
 
-Switch to **isolated destination** credentials and a different `PHOTO_BACKUP_SOURCE_ID`:
-
-```sh
-node scripts/photo-backup-restore.mjs restore photos-private.json
-node scripts/photo-backup-restore.mjs restore photos-private.json --apply
-```
-
-The first restore command is dry-run. The second writes missing keys only. Confirm restored image bytes and metadata before any migration. Do not run on production without a separately reviewed schema-aware migration plan.
+Run tests: `node --test tests/photo-backup-restore.test.mjs`. Fixtures simulate Redis with no external credentials or production writes.
