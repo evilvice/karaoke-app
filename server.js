@@ -688,6 +688,34 @@ app.delete('/api/admin/slides/:id', adminLimit, requireAdminAuth, async (req, re
   res.json({ ok: true });
 });
 
+// BEGIN BARKADA MOMENTS ROUTER MOUNT
+// Opt-in on staging only until legacy Moments data has been migrated.
+// Mounted BEFORE legacy routes; production defaults to the existing implementation.
+if (process.env.BARKADA_MOMENTS_V2 === 'true') {
+  if (!UPSTASH_URL || !UPSTASH_TOKEN) throw new Error('Moments V2 requires Upstash Redis');
+  const { createMomentsRouter } = require('./lib/moments-router');
+  const strictMomentsCommand = async (args) => {
+    const response = await fetch(UPSTASH_URL, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + UPSTASH_TOKEN, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args)
+    });
+    if (!response.ok) throw new Error('Upstash HTTP ' + response.status);
+    const data = await response.json();
+    if (data.error) throw new Error('Upstash command failed');
+    return data.result;
+  };
+  const { router } = createMomentsRouter({
+    command: strictMomentsCommand,
+    requireAdminAuth,
+    uploadLimiter: rateLimitMiddleware('moment', 3, 60 * 60 * 1000),
+    adminLimiter: rateLimitMiddleware('admin', 30, 60 * 1000),
+    notify: () => io.emit('photos:changed')
+  });
+  app.use(router);
+}
+// END BARKADA MOMENTS ROUTER MOUNT
+
 // MOMENTS RETENTION V2: preserve legacy keys and existing admin/client API.
 const WEEK = 7 * 24 * 3600;
 const MOMENTS_MAX = 100;
