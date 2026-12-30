@@ -69,7 +69,6 @@ function init(){
  for(const [form,ad] of [['host-search-form','host-search-ad'],['search-form','joiner-search-ad']]){
   const f=byId(form),a=byId(ad);if(f&&a&&f.nextElementSibling!==a)f.insertAdjacentElement('afterend',a);
  }
- // Load the existing-homepage Moments gallery enhancement without touching karaoke handlers.
  if(!byId('sb-moments-integration-script')){
   const s=document.createElement('script');s.id='sb-moments-integration-script';s.src='/moments-integration.js?v=1';s.defer=true;document.body.append(s);
  }
@@ -77,9 +76,10 @@ function init(){
 const css=document.createElement('style');css.textContent=`
 .top-nav{min-height:56px!important;padding-block:6px!important;position:sticky;top:0;z-index:1000}
 .top-nav .brand-emblem{max-width:38px;max-height:38px}.top-nav .brand-sub-line{font-size:.55rem}
-#nav-drawer{position:fixed!important;left:0;top:0;bottom:0;width:min(82vw,320px);max-height:100dvh;overflow:auto;z-index:1003;background:#211335;box-shadow:10px 0 35px #0009;transform:translateX(0);padding:60px 16px 20px}
+#nav-drawer{position:fixed!important;left:0;top:0;bottom:0;width:min(82vw,320px);max-height:100dvh;overflow:auto;z-index:1003;background:#211335;box-shadow:10px 0 35px #0009;transform:translateX(0);padding:60px 16px 20px;opacity:1!important;filter:none!important}
 #nav-drawer.hidden{display:block!important;visibility:hidden!important;transform:translateX(-105%);pointer-events:none}
-#sb-nav-overlay:not([hidden]){position:fixed;inset:0;background:#0009;z-index:1002}
+/* The drawer lives inside .top-nav (stacking context 1000). The backdrop must be BELOW it. */
+#sb-nav-overlay:not([hidden]){position:fixed;inset:0;background:#0009;z-index:999}
 .sb-sticky-stage{position:sticky;top:56px;z-index:100;background:#090a18}
 @media(max-width:650px){.sb-sticky-stage{max-height:45dvh}.top-nav .brand-title-line{font-size:1rem}}
 @media(prefers-reduced-motion:no-preference){#nav-drawer{transition:transform .22s ease,visibility .22s}}
