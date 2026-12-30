@@ -1,0 +1,30 @@
+name: Repair homepage photo frame and refresh
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths: ['scripts/repair-home-photo-frame.js']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/repair-home-photo-frame.js
+          node --check public/home.js
+          grep -F 'sb-home-photo-style' public/index.html
+      - run: |
+          if ! git diff --quiet -- public/home.js public/index.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/home.js public/index.html
+            git commit -m 'fix(home): uncropped square slideshow and background refresh'
+            git push origin HEAD:feature/barkada-moments-polish
+          fi
