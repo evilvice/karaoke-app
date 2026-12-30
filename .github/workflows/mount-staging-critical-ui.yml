@@ -1,0 +1,27 @@
+name: Mount staging critical UI fixes
+on:
+  push:
+    paths:
+      - 'public/staging-critical-ui.js'
+      - '.github/workflows/mount-staging-critical-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - name: Mount script safely
+        run: |
+          node - <<'NODE'
+          const fs=require('fs');const p='public/index.html';let html=fs.readFileSync(p,'utf8');const tag='<script src="/staging-critical-ui.js?v=1" defer></script>';if(!html.includes(tag)){if(!html.includes('</body>'))throw Error('No closing body');html=html.replace('</body>',tag+'\n</body>');fs.writeFileSync(p,html)}
+          NODE
+      - name: Commit mount
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add public/index.html
+          git diff --cached --quiet || (git commit -m 'Mount staging critical UI fixes' && git push)
