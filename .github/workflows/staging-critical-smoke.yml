@@ -1,0 +1,16 @@
+name: Staging critical UI smoke
+on:
+  push:
+    branches:
+      - feature/barkada-moments-polish
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify critical UI wiring and syntax
+        run: node --test tests/staging-critical-ui.test.js
