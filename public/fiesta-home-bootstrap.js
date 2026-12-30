@@ -55,7 +55,7 @@ function init(){
  }
  const nav=byId('nav-drawer'),btn=byId('menu-btn');
  if(nav&&btn){
-  const overlay=document.createElement('div');overlay.id='sb-nav-overlay';overlay.hidden=true;document.body.append(overlay);
+  const overlay=document.createElement('div');overlay.id='sb-nav-overlay';overlay.hidden=true;overlay.style.display='none';overlay.style.pointerEvents='none';document.body.append(overlay);
   const oldToggle=window.toggleDrawer;
   if(typeof oldToggle==='function'){
    window.toggleDrawer=function(force){const open=typeof force==='boolean'?force:nav.classList.contains('hidden');oldToggle(open);overlay.hidden=!open;btn.setAttribute('aria-expanded',String(open));};
@@ -79,10 +79,11 @@ const css=document.createElement('style');css.textContent=`
 #nav-drawer{position:fixed!important;left:0;top:0;bottom:0;width:min(82vw,320px);max-height:100dvh;overflow:auto;z-index:1003;background:#211335;box-shadow:10px 0 35px #0009;transform:translateX(0);padding:60px 16px 20px;opacity:1!important;filter:none!important}
 #nav-drawer.hidden{display:block!important;visibility:hidden!important;transform:translateX(-105%);pointer-events:none}
 /* The drawer lives inside .top-nav (stacking context 1000). The backdrop must be BELOW it. */
-#sb-nav-overlay:not([hidden]){position:fixed;inset:0;background:#0009;z-index:999}
+#sb-nav-overlay{display:none!important;pointer-events:none!important}
 .sb-sticky-stage{position:sticky;top:56px;z-index:100;background:#090a18}
 @media(max-width:650px){.sb-sticky-stage{max-height:45dvh}.top-nav .brand-title-line{font-size:1rem}}
 @media(prefers-reduced-motion:no-preference){#nav-drawer{transition:transform .22s ease,visibility .22s}}
 `;document.head.append(css);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+/* Staging drawer: no click-blocking backdrop */
