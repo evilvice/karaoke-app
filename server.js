@@ -768,6 +768,15 @@ const allMoments = async () => {
   if (active.length !== ids.length) await kvSet('sb:moments',JSON.stringify(active.map(m=>m.id)));
   return active.sort((a,b)=>Number(a.id)-Number(b.id));
 };
+// Legacy admin highlight controls. V2 router handles its own routes when enabled.
+app.post('/api/admin/moments/:id/feature',adminLimit,requireAdminAuth,async(req,res)=>{
+ if(process.env.BARKADA_MOMENTS_V2==='true')return res.status(404).json({error:'Use V2 highlight API'});
+ await locked(async()=>{const id=req.params.id,m=await getMoment(id);if(!m)return res.status(404).json({error:'Photo not found'});if(!m.ok)return res.status(400).json({error:'Approve photo first'});const all=await allMoments();if(!m.featured&&all.filter(x=>x.ok&&x.featured).length>=10)return res.status(409).json({error:'Maximum 10 featured photos'});const ok=await putMoment(id,{...m,featured:true});if(!ok)return res.status(500).json({error:'Could not save highlight'});io.emit('photos:changed');res.json({ok:true,featured:true});}).catch(()=>{if(!res.headersSent)res.status(500).json({error:'Could not update highlight'})});
+});
+app.delete('/api/admin/moments/:id/feature',adminLimit,requireAdminAuth,async(req,res)=>{
+ if(process.env.BARKADA_MOMENTS_V2==='true')return res.status(404).json({error:'Use V2 highlight API'});
+ await locked(async()=>{const id=req.params.id,m=await getMoment(id);if(!m)return res.status(404).json({error:'Photo not found'});const ok=await putMoment(id,{...m,featured:false});if(!ok)return res.status(500).json({error:'Could not save highlight'});io.emit('photos:changed');res.json({ok:true,featured:false});}).catch(()=>{if(!res.headersSent)res.status(500).json({error:'Could not update highlight'})});
+});
 app.post('/api/moments',rateLimitMiddleware('moment',3,60*60*1000),async(req,res)=>{
   const {data,caption,consent} = req.body || {};
   const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data||''));
@@ -783,7 +792,7 @@ app.post('/api/moments',rateLimitMiddleware('moment',3,60*60*1000),async(req,res
   }).catch(()=>res.headersSent || res.sendStatus(500));
 });
 app.get('/api/moments',async(req,res)=>{
-  res.json((await allMoments()).filter(m=>m.ok).map(m=>({id:m.id,caption:m.caption,shoutout:m.shoutout,approvedAt:m.approvedAt||null})));
+  res.json((await allMoments()).filter(m=>m.ok).map(m=>({id:m.id,caption:m.caption,shoutout:m.shoutout,approvedAt:m.approvedAt||null,featured:Boolean(m.featured)})));
 });
 app.get('/api/moments/:id',async(req,res)=>{
   const m = await getMoment(req.params.id);

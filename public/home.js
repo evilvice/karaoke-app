@@ -58,7 +58,7 @@
     });
     $('home-top-box').hidden = !(d.top || []).length;
     photos = (d.slides || []).map(function (id) { return '/api/slide/' + id; })
-      .concat(list.map(function (m) { return '/api/moments/' + m.id; }));
+      .concat(list.filter(function(m){return m.featured;}).map(function (m) { return '/api/moments/' + m.id; }));
     var img = $('home-slides').firstElementChild;
     slide = 0; img.src = photos[0] || '/logo.webp';
     list.sort(function (a, b) { return b.id - a.id; }).slice(0, 20).forEach(function (m) {
