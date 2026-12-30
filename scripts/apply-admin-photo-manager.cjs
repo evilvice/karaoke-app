@@ -1,0 +1,21 @@
+const fs=require('node:fs');
+const vm=require('node:vm');
+const file='public/admin.html';
+let html=fs.readFileSync(file,'utf8');
+if(html.includes('/admin-photo-manager.js?v=1'))process.exit(0);
+function replace(from,to){if(html.split(from).length!==2)throw Error('Unexpected admin template at '+from.slice(0,75));html=html.replace(from,()=>to);}
+const slides=html.match(/\n<section[^>]*>\s*<h2>Home slideshow \(up to 8 photos\)<\/h2>[\s\S]*?<\/section>\s*<script>[\s\S]*?<\/script>/g);
+if(slides?.length!==1||!slides[0].includes("$('slide-file').onchange"))throw Error('Missing expected slide form');
+replace(slides[0],'');
+replace("var slides = $('slide-list').parentNode, moments = $('mo-list').parentNode;","var moments = $('mo-list').parentNode;");
+replace('photoManager.append(moments, slides); dash.append(photoManager);','photoManager.append(moments); dash.append(photoManager);');
+replace("['Photos & Slideshow', photoManager, 'mo-load']","['Barkada Moments', photoManager, 'mo-load']");
+replace("if (t[0] === 'Photos & Slideshow') $('slide-load').click();",'');
+replace('<h2>Barkada Moments approval</h2>','<h2>Barkada Moments</h2><p>Review submissions and choose which approved photos to feature.</p>');
+const handlers=html.match(/<script>\s*\(function \(\) \{\s*var \$ = function \(id\) \{ return document.getElementById\(id\); \};\s*async function call\(path, method\)[\s\S]*?<\/script>/g);
+if(handlers?.length!==1||!handlers[0].includes("$('mo-load').onclick = load;"))throw Error('Missing expected photo handlers');
+replace(handlers[0],'');
+replace('<script src="/admin-highlights.js?v=1" defer></script>','<script src="/admin-photo-manager.js?v=1" defer></script>');
+for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
+if(/slide-(?:file|load|list)/.test(html)||!html.includes('id="mo-list"'))throw Error('Unexpected photo controls');
+fs.writeFileSync(file,html);
