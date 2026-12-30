@@ -36,6 +36,8 @@ const corsOptions = { origin: ALLOWED_ORIGINS };
 
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
+// Optional AI celebration backgrounds; disabled without staging configuration.
+require('./lib/celebration-ai-route').registerCelebrationAI(app);
 
 // Ensure strict-origin-when-cross-origin Referrer-Policy for YouTube IFrame Player API compliance
 app.use((req, res, next) => {
