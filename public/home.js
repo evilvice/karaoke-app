@@ -17,7 +17,7 @@
     window.scrollTo(0, 0);
   };
   function closeMenu() { if (!$('nav-drawer').classList.contains('hidden')) window.toggleDrawer(false); }
-  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.top-nav')) closeMenu(); }, true);
+  document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.top-nav, #nav-drawer')) closeMenu(); }, true);
   window.addEventListener('blur', closeMenu);
   $('start-singing').onclick = function () { show(); window.scrollTo(0, 0); };
   document.addEventListener('click', function (e) {
