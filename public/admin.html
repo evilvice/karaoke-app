@@ -415,9 +415,10 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
   var dash = $('dashboard-area');
   var card = function (id) { return $(id).closest('.card'); };
   var slides = $('slide-list').parentNode, moments = $('mo-list').parentNode;
-  dash.append(slides, moments);
+  var photoManager = document.createElement('div'); photoManager.id = 'admin-photo-manager';
+  photoManager.append(moments, slides); dash.append(photoManager);
   var tabs = [['Overview', card('ad-daily')], ['Top Played Songs', card('ad-top-songs')], ['Top Searched', card('ad-top-searches')],
-    ['Visitor Locations', card('ad-locations')], ['Home Slideshow', slides, 'slide-load'], ['Moments', moments, 'mo-load'],
+    ['Visitor Locations', card('ad-locations')], ['Photos & Slideshow', photoManager, 'mo-load'],
     ['Messages', card('ad-messages')], ['News', card('news-input')]];
   var nav = document.createElement('nav');
   nav.id = 'admin-tabs';
@@ -428,6 +429,7 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
       tabs.forEach(function (o) { o[1].classList.toggle('tab-off', o !== t); });
       Array.from(nav.children).forEach(function (n) { n.classList.toggle('on', n === b); });
       if (t[2]) $(t[2]).click();
+      if (t[0] === 'Photos & Slideshow') $('slide-load').click();
     };
     nav.appendChild(b);
   });
