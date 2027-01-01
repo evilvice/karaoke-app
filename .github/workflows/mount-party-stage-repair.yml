@@ -1,0 +1,36 @@
+name: Mount staging Party stage repair
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - public/party-stage-repair.js
+      - .github/workflows/mount-party-stage-repair.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - name: Verify repair and mount
+        run: |
+          node --check public/party-stage-repair.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('public/index.html')
+          s=p.read_text()
+          marker='<script src="/party-stage-mask.js?v=2" defer></script>'
+          addition='<script src="/party-stage-repair.js?v=1" defer></script>'
+          if addition not in s:
+              if marker not in s: raise SystemExit('Expected stage script missing')
+              p.write_text(s.replace(marker, marker+'\n'+addition))
+          PY
+      - name: Commit mounted repair
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html
+          if ! git diff --cached --quiet; then git commit -m 'Mount staging song ticker and fullscreen icon repair'; git push; fi
