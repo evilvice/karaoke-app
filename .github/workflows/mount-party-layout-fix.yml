@@ -1,0 +1,36 @@
+name: Mount staging Party layout fix
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - public/party-layout-fix.js
+      - .github/workflows/mount-party-layout-fix.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - name: Verify JS syntax and mount after existing scripts
+        run: |
+          node --check public/party-layout-fix.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('public/index.html')
+          s=p.read_text()
+          marker='<script src="/party-layout-fix.js?v=1" defer></script>'
+          if marker not in s:
+              assert '</body>' in s, 'Missing body end tag'
+              s=s.replace('</body>',marker+'\n</body>',1)
+              p.write_text(s)
+          PY
+      - name: Commit mounting only if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html
+          if ! git diff --cached --quiet; then git commit -m 'Mount staging Party layout fix'; git push; fi
