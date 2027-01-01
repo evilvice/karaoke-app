@@ -61,7 +61,8 @@
     `;
     document.head.appendChild(style);
     function sync() {
-      column.classList.toggle('sb-player-active', !player.classList.contains('hidden'));
+      // Keep the complete stage and status bar sticky in idle and playback modes.
+      column.classList.add('sb-player-active');
       var offset = nav ? Math.max(0, Math.ceil(nav.getBoundingClientRect().bottom)) : 0;
       var value = offset + 'px';
       if (view.style.getPropertyValue('--sb-repair-top') !== value) view.style.setProperty('--sb-repair-top', value);
