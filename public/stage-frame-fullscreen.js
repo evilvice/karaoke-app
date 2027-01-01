@@ -6,7 +6,7 @@
   const qr = byId('stage-mini-qr-btn');
   const modal = byId('large-qr-modal');
   if (!stage || !entry || !qr || !modal || byId('sb-frame-exit')) return;
-  const bar = entry.closest('.below-stage-bar');
+  const bar = byId('host-status-ticker') || entry.closest('.below-stage-bar');
   const home = document.createComment('room QR modal location');
   modal.before(home);
   const exit = document.createElement('button');
@@ -169,12 +169,20 @@
     }
   }
   window.toggleFullscreen = toggle;
-  entry.onclick = toggle;
+  entry.onclick = null;
+  entry.removeAttribute('onclick');
+  entry.dataset.sbFrameRevision = '2';
+  entry.addEventListener('click', event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void toggle(event);
+  }, { capture: true });
   exit.onclick = toggle;
   document.addEventListener('fullscreenchange', sync);
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', sync);
   window.addEventListener('popstate', sync);
+  window.addEventListener('orientationchange', sync, { passive: true });
   const observer = new MutationObserver(updateDisplay);
   if (bar) observer.observe(bar, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['class','style','hidden','aria-hidden'] });
   for (const node of [qr, byId('yt-player-container'), byId('party-welcome-art')]) {
