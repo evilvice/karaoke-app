@@ -21,8 +21,8 @@ jobs:
           from pathlib import Path
           p=Path('public/index.html')
           s=p.read_text()
-          old='/staging-navigation-fix.js?v=3'
-          new='/staging-navigation-fix.js?v=4'
+          old='/staging-navigation-fix.js?v=4'
+          new='/staging-navigation-fix.js?v=5'
           if old not in s and new not in s:
               raise SystemExit('Expected navigation script reference missing')
           if old in s:
@@ -33,4 +33,4 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/index.html
-          if ! git diff --cached --quiet; then git commit -m 'Refresh karaoke focus script version'; git push; fi
+          if ! git diff --cached --quiet; then git commit -m 'Refresh karaoke suggestions script version'; git push; fi
