@@ -1,0 +1,42 @@
+name: Enable sticky host stage on staging
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths: [.github/workflows/enable-sticky-stage.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Guarded sticky patch
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const path='public/party-stage-repair.js';
+          let s=fs.readFileSync(path,'utf8');
+          const before="column.classList.toggle('sb-player-active', !player.classList.contains('hidden'));";
+          const after="// Keep the complete stage and status bar sticky in idle and playback modes.\n      column.classList.add('sb-player-active');";
+          if (!s.includes(before)) throw new Error('Expected working stage logic not found');
+          s=s.replace(before,after);
+          fs.writeFileSync(path,s);
+          const html='public/index.html';
+          let h=fs.readFileSync(html,'utf8');
+          const tag='/party-stage-repair.js?v=6';
+          if(h.split(tag).length!==2)throw new Error('Expected one stage script reference');
+          fs.writeFileSync(html,h.replace(tag,'/party-stage-repair.js?v=7'));
+          NODE
+          node --check public/party-stage-repair.js
+      - name: Commit patch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/party-stage-repair.js public/index.html
+          git commit -m 'Keep entire stage and song toolbar sticky on staging'
+          git push origin HEAD:feature/barkada-moments-polish
