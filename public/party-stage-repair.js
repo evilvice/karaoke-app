@@ -70,7 +70,8 @@
     function icon() {
       var exiting = document.body.classList.contains('stage-fullscreen');
       var label = exiting ? 'Exit fullscreen' : 'Fullscreen';
-      var glyph = exiting ? '✕' : '⛶';
+      var glyph = exiting ? 'Exit fullscreen' : 'Fullscreen';
+      button.dataset.sbWordLabel = 'true';
       if (button.textContent !== glyph) button.textContent = glyph;
       button.setAttribute('aria-label', label);
       button.title = label;

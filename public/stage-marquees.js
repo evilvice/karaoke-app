@@ -10,7 +10,7 @@
     }
     #host-status-ticker { position:relative; }
     #host-status-ticker.sb-title-moving { color:transparent!important; text-shadow:none!important; }
-    #host-status-ticker.sb-title-moving > :not(.sb-title-motion) { visibility:hidden; }
+    #host-status-ticker.sb-title-moving > :not(.sb-title-motion) { color:transparent!important; text-shadow:none!important; }
     #host-status-ticker > .sb-title-motion {
       position:absolute; inset:0 auto 0 0; display:flex; align-items:center;
       width:max-content; color:var(--sb-song-ink); white-space:nowrap; pointer-events:none;
