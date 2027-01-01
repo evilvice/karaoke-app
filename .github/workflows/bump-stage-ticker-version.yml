@@ -1,0 +1,40 @@
+name: Bump staging stage ticker asset
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - public/party-stage-repair.js
+      - .github/workflows/bump-stage-ticker-version.yml
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify script and bump version safely
+        run: |
+          node --check public/party-stage-repair.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const path = 'public/index.html';
+          const html = fs.readFileSync(path, 'utf8');
+          const before = '/party-stage-repair.js?v=1';
+          const after = '/party-stage-repair.js?v=2';
+          if (!html.includes(before) && !html.includes(after)) throw new Error('Missing stage repair script reference');
+          if (html.includes(before)) fs.writeFileSync(path, html.replace(before, after));
+          NODE
+      - name: Commit asset version if changed
+        run: |
+          if ! git diff --quiet -- public/index.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/index.html
+            git commit -m 'Load updated stage ticker script v2 on staging'
+            git push
+          fi
