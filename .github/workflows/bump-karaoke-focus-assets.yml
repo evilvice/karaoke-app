@@ -4,6 +4,7 @@ on:
     branches: [feature/barkada-moments-polish]
     paths:
       - public/staging-navigation-fix.js
+      - .github/workflows/bump-karaoke-focus-assets.yml
   workflow_dispatch:
 permissions:
   contents: write
