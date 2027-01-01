@@ -17,26 +17,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify script and mount exactly once
+      - name: Update cached asset version and verify
         run: |
           node --check public/karaoke-public-menu.js
           python3 - <<'PY'
           from pathlib import Path
-          p=Path('public/index.html')
-          s=p.read_text()
-          marker='<script src="/karaoke-public-menu.js?v=1" defer></script>'
-          if marker not in s:
-              assert '</body>' in s
-              s=s.replace('</body>',marker+'\n</body>',1)
-              p.write_text(s)
-          assert s.count(marker)==1
+          p = Path('public/index.html')
+          s = p.read_text(encoding='utf-8')
+          old = '<script src="/karaoke-public-menu.js?v=1" defer></script>'
+          new = old.replace('?v=1', '?v=2')
+          assert s.count(old) + s.count(new) == 1
+          if old in s:
+              p.write_text(s.replace(old, new, 1), encoding='utf-8')
           PY
-      - name: Commit staging HTML mount if needed
+          node --test tests/karaoke-public-menu.test.js
+      - name: Commit staging HTML cache bump
         run: |
           if ! git diff --quiet -- public/index.html; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add public/index.html
-            git commit -m 'Mount staging public karaoke menu v1'
-            git push
+            git commit -m 'Serve corrected mobile drawer as asset v2'
+            git push origin HEAD:feature/barkada-moments-polish
           fi
