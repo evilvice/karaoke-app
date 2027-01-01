@@ -1,0 +1,47 @@
+name: Mount Home visibility and navigation fix on staging
+on:
+  push:
+    branches: ['feature/barkada-moments-polish']
+    paths: ['.github/workflows/mount-home-visibility-nav.yml', 'public/home-visibility-nav.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mount-home-visibility-nav-staging
+jobs:
+  mount:
+    if: github.ref == 'refs/heads/feature/barkada-moments-polish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Hide the gallery before first paint and mount the navigation fix
+        run: |
+          node --check public/home-visibility-nav.js
+          node <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const file = 'public/index.html';
+          let html = fs.readFileSync(file, 'utf8');
+          for (const id of ['home','nav-drawer','view-stage']) assert(html.includes(`id="${id}"`), `Missing ${id}`);
+          const css = '<style id="sb-home-hide-moments">#sb-featured-moments{display:none!important}</style>';
+          const tag = '<script src="/home-visibility-nav.js?v=1" defer></script>';
+          if (!html.includes(css)) {
+            assert.equal((html.match(/<\/head\s*>/gi) || []).length, 1);
+            html = html.replace(/<\/head\s*>/i, `${css}\n</head>`);
+          }
+          if (!html.includes(tag)) {
+            assert.equal((html.match(/<\/body\s*>/gi) || []).length, 1);
+            html = html.replace(/<\/body\s*>/i, `${tag}\n</body>`);
+          }
+          assert.equal(html.split(tag).length, 2);
+          fs.writeFileSync(file, html);
+          JS
+          git diff --check
+          git add public/index.html
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Apply Home gallery hiding and active drawer state'
+          git push origin HEAD:refs/heads/feature/barkada-moments-polish
