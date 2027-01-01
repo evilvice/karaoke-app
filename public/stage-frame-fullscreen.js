@@ -6,39 +6,58 @@
   const qr = byId('stage-mini-qr-btn');
   const modal = byId('large-qr-modal');
   if (!stage || !entry || !qr || !modal || byId('sb-frame-exit')) return;
+  const bar = entry.closest('.below-stage-bar');
   const home = document.createComment('room QR modal location');
   modal.before(home);
   const exit = document.createElement('button');
   exit.id = 'sb-frame-exit';
   exit.type = 'button';
-  exit.textContent = '⤢';
+  exit.textContent = '↙';
   exit.setAttribute('aria-label', 'Exit fullscreen');
   exit.title = 'Exit fullscreen';
   exit.hidden = true;
-  stage.append(exit);
+  const ticker = document.createElement('div');
+  ticker.id = 'sb-frame-ticker';
+  ticker.hidden = true;
+  stage.append(exit, ticker);
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
   status.className = 'sb-frame-status';
   entry.after(status);
   const css = document.createElement('style');
   css.textContent = `
-    .sb-frame-status:empty, #sb-frame-exit[hidden] { display:none!important; }
+    .sb-frame-status:empty, #sb-frame-exit[hidden], #sb-frame-ticker[hidden] { display:none!important; }
     body #view-stage #host-view > .stage-column > #stage.sb-frame-fullscreen:fullscreen {
+      --sb-fullscreen-footer: calc(36px + env(safe-area-inset-bottom, 0px));
       display:grid!important; place-items:center; position:relative!important;
       inset:0!important; transform:none!important; margin:0!important; padding:0!important;
       width:100%!important; height:100%!important; max-width:none!important; max-height:none!important;
       border:0!important; border-radius:0!important; background:#000!important; box-sizing:border-box;
     }
     body #view-stage #host-view > .stage-column > #stage.sb-frame-fullscreen:fullscreen #yt-player-container {
-      display:block!important; position:absolute!important; inset:0!important; width:100%!important;
-      height:100%!important; max-width:none!important; max-height:none!important; margin:0!important;
+      display:none!important;
     }
-    #stage.sb-frame-fullscreen:fullscreen #party-welcome-art { display:none!important; }
+    body #view-stage #host-view > .stage-column > #stage.sb-frame-fullscreen.sb-frame-track:fullscreen #yt-player-container {
+      display:block!important; position:absolute!important; inset:0 0 auto!important; width:100%!important;
+      height:calc(100% - var(--sb-fullscreen-footer))!important;
+      max-width:none!important; max-height:none!important; margin:0!important;
+    }
+    #stage.sb-frame-fullscreen.sb-frame-track:fullscreen #party-welcome-art { display:none!important; }
+    #stage.sb-frame-fullscreen:not(.sb-frame-track):fullscreen #party-welcome-art {
+      display:flex!important; visibility:visible!important; opacity:1!important;
+    }
     #stage.sb-frame-fullscreen:fullscreen #sb-frame-exit {
       position:absolute; z-index:2147483646; top:max(12px, env(safe-area-inset-top));
       left:max(12px, env(safe-area-inset-left)); width:48px; height:48px;
       display:grid; place-items:center; padding:0; border:1px solid currentColor;
       border-radius:12px; color:#fff; background:#141322; font-size:24px; cursor:pointer;
+    }
+    #stage.sb-frame-fullscreen:fullscreen #sb-frame-ticker {
+      position:absolute; inset:auto 0 0; z-index:10; box-sizing:border-box;
+      height:var(--sb-fullscreen-footer); padding:8px max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+      background:linear-gradient(#08070d,#12101c); color:#c3becb; text-align:center;
+      font-size:clamp(12px, 2.4vmin, 16px); line-height:20px;
+      white-space:nowrap; text-overflow:ellipsis; overflow:hidden; pointer-events:none;
     }
     #stage.sb-frame-fullscreen:fullscreen #stage-mini-qr-btn { z-index:2147483645; }
     #stage.sb-frame-fullscreen:fullscreen.sb-frame-room #stage-mini-qr-btn { display:grid!important; visibility:visible!important; opacity:1!important; }
@@ -72,17 +91,56 @@
       return close.apply(this, args);
     };
   }
+  function updateDisplay() {
+    if (document.fullscreenElement !== stage) return;
+    stage.classList.toggle('sb-frame-track', Boolean(track()));
+    stage.classList.toggle('sb-frame-room', hostRoom());
+    const parts = [];
+    const walk = node => {
+      if (node.nodeType === 3) { parts.push(node.textContent); return; }
+      if (node.nodeType !== 1 || node === status || node.matches('button, svg, [hidden], .hidden, [aria-hidden="true"]')) return;
+      const style = getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
+      node.childNodes.forEach(walk);
+    };
+    bar?.childNodes.forEach(walk);
+    const text = parts.join(' ').replace(/\s+/g, ' ').trim() || (track() ? 'Now singing' : 'Waiting for a song');
+    if (ticker.textContent !== text) ticker.textContent = text;
+  }
+  let orientationRequested = false;
+  let orientationEpoch = 0;
+  function unlock() {
+    if (!orientationRequested) return;
+    orientationRequested = false;
+    ++orientationEpoch;
+    try { screen.orientation?.unlock?.(); } catch { /* device does not permit orientation control */ }
+  }
+  async function lockLandscape() {
+    if (!screen.orientation?.lock || document.fullscreenElement !== stage) return;
+    const epoch = ++orientationEpoch;
+    orientationRequested = true;
+    try {
+      await screen.orientation.lock('landscape');
+      if (epoch !== orientationEpoch && document.fullscreenElement !== stage) screen.orientation.unlock?.();
+    } catch { /* fullscreen remains usable with manual rotation */ }
+  }
   function sync() {
     const full = document.fullscreenElement === stage;
     const wasFull = stage.classList.contains('sb-frame-fullscreen');
     document.body.classList.remove('stage-fullscreen');
     stage.classList.toggle('sb-frame-fullscreen', full);
-    stage.classList.toggle('sb-frame-room', full && hostRoom());
     exit.hidden = !full;
-    if (full && modal.parentNode !== stage) stage.append(modal);
-    if (!full && modal.parentNode === stage && home.parentNode) home.after(modal);
-    if (full && !wasFull && !qrOpen()) exit.focus({ preventScroll: true });
-    if (!full && wasFull && !qrOpen()) entry.focus({ preventScroll: true });
+    ticker.hidden = !full;
+    if (full) {
+      if (modal.parentNode !== stage) stage.append(modal);
+      updateDisplay();
+      if (!wasFull && !qrOpen()) exit.focus({ preventScroll: true });
+    } else {
+      unlock();
+      stage.classList.remove('sb-frame-track', 'sb-frame-room');
+      if (modal.parentNode === stage && home.parentNode) home.after(modal);
+      if (wasFull && !qrOpen()) entry.focus({ preventScroll: true });
+    }
   }
   let pending = false;
   async function toggle(event) {
@@ -93,9 +151,11 @@
     try {
       if (document.fullscreenElement === stage) await document.exitFullscreen();
       else if (document.fullscreenElement) return;
-      else if (!track()) status.textContent = 'Start a song to use fullscreen.';
       else if (typeof stage.requestFullscreen !== 'function') status.textContent = 'Fullscreen is not available in this browser.';
-      else await stage.requestFullscreen();
+      else {
+        await stage.requestFullscreen();
+        void lockLandscape();
+      }
     } catch {
       status.textContent = 'Could not change fullscreen. Try again from the Stage.';
     } finally {
@@ -107,9 +167,13 @@
   entry.onclick = toggle;
   exit.onclick = toggle;
   document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', sync);
-  new MutationObserver(() => {
-    if (document.fullscreenElement === stage) stage.classList.toggle('sb-frame-room', hostRoom());
-  }).observe(qr, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  window.addEventListener('popstate', sync);
+  const observer = new MutationObserver(updateDisplay);
+  if (bar) observer.observe(bar, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['class','style','hidden','aria-hidden'] });
+  for (const node of [qr, byId('yt-player-container'), byId('party-welcome-art')]) {
+    if (node) observer.observe(node, { attributes:true, childList:true, attributeFilter:['class','style','hidden','src'], subtree:node.id === 'yt-player-container' });
+  }
   sync();
 })();
