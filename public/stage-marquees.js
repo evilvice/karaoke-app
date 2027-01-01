@@ -35,36 +35,6 @@
     document.fonts?.ready.then(schedule);
     schedule();
   }
-  const ticker = document.getElementById('host-status-ticker');
-  if (ticker) {
-    const visual = document.createElement('span');
-    visual.className = 'sb-title-motion';
-    visual.setAttribute('aria-hidden', 'true');
-    let animation, last = '';
-    watch(ticker, () => {
-      const text = [...ticker.childNodes].filter(node => node !== visual).map(node => node.textContent).join('').trim();
-      const width = ticker.clientWidth;
-      const key = JSON.stringify([text, width, reduced.matches]);
-      if (key === last && (!ticker.classList.contains('sb-title-moving') || visual.parentNode === ticker)) return;
-      last = key;
-      animation?.cancel();
-      visual.remove();
-      ticker.classList.remove('sb-title-moving');
-      if (!text || !width || reduced.matches || typeof visual.animate !== 'function') return;
-      const distance = ticker.scrollWidth - width;
-      if (distance <= 2) return;
-      visual.style.setProperty('--sb-song-ink', getComputedStyle(ticker).color);
-      visual.textContent = text;
-      ticker.append(visual);
-      ticker.classList.add('sb-title-moving');
-      const travel = Math.max(distance, Math.ceil(visual.getBoundingClientRect().width) - width);
-      const duration = Math.max(1600, Math.min(3600, travel * 18 + 750));
-      animation = visual.animate([
-        { transform:'translateX(0)', offset:0 }, { transform:'translateX(0)', offset:.14 },
-        { transform:`translateX(-${travel}px)`, offset:.87 }, { transform:`translateX(-${travel}px)`, offset:1 }
-      ], { duration, easing:'linear', fill:'forwards' });
-    }, { childList:true, subtree:true, characterData:true });
-  }
   function bindNews() {
     const banner = document.getElementById('sb-stage-news-banner');
     if (!banner) return false;
