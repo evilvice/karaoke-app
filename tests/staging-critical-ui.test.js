@@ -3,24 +3,126 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const script = fs.readFileSync(path.join(root, 'public/staging-critical-ui.js'), 'utf8');
+const publicDir = path.resolve(__dirname, '../public');
+const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+const tags = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>/gi)];
+const assets = tags.flatMap(([, attrs]) => {
+  const match = attrs.match(/\ssrc\s*=\s*(["'])([^"']+)\1/i);
+  return match ? [new URL(match[2], 'https://<scrubbed-url-domain>')] : [];
+});
+const mounted = name => assets.filter(url => url.origin === 'https://<scrubbed-url-domain>' && url.pathname === `/${name}`);
+const read = name => fs.readFileSync(path.join(publicDir, name), 'utf8');
 
-test('critical UI script is mounted once', () => {
-  const matches = html.match(/<script\s+src="\/staging-critical-ui\.js\?v=1"\s+defer><\/script>/g) || [];
-  assert.equal(matches.length, 1);
+test('active Stage layout and fullscreen scripts are mounted exactly once and parse', () => {
+  for (const name of ['party-stage-repair.js', 'stage-frame-fullscreen.js']) {
+    assert.equal(mounted(name).length, 1, `${name} must be mounted exactly once`);
+    assert.doesNotThrow(() => new vm.Script(read(name), { filename: name }));
+  }
+  const [fullscreen] = mounted('stage-frame-fullscreen.js');
+  assert.ok(Number(fullscreen.searchParams.get('v')) >= 2, 'Use the refreshed fullscreen asset');
 });
-test('critical UI script parses', () => {
-  assert.doesNotThrow(() => new vm.Script(script, { filename: 'staging-critical-ui.js' }));
+
+test('retired Moments and Stage bundle is not loaded', () => {
+  assert.equal(mounted('staging-critical-ui.js').length, 0);
 });
-test('occasion selection requires explicit confirmation and labels non-AI fallback', () => {
-  assert.match(script, /confirm\.disabled=true/);
-  assert.match(script, /confirm\.addEventListener\('click'/);
-  assert.match(script, /not AI-generated artwork/);
-});
-test('stage correction preserves player and ads', () => {
-  assert.match(script, /\.stage-column\{position:relative!important/);
-  assert.match(script, /#stage\.sb-sticky-stage/);
-  assert.doesNotMatch(script, /(?:#stage|#player|#ad)[^{}]*\{[^}]*display:\s*none/);
+
+test('the Stage requests fullscreen with no song, mirrors its ticker, and cleans up on browser exit', async () => {
+  const elements = new Map();
+  const handlers = new Map();
+  const tickerRefresh = [];
+  class Element {
+    constructor(id) {
+      this.id = id;
+      this.dataset = {};
+      this.attrs = new Map();
+      this.listeners = new Map();
+      this.textContent = '';
+      this.childNodes = [];
+      const classes = new Set();
+      this.classList = {
+        contains: key => classes.has(key),
+        add: key => classes.add(key),
+        remove: (...keys) => keys.forEach(key => classes.delete(key)),
+        toggle: (key, enabled) => enabled ? classes.add(key) : classes.delete(key),
+      };
+    }
+    append(...nodes) {
+      for (const node of nodes) {
+        node.parentNode = this;
+        if (node.id) elements.set(node.id, node);
+      }
+    }
+    before(node) { node.parentNode = this.parentNode; }
+    after(node) { node.parentNode = this.parentNode; }
+    setAttribute(key, value) { this.attrs.set(key, value); }
+    removeAttribute(key) { this.attrs.delete(key); }
+    addEventListener(key, fn, options) { this.listeners.set(key, { fn, options }); }
+    focus() { this.focused = true; }
+  }
+  const body = new Element();
+  for (const id of ['stage', 'fs-btn', 'stage-mini-qr-btn', 'large-qr-modal', 'host-status-ticker', 'yt-player-container', 'party-welcome-art']) body.append(new Element(id));
+  const stage = elements.get('stage');
+  const button = elements.get('fs-btn');
+  const modal = elements.get('large-qr-modal');
+  const source = elements.get('host-status-ticker');
+  source.childNodes.push({ nodeType: 3, textContent: 'Host Device Idle' });
+  modal.classList.add('hidden');
+  button.setAttribute('onclick', 'legacyFullscreen()');
+  const document = {
+    getElementById: id => elements.get(id) || null,
+    createElement: () => new Element(),
+    createComment: () => new Element(),
+    body, head: new Element(), fullscreenElement: null,
+    addEventListener: (key, fn) => handlers.set(key, fn),
+  };
+  let requests = 0;
+  const orientations = [];
+  stage.requestFullscreen = async () => {
+    requests++;
+    document.fullscreenElement = stage;
+    handlers.get('fullscreenchange')();
+  };
+  const context = {
+    document, currentTrackId: null,
+    screen: { orientation: { lock: async mode => orientations.push(mode), unlock: () => orientations.push('unlocked') } },
+    MutationObserver: class {
+      constructor(fn) { this.fn = fn; }
+      observe(node) { if (node === source) tickerRefresh.push(this.fn); }
+    },
+  };
+  context.window = context;
+  context.addEventListener = () => {};
+  vm.runInNewContext(read('stage-frame-fullscreen.js'), context, { filename: 'stage-frame-fullscreen.js' });
+  const click = button.listeners.get('click');
+  assert.equal(click?.options.capture, true);
+  assert.equal(button.attrs.has('onclick'), false);
+  let stopped = false;
+  click.fn({ preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests, 1);
+  assert.equal(stopped, true);
+  assert.equal(document.fullscreenElement, stage);
+  assert.deepEqual(orientations, ['landscape']);
+  const exit = elements.get('sb-frame-exit');
+  const footer = elements.get('sb-frame-ticker');
+  assert.equal(exit.hidden, false);
+  assert.equal(footer.hidden, false);
+  assert.equal(footer.textContent, 'Host Device Idle');
+  assert.equal(modal.parentNode, stage);
+  assert.equal(tickerRefresh.length, 1);
+  for (const title of ['Current Song: Test One', 'Next Song: Test Two']) {
+    source.childNodes[0].textContent = title;
+    tickerRefresh[0]();
+    assert.equal(footer.textContent, title);
+  }
+  body.classList.add('stage-fullscreen');
+  document.fullscreenElement = null;
+  handlers.get('fullscreenchange')();
+  assert.equal(stage.classList.contains('sb-frame-fullscreen'), false);
+  assert.equal(body.classList.contains('stage-fullscreen'), false);
+  assert.equal(exit.hidden, true);
+  assert.equal(footer.hidden, true);
+  assert.equal(modal.parentNode, body);
+  assert.equal(button.focused, true);
+  assert.deepEqual(orientations, ['landscape', 'unlocked']);
 });
