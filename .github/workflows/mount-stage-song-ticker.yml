@@ -1,4 +1,4 @@
-name: Mount slower Stage song ticker
+name: Mount steady Stage song ticker
 on:
   push:
     branches: ['feature/barkada-moments-polish']
@@ -16,40 +16,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-      - name: Mount song ticker and preserve news loop
+      - name: Check ticker syntax and update the Stage script URL
         run: |
           node --check public/stage-song-ticker.js
           node <<'JS'
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
-          const page = 'public/index.html';
-          const old = 'public/stage-marquees.js';
-          let html = fs.readFileSync(page, 'utf8');
-          let marquees = fs.readFileSync(old, 'utf8');
-          const begin = "  const ticker = document.getElementById('host-status-ticker');";
-          const end = '  function bindNews() {';
-          const from = marquees.indexOf(begin);
-          if (from >= 0) {
-            const to = marquees.indexOf(end, from);
-            assert(to > from);
-            marquees = marquees.slice(0, from) + marquees.slice(to);
-          }
-          assert(marquees.includes(end));
-          const ref = /\/stage-marquees\.js\?v=\d+/g;
+          const path = 'public/index.html';
+          const html = fs.readFileSync(path, 'utf8');
+          const ref = /\/stage-song-ticker\.js\?v=\d+/g;
           assert.equal((html.match(ref) || []).length, 1);
-          html = html.replace(ref, '/stage-marquees.js?v=3');
-          if (!html.includes('/stage-song-ticker.js')) {
-            assert.equal((html.match(/<\/body\s*>/gi) || []).length, 1);
-            html = html.replace(/<\/body\s*>/i, '<script src="/stage-song-ticker.js?v=1" defer></script>\n</body>');
-          }
-          fs.writeFileSync(old, marquees);
-          fs.writeFileSync(page, html);
+          fs.writeFileSync(path, html.replace(ref, '/stage-song-ticker.js?v=2'));
           JS
-          node --check public/stage-marquees.js
           git diff --check
-          git add public/index.html public/stage-marquees.js
+          git add public/index.html
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Mount readable Current and Next Song animations on Stage'
+          git commit -m 'Mount non-blinking ticker with forward title loops on Stage'
           git push origin HEAD:refs/heads/feature/barkada-moments-polish
