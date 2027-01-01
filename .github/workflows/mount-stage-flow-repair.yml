@@ -10,19 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check script and update its asset URL
+      - name: Check script and deduplicate repair tags
         run: |
           node --check public/party-stage-repair.js
           node <<'NODE'
           const fs = require('node:fs');
           const path = 'public/index.html';
           const page = fs.readFileSync(path, 'utf8');
-          const refs = /\/party-stage-repair\.js\?v=\d+/g;
-          if ([...page.matchAll(refs)].length !== 1) throw new Error('Expected exactly one repair script');
-          fs.writeFileSync(path, page.replace(refs, '/party-stage-repair.js?v=6'));
+          const tags = /^[\t ]*<script src="\/party-stage-repair\.js\?v=\d+" defer><\/script>\r?\n/gm;
+          if (![...page.matchAll(tags)].length) throw new Error('No stage repair script tags');
+          const cleaned = page.replace(tags, '');
+          if (cleaned.includes('/party-stage-repair.js') || !cleaned.includes('</body>')) throw new Error('Unexpected mount markup');
+          fs.writeFileSync(path, cleaned.replace('</body>', '<script src="/party-stage-repair.js?v=6" defer></script>\n</body>'));
           NODE
       - name: Commit staging asset update
         run: |
@@ -30,5 +34,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/index.html
-          git commit -m 'Serve stage flow repair v6 from staging HTML'
+          git commit -m 'Serve only stage flow repair v6 from staging HTML'
           git push origin HEAD:feature/barkada-moments-polish
