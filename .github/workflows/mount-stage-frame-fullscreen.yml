@@ -1,0 +1,40 @@
+name: Mount stage frame fullscreen
+on:
+  push:
+    branches: ['feature/barkada-moments-polish']
+    paths: ['.github/workflows/mount-stage-frame-fullscreen.yml', 'public/stage-frame-fullscreen.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mount-stage-frame-fullscreen-staging
+jobs:
+  mount:
+    if: github.ref == 'refs/heads/feature/barkada-moments-polish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Check and mount fullscreen module
+        run: |
+          node --check public/stage-frame-fullscreen.js
+          node <<'JS'
+          const fs = require('node:fs');
+          const path = 'public/index.html';
+          const html = fs.readFileSync(path, 'utf8');
+          for (const id of ['stage', 'fs-btn', 'stage-mini-qr-btn', 'large-qr-modal', 'yt-player-container']) {
+            if (!html.includes(`id="${id}"`)) throw new Error(`Missing expected Stage hook: ${id}`);
+          }
+          if (html.includes('/stage-frame-fullscreen.js')) process.exit(0);
+          const close = /<\/body\s*>/gi;
+          if ((html.match(close) || []).length !== 1) throw new Error('Expected one closing body tag');
+          fs.writeFileSync(path, html.replace(close, '<script src="/stage-frame-fullscreen.js?v=1"></script>\n</body>'));
+          JS
+          git diff --check
+          if git diff --quiet -- public/index.html; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html
+          git commit -m 'Mount frame fullscreen controls on staging'
+          git push origin HEAD:refs/heads/feature/barkada-moments-polish
