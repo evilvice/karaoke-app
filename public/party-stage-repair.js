@@ -16,6 +16,10 @@
       #view-stage #host-view .stage-column::before { display: none !important; content: none !important; }
       #view-stage #host-view .stage-column.sb-player-active { position: sticky !important; top: var(--sb-repair-top, 72px) !important; z-index: 30 !important; background: #080511 !important; }
       #view-stage #host-view #stage { margin: 0 !important; padding: 0 !important; }
+      #view-stage #host-view { padding-top: 0 !important; margin-top: 0 !important; }
+      #view-stage #host-view .stage-column { padding-top: 0 !important; }
+      #view-stage #host-view .below-stage-bar { clear: both !important; }
+      #view-stage #host-view #stage, #view-stage #host-view .below-stage-bar { transform: none !important; }
       #view-stage #host-view .below-stage-bar { display: flex !important; position: relative !important; align-items: center !important; gap: 8px !important; width: 100% !important; box-sizing: border-box !important; margin: 0 !important; min-height: 54px !important; padding: 8px 12px !important; background: #10091e !important; z-index: 3 !important; }
       #view-stage #host-view #host-status-ticker { display: block !important; flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
       #view-stage #host-view #stage-eq { flex: 0 0 auto !important; }

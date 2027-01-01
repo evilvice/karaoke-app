@@ -39,11 +39,15 @@
       const q=query.toLocaleLowerCase().replace(/\s+/g,' ').trim();
       const seen=new Set();
       return items.filter(x=>x&&typeof x.title==='string'&&typeof x.youtubeId==='string'&&!seen.has(x.youtubeId)&&seen.add(x.youtubeId))
-        .map((x,i)=>{const title=x.title.toLocaleLowerCase();const stripped=title.replace(/^[^\p{L}\p{N}]+/u,'');const words=stripped.split(/\s+/);let score=0;
-          if(stripped.startsWith(q))score=100;
-          else if(words.some(w=>w.startsWith(q)))score=70;
-          else if(stripped.includes(q))score=45;
-          else score=10;
+        .map((x,i)=>{const title=x.title.toLocaleLowerCase();const stripped=title.replace(/^[^\p{L}\p{N}]+/u,'');const words=stripped.split(/\s+/);const terms=q.split(/\s+/);let score=0;
+          if(stripped===q)score=1000;
+          else if(stripped.startsWith(q+' '))score=900;
+          else if(stripped.startsWith(q))score=850;
+          else if(terms.every((w,j)=>words[j]===w))score=800;
+          else if(words.some((w,j)=>terms.every((term,k)=>words[j+k]===term)))score=650;
+          else if(terms.every((w,j)=>words[j]&&words[j].startsWith(w)))score=500;
+          else if(stripped.includes(q))score=250;
+          else score=0;
           return {x,i,score};
         }).sort((a,b)=>b.score-a.score||a.i-b.i).map(v=>v.x);
     }
@@ -93,7 +97,11 @@
         if(controller)controller.abort();
         const q=input.value.trim();
         if(q.length<2){output.innerHTML='';shown=[];return;}
-        timer=setTimeout(()=>search(false),350);
+        output.textContent='';
+        // Search immediately after a word boundary; otherwise wait for typing to settle.
+        // Every new keystroke cancels the previous request and pending timer.
+        const completedWord=/\s$/.test(input.value);
+        timer=setTimeout(()=>search(false),completedWord?180:850);
       });
       input.addEventListener('keydown',function(event){
         if(event.key==='Escape'){clearTimeout(timer);output.innerHTML='';shown=[];return;}
