@@ -1,0 +1,34 @@
+name: Mount host quick reserve
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths: [.github/workflows/mount-host-quick-reserve.yml]
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify and mount script
+        run: |
+          node --check public/host-quick-reserve.js
+          node <<'NODE'
+          const fs=require('fs'); const path='public/index.html'; let h=fs.readFileSync(path,'utf8');
+          if(h.includes('/host-quick-reserve.js'))throw Error('Already mounted');
+          if(!h.includes('</body>'))throw Error('Missing closing body');
+          h=h.replace('</body>','<script src="/host-quick-reserve.js?v=1" defer></script>\n</body>');
+          fs.writeFileSync(path,h);
+          NODE
+      - name: Commit staging mount
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html
+          git commit -m 'Load host auto-room and three-button controls on staging'
+          git push origin HEAD:feature/barkada-moments-polish
