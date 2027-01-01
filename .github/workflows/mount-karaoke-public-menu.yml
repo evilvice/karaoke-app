@@ -1,0 +1,42 @@
+name: Mount staging public menu and hide unapproved Moments
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - 'public/karaoke-public-menu.js'
+      - '.github/workflows/mount-karaoke-public-menu.yml'
+permissions:
+  contents: write
+jobs:
+  mount:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/barkada-moments-polish
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify script and mount exactly once
+        run: |
+          node --check public/karaoke-public-menu.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('public/index.html')
+          s=p.read_text()
+          marker='<script src="/karaoke-public-menu.js?v=1" defer></script>'
+          if marker not in s:
+              assert '</body>' in s
+              s=s.replace('</body>',marker+'\n</body>',1)
+              p.write_text(s)
+          assert s.count(marker)==1
+          PY
+      - name: Commit staging HTML mount if needed
+        run: |
+          if ! git diff --quiet -- public/index.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/index.html
+            git commit -m 'Mount staging public karaoke menu v1'
+            git push
+          fi
