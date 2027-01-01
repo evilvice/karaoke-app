@@ -1,0 +1,14 @@
+#home .features { display: none !important; }
+#home .sb-home-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(10px,2vw,18px); margin: 1.4rem 0; }
+#home .sb-home-feature, #home #home-top > li.sb-song-card { border: 1px solid rgba(255,255,255,.2); background: linear-gradient(145deg,rgba(255,255,255,.08),transparent 60%),rgba(12,8,27,.88); color: #fff; border-radius: 16px; }
+#home .sb-home-feature { padding: clamp(12px,2vw,22px); text-align: left; }
+#home .sb-home-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 11px; background: rgba(255,255,255,.1); margin-bottom: .75rem; }
+#home .sb-home-feature h3 { font-size: 1rem; margin: 0 0 .4rem; }
+#home .sb-home-feature p { margin: 0; color: #e1dcef; font-size: .9rem; line-height: 1.45; }
+#home #home-top { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; list-style: none; padding: 0; }
+#home #home-top > li.sb-song-card { display: grid; grid-template-columns: clamp(74px,22vw,110px) minmax(0,1fr); align-items: center; text-align: left; gap: 10px; padding: 9px; margin: 0; }
+#home .sb-song-art { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 16/9; background: #2d204b; border-radius: 8px; color: #fff; }
+#home .sb-song-art img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#home .sb-song-name { overflow-wrap: anywhere; font-size: .9rem; font-weight: 650; line-height: 1.32; }
+@media (max-width: 620px) { #home #home-top { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 480px) { #home .sb-home-features { grid-template-columns: repeat(2,minmax(0,1fr)); } #home .sb-home-feature:last-child { grid-column: 1/-1; } }
