@@ -1,4 +1,4 @@
-/* Staging repair: keep the existing live song ticker and fullscreen behavior. */
+/* Staging repair: preserve stage status and fullscreen without altering playback. */
 (function () {
   'use strict';
   function init() {
@@ -44,6 +44,35 @@
     window.addEventListener('resize', sync, { passive: true });
     window.addEventListener('scroll', sync, { passive: true });
     if (ticker && !ticker.textContent.trim()) ticker.textContent = 'Host Device Idle';
+
+    // The original inline room:state handler updates the ticker before setting
+    // the next track. This listener runs after it and refreshes both values.
+    // Keep the original 3.8-second alternation timer and playback logic intact.
+    var roomSocket = window.__sbSocket;
+    if (roomSocket && typeof roomSocket.on === 'function') {
+      roomSocket.on('room:state', function (state) {
+        if (!state || document.body.getAttribute('data-role') !== 'host') return;
+        var queue = Array.isArray(state.queue) ? state.queue : [];
+        var current = state.nowPlaying;
+        nowSingingText = current
+          ? (state.isPaused ? '⏸ Paused: ' : '🎤 Now Singing: ') + current.title + ' (' + (current.nickname || 'Singer') + ')'
+          : 'Host Device Idle';
+        upNextText = queue.length && queue[0] && queue[0].title
+          ? '🔥 Next Song: ' + queue[0].title + ' (' + (queue[0].nickname || 'Singer') + ')'
+          : '';
+        tickerStep = 0;
+        updateStatusTicker(true);
+      });
+      roomSocket.on('host:roleChanged', function (state) {
+        if (!state || state.role !== 'host') return;
+        var queue = Array.isArray(state.queue) ? state.queue : [];
+        upNextText = queue.length && queue[0] && queue[0].title
+          ? '🔥 Next Song: ' + queue[0].title + ' (' + (queue[0].nickname || 'Singer') + ')'
+          : '';
+        tickerStep = 0;
+        updateStatusTicker(true);
+      });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
