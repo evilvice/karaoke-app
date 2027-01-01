@@ -1,0 +1,53 @@
+name: Mount Stage marquees on staging
+on:
+  push:
+    branches: ['feature/barkada-moments-polish']
+    paths: ['.github/workflows/mount-stage-marquees.yml', 'public/stage-marquees.js']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: mount-stage-marquees-staging
+jobs:
+  mount:
+    if: github.ref == 'refs/heads/feature/barkada-moments-polish'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Update label and mount marquees
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const htmlPath = 'public/index.html';
+          const repairPath = 'public/party-stage-repair.js';
+          let html = fs.readFileSync(htmlPath, 'utf8');
+          let repair = fs.readFileSync(repairPath, 'utf8');
+          for (const id of ['host-status-ticker', 'fs-btn']) assert(html.includes(`id="${id}"`), `Missing ${id}`);
+          assert(fs.readFileSync('public/stage-addons.js', 'utf8').includes('sb-stage-news-banner'));
+          if (!repair.includes('sbWordLabel')) {
+            const old = /var glyph = exiting \? '[^']+' : '[^']+';/g;
+            assert.equal((repair.match(old) || []).length, 1);
+            repair = repair.replace(old, "var glyph = exiting ? 'Exit fullscreen' : 'Fullscreen';\n      button.dataset.sbWordLabel = 'true';");
+          }
+          assert(/party-stage-repair\.js\?v=(7|8)\b/.test(html));
+          html = html.replace(/party-stage-repair\.js\?v=7\b/g, 'party-stage-repair.js?v=8');
+          if (!html.includes('/stage-marquees.js')) {
+            assert.equal((html.match(/<\/body\s*>/gi) || []).length, 1);
+            html = html.replace(/<\/body\s*>/i, '<script src="/stage-marquees.js?v=1" defer></script>\n</body>');
+          }
+          fs.writeFileSync(htmlPath, html);
+          fs.writeFileSync(repairPath, repair);
+          JS
+          node --check public/stage-marquees.js
+          node --check public/party-stage-repair.js
+          node --test tests/staging-critical-ui.test.js
+          git diff --check
+          if git diff --quiet -- public/index.html public/party-stage-repair.js; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html public/party-stage-repair.js
+          git commit -m 'Mount song and news marquees with compact Fullscreen label'
+          git push origin HEAD:refs/heads/feature/barkada-moments-polish
