@@ -34,11 +34,94 @@ test('homepage polish is mounted with crawlable karaoke content and no Moments U
   assert.match(html, /Sing in your browser/);
   assert.match(html, /Use your phone as a remote/);
   assert.match(html, /Shared Song Queue/);
+  assert.equal((html.match(/class="sb-home-feature"/g) || []).length, 3);
+  assert.equal((html.match(/class="sb-feature-dot"/g) || []).length, 3);
+  assert.equal((html.match(/<svg viewBox="0 0 48 48"/g) || []).length, 3);
+  assert.match(html, /aria-roledescription="carousel"/);
+  assert.match(polishCss, /flex: 0 0 100%/);
+  assert.match(polishCss, /transition: transform \.42s/);
+  assert.match(polishCss, /prefers-reduced-motion: reduce/);
   assert.match(html, /<title>Free Online Karaoke Rooms with Friends \| SingBarkada<\/title>/);
-  assert.match(polishCss, /grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(polishCss, /@media \(max-width: 680px\)/);
   assert.doesNotMatch(html, /id="nav-moments"|id="moments-page"|id="m-file"|goHome\(['"]moments/);
   assert.doesNotMatch(read('home.js'), /\/api\/moments|m-preview|moments-page/);
+});
+
+test('feature carousel supports autoplay, controls, swipe, and pauses for interaction', () => {
+  const handlers = new Map();
+  const documentHandlers = new Map();
+  const dots = Array.from({ length: 3 }, () => ({
+    attrs: {},
+    listeners: {},
+    setAttribute(name, value) { this.attrs[name] = value; },
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+  }));
+  const slides = Array.from({ length: 3 }, () => ({
+    attrs: {},
+    setAttribute(name, value) { this.attrs[name] = value; },
+  }));
+  const track = { children: slides, style: {} };
+  const viewport = { listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; } };
+  const control = () => ({
+    listeners: {},
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+  });
+  const previous = control();
+  const next = control();
+  const carousel = {
+    listeners: {},
+    querySelector(selector) {
+      return {
+        '.sb-home-features': track,
+        '.sb-feature-viewport': viewport,
+        '.sb-feature-prev': previous,
+        '.sb-feature-next': next,
+      }[selector];
+    },
+    querySelectorAll: () => dots,
+    addEventListener(name, fn) { this.listeners[name] = fn; },
+    contains: target => target === carousel,
+  };
+  const document = {
+    hidden: false,
+    querySelector(selector) {
+      if (selector === '#home .sb-feature-carousel') return carousel;
+      return null;
+    },
+    addEventListener(name, fn) { documentHandlers.set(name, fn); },
+  };
+  let interval;
+  vm.runInNewContext(read('home-polish.js'), {
+    document,
+    window: {},
+    MutationObserver: class { observe() {} },
+    setInterval(fn, delay) {
+      assert.equal(delay, 5000);
+      interval = fn;
+    },
+  }, { filename: 'home-polish.js' });
+
+  assert.equal(track.style.transform, 'translate3d(-0%, 0, 0)');
+  next.listeners.click();
+  assert.equal(track.style.transform, 'translate3d(-100%, 0, 0)');
+  assert.equal(dots[1].attrs['aria-current'], 'true');
+  previous.listeners.click();
+  assert.equal(dots[0].attrs['aria-current'], 'true');
+  dots[2].listeners.click();
+  assert.equal(slides[2].attrs['aria-hidden'], 'false');
+  viewport.listeners.pointerdown({ pointerType: 'touch', clientX: 180 });
+  viewport.listeners.pointerup({ clientX: 120 });
+  assert.equal(dots[0].attrs['aria-current'], 'true');
+
+  interval();
+  assert.equal(dots[1].attrs['aria-current'], 'true');
+  carousel.listeners.pointerenter();
+  interval();
+  assert.equal(dots[1].attrs['aria-current'], 'true');
+  carousel.listeners.pointerleave();
+  document.hidden = true;
+  documentHandlers.get('visibilitychange')();
+  interval();
+  assert.equal(dots[1].attrs['aria-current'], 'true');
 });
 
 test('homepage polish renders actual YouTube thumbnails for ranked songs', () => {
@@ -65,7 +148,9 @@ test('homepage polish renders actual YouTube thumbnails for ranked songs', () =>
     list.children.push(item);
   }
   const document = {
-    querySelector: () => list,
+    querySelector(selector) {
+      return selector === '#home #home-top' ? list : null;
+    },
     createElement(tagName) {
       const classes = new Set();
       return {

@@ -1,5 +1,51 @@
 (() => {
   'use strict';
+  const carousel = document.querySelector('#home .sb-feature-carousel');
+  if (carousel) {
+    const track = carousel.querySelector('.sb-home-features');
+    const viewport = carousel.querySelector('.sb-feature-viewport');
+    const slides = [...track.children];
+    const dots = [...carousel.querySelectorAll('.sb-feature-dot')];
+    const previous = carousel.querySelector('.sb-feature-prev');
+    const next = carousel.querySelector('.sb-feature-next');
+    const paused = new Set();
+    let active = 0;
+    let touchStart = null;
+    function showFeature(index) {
+      active = (index + slides.length) % slides.length;
+      track.style.transform = `translate3d(-${active * 100}%, 0, 0)`;
+      slides.forEach((slide, position) => slide.setAttribute('aria-hidden', String(position !== active)));
+      dots.forEach((dot, position) => dot.setAttribute('aria-current', String(position === active)));
+    }
+    previous.addEventListener('click', () => showFeature(active - 1));
+    next.addEventListener('click', () => showFeature(active + 1));
+    dots.forEach((dot, index) => dot.addEventListener('click', () => showFeature(index)));
+    carousel.addEventListener('pointerenter', () => paused.add('hover'));
+    carousel.addEventListener('pointerleave', () => paused.delete('hover'));
+    carousel.addEventListener('focusin', () => paused.add('focus'));
+    carousel.addEventListener('focusout', event => {
+      if (!carousel.contains(event.relatedTarget)) paused.delete('focus');
+    });
+    viewport.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') touchStart = event.clientX;
+    });
+    viewport.addEventListener('pointerup', event => {
+      if (touchStart === null) return;
+      const distance = event.clientX - touchStart;
+      touchStart = null;
+      if (Math.abs(distance) >= 40) showFeature(active + (distance < 0 ? 1 : -1));
+    });
+    viewport.addEventListener('pointercancel', () => { touchStart = null; });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) paused.add('hidden');
+      else paused.delete('hidden');
+    });
+    showFeature(0);
+    setInterval(() => {
+      if (paused.size === 0 && !document.hidden) showFeature(active + 1);
+    }, 5000);
+  }
+
   const list = document.querySelector('#home #home-top');
   if (!list) return;
   const key = text => text.trim().replace(/^\d+[.)]\s+/, '').trim().toLowerCase();

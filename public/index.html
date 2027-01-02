@@ -225,7 +225,7 @@
   </style>
 
   <link rel="stylesheet" href="/styles.css?v=11" />
-  <link rel="stylesheet" href="/home-polish.css?v=2" />
+  <link rel="stylesheet" href="/home-polish.css?v=3" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -433,10 +433,32 @@
       <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
         <p>Your TV is the stage. Your phone is the remote.</p>
         <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
-      <section class="sb-home-features" aria-label="Karaoke party features">
-        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">♫</span><h3>Sing in your browser</h3><p>Start a karaoke party right away. There is no app to download and no account to create.</p></article>
-        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">📱</span><h3>Use your phone as a remote</h3><p>Scan the room QR code or enter the room code to search and reserve songs from your phone.</p></article>
-        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">🎶</span><h3>Shared Song Queue</h3><p>Everyone can add a song, take turns on the mic, and see what is coming up next.</p></article>
+      <section class="sb-feature-carousel" aria-label="SingBarkada features" aria-roledescription="carousel">
+        <div class="sb-feature-viewport">
+          <div class="sb-home-features" aria-live="off">
+            <article class="sb-home-feature" role="group" aria-roledescription="slide" aria-label="1 of 3">
+              <span class="sb-home-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M18 29V11a6 6 0 0 1 12 0v18a6 6 0 0 1-12 0Z"/><path d="M11 24v5a13 13 0 0 0 26 0v-5M24 42v5m-8 0h16"/></svg></span>
+              <div><h3>Sing in your browser</h3><p>Start a karaoke party right away. There is no app to download and no account to create.</p></div>
+            </article>
+            <article class="sb-home-feature" role="group" aria-roledescription="slide" aria-label="2 of 3">
+              <span class="sb-home-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><rect x="14" y="5" width="20" height="38" rx="4"/><path d="M21 10h6m-4 27h2M7 17v14m34-14v14M3 21v6m42-6v6"/></svg></span>
+              <div><h3>Use your phone as a remote</h3><p>Scan the room QR code or enter the room code to search and reserve songs from your phone.</p></div>
+            </article>
+            <article class="sb-home-feature" role="group" aria-roledescription="slide" aria-label="3 of 3">
+              <span class="sb-home-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M19 11h22M19 24h22M19 37h22"/><circle cx="8" cy="11" r="3"/><circle cx="8" cy="24" r="3"/><circle cx="8" cy="37" r="3"/><path d="m31 5 6 6-6 6"/></svg></span>
+              <div><h3>Shared Song Queue</h3><p>Everyone can add a song, take turns on the mic, and see what is coming up next.</p></div>
+            </article>
+          </div>
+        </div>
+        <div class="sb-feature-controls">
+          <button type="button" class="sb-feature-arrow sb-feature-prev" aria-label="Previous feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="sb-feature-dots" role="group" aria-label="Choose a feature">
+            <button type="button" class="sb-feature-dot" aria-label="Show feature 1: Sing in your browser" aria-current="true"></button>
+            <button type="button" class="sb-feature-dot" aria-label="Show feature 2: Use your phone as a remote" aria-current="false"></button>
+            <button type="button" class="sb-feature-dot" aria-label="Show feature 3: Shared Song Queue" aria-current="false"></button>
+          </div>
+          <button type="button" class="sb-feature-arrow sb-feature-next" aria-label="Next feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
       </section>
       <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
       <iframe class="home-ad" title="Advertisement"></iframe>
@@ -2230,7 +2252,7 @@
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
 <script src="/home.js?v=13"></script>
-  <script src="/home-polish.js?v=2" defer></script>
+  <script src="/home-polish.js?v=3" defer></script>
   <script src="/fiesta-home-bootstrap.js?v=3" defer></script>
   <script src="/staging-navigation-fix.js?v=7" defer></script>
 <script src="/party-layout-fix.js?v=3" defer></script>
