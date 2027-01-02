@@ -26,6 +26,9 @@ test('photo IDs validated and admin operations authenticated', () => {
 test('V2 photo bytes remain private until an admin approval timestamp exists', () => {
   assert.match(momentsRouter, /if\(!isApproved\(item\)\)return res\.sendStatus\(404\)/);
 });
+test('V2 routes require explicit confirmation that legacy data migration is verified', () => {
+  assert.match(server, /process\.env\.BARKADA_MOMENTS_V2_MIGRATION_CONFIRMED === 'true'/);
+});
 test('original karaoke and public navigation preserved', () => {
   for (const name of ['room:create', 'room:join', 'queue:add', 'player:command', 'party:reaction']) assert.ok(server.includes(name), name);
   for (const id of ['menu-btn', 'nav-drawer', 'host-view', 'mobile-view', 'yt-player-container']) assert.ok(page.includes(id), id);

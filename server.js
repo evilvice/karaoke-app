@@ -710,7 +710,12 @@ app.use(createUploadMaintenanceGuard(async (args) => {
 // BEGIN BARKADA MOMENTS ROUTER MOUNT
 // Opt-in on staging only until legacy Moments data has been migrated.
 // Mounted BEFORE legacy routes; production defaults to the existing implementation.
-if (process.env.BARKADA_MOMENTS_V2 === 'true') {
+const momentsV2Requested = process.env.BARKADA_MOMENTS_V2 === 'true';
+const momentsV2MigrationConfirmed = process.env.BARKADA_MOMENTS_V2_MIGRATION_CONFIRMED === 'true';
+if (momentsV2Requested && !momentsV2MigrationConfirmed) {
+  console.error('BARKADA_MOMENTS_V2 is disabled until the legacy-data migration is verified.');
+}
+if (momentsV2Requested && momentsV2MigrationConfirmed) {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) throw new Error('Moments V2 requires Upstash Redis');
   const { createMomentsRouter } = require('./lib/moments-router');
   const strictMomentsCommand = async (args) => {

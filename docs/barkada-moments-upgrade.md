@@ -6,7 +6,9 @@ existing Moments backend/data remain available.
 
 New Moments submissions stay pending until an administrator approves them.
 Approved photos expire seven days after approval. Keep the V2 API disabled in
-production until its legacy-data migration has been reviewed and verified.
+production until its legacy-data migration has been reviewed and verified. V2
+requires both `BARKADA_MOMENTS_V2=true` and
+`BARKADA_MOMENTS_V2_MIGRATION_CONFIRMED=true`.
 
 The homepage release preserves karaoke playback and search, ads, themes, QR
 controls, fullscreen behavior, and the stage ticker. Regression tests cover the
