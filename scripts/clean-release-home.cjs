@@ -7,13 +7,13 @@ const file = path.join(__dirname, '../public/index.html');
 let html = fs.readFileSync(file, 'utf8');
 const original = html;
 function removeOnce(re, label) {
-  const matches = [...html.matchAll(new RegExp(re.source, 'g' + (re.flags.includes('i') ? 'i' : '') + (re.flags.includes('s') ? 's' : ''))];
+  const globalFlags = re.flags.includes('g') ? re.flags : re.flags + 'g';
+  const matches = [...html.matchAll(new RegExp(re.source, globalFlags))];
   assert.equal(matches.length, 1, `${label}: expected exactly one occurrence, found ${matches.length}`);
   html = html.replace(re, '');
 }
 removeOnce(/\s*<button id="nav-moments"[^>]*>.*?<\/button>/s, 'Moments navigation');
-// This row is one line containing three nested cards. The former non-greedy
-// pattern stopped at the second closing div and left the Moments card behind.
+// The feature row is on one line and contains three nested cards.
 removeOnce(/^\s*<div class="features">[^\r\n]*<\/div>\s*\r?\n/m, 'old feature cards');
 removeOnce(/\s*<button type="button" class="btn wide" onclick="goHome\('moments'\)">.*?<\/button>/s, 'Moments homepage button');
 removeOnce(/\s*<li>Share a photo and caption under <b>Barkada Moments<\/b>.*?<\/li>/s, 'Moments tutorial');
