@@ -12,7 +12,9 @@ function removeOnce(re, label) {
   html = html.replace(re, '');
 }
 removeOnce(/\s*<button id="nav-moments"[^>]*>.*?<\/button>/s, 'Moments navigation');
-removeOnce(/\s*<div class="features">.*?<\/div><\/div>/s, 'old feature cards');
+// This row is one line containing three nested cards. The former non-greedy
+// pattern stopped at the second closing div and left the Moments card behind.
+removeOnce(/^\s*<div class="features">[^\r\n]*<\/div>\s*\r?\n/m, 'old feature cards');
 removeOnce(/\s*<button type="button" class="btn wide" onclick="goHome\('moments'\)">.*?<\/button>/s, 'Moments homepage button');
 removeOnce(/\s*<li>Share a photo and caption under <b>Barkada Moments<\/b>.*?<\/li>/s, 'Moments tutorial');
 removeOnce(/\s*<main id="moments-page" class="page">[\s\S]*?<\/main>/, 'Moments page');
