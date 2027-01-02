@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const momentsRouter = fs.readFileSync(path.join(root, 'lib', 'moments-router.js'), 'utf8');
 const page = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
 const home = fs.readFileSync(path.join(root, 'public', 'home.js'), 'utf8');
 
@@ -21,6 +22,9 @@ test('photo IDs validated and admin operations authenticated', () => {
   assert.match(server, /if \(!\/\^\\d\+\$\/\.test\(String\(id\)\)\) return null;/);
   assert.match(server, /app\.get\('\/api\/admin\/moments',adminLimit,requireAdminAuth/);
   assert.match(server, /app\.delete\('\/api\/admin\/moments\/:id',adminLimit,requireAdminAuth/);
+});
+test('V2 photo bytes remain private until an admin approval timestamp exists', () => {
+  assert.match(momentsRouter, /if\(!isApproved\(item\)\)return res\.sendStatus\(404\)/);
 });
 test('original karaoke and public navigation preserved', () => {
   for (const name of ['room:create', 'room:join', 'queue:add', 'player:command', 'party:reaction']) assert.ok(server.includes(name), name);

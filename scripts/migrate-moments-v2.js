@@ -9,11 +9,10 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const LEGACY_INDEX = 'sb:moments';
 const NEW_PREFIX = 'sb:moment:v2:';
 const NEW_INDEX = NEW_PREFIX + 'index';
-const apply = process.argv.includes('--apply');
-const url = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
-const token = process.env.UPSTASH_REDIS_REST_TOKEN || '';
-if (!url || !token) { console.error('Missing Upstash REST credentials'); process.exit(2); }
 async function cmd(args) {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  if (!url || !token) throw new Error('Missing Upstash REST credentials');
   const response = await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!response.ok) throw new Error(`Upstash HTTP ${response.status}`);
   const body = await response.json();
@@ -34,7 +33,30 @@ function normalizeImage(value) {
   if (bytes[0] !== 255 || bytes[1] !== 216 || bytes.at(-2) !== 255 || bytes.at(-1) !== 217 || bytes.toString('base64') !== data) throw new Error('Not a valid JPEG');
   return data;
 }
+function convertLegacyRecord(old, legacyId, started) {
+  const submittedAt = Number(old.submittedAt || legacyId);
+  if (!Number.isSafeInteger(submittedAt) || submittedAt <= 0 || submittedAt > started + 60000) throw Error('Invalid upload timestamp');
+  const approved = old.ok === true;
+  const approvedAt = approved ? Number(old.approvedAt || submittedAt) : null;
+  if (approved && (!Number.isSafeInteger(approvedAt) || approvedAt <= 0 || approvedAt > started + 60000)) throw Error('Invalid approval timestamp');
+  const remainingMs = approved ? approvedAt + WEEK_MS - started : null;
+  if (approved && remainingMs <= 0) return { expired: true };
+  const id = `legacy-${legacyId}`;
+  const item = {
+    id,
+    legacyId,
+    data: normalizeImage(old.data),
+    caption: String(old.caption || '').slice(0,100),
+    shoutout: String(old.shoutout || '').slice(0,150),
+    ok: approved,
+    featured: approved && old.featured === true,
+    submittedAt,
+    approvedAt
+  };
+  return { id, item, ttl: approved ? Math.max(1, Math.ceil(remainingMs / 1000)) : null };
+}
 async function main() {
+  const apply = process.argv.includes('--apply');
   const started = Date.now();
   const legacyIds = parseIndex(await cmd(['GET', LEGACY_INDEX]), 'legacy');
   const newIds = parseIndex(await cmd(['GET', NEW_INDEX]), 'V2');
@@ -48,19 +70,15 @@ async function main() {
       const raw = snapshot.legacy[legacyId];
       if (!raw) { skipped.push({ id: legacyId, reason: 'missing legacy photo' }); continue; }
       const old = JSON.parse(raw);
-      const submittedAt = Number(old.submittedAt || legacyId);
-      if (!Number.isSafeInteger(submittedAt) || submittedAt <= 0 || submittedAt > started + 60000) throw Error('Invalid upload timestamp');
-      const remainingMs = submittedAt + WEEK_MS - started;
-      if (remainingMs <= 0) { skipped.push({ id: legacyId, reason: 'expired under upload-based 7-day policy' }); continue; }
-      const data = normalizeImage(old.data);
-      const id = `legacy-${legacyId}`;
+      const converted = convertLegacyRecord(old, legacyId, started);
+      if (converted.expired) { skipped.push({ id: legacyId, reason: 'expired under approval-based 7-day policy' }); continue; }
+      const { id, item, ttl } = converted;
       if (newSet.has(id)) {
         const existing = snapshot.v2Existing[id] && JSON.parse(snapshot.v2Existing[id]);
-        if (!existing || existing.legacyId !== legacyId || existing.data !== data) throw Error('V2 ID collision or differing migrated image');
+        if (!existing || existing.legacyId !== legacyId || existing.data !== item.data) throw Error('V2 ID collision or differing migrated image');
         skipped.push({ id: legacyId, reason: 'already migrated' }); continue;
       }
-      const item = { id, legacyId, data, caption: String(old.caption || '').slice(0,100), shoutout: String(old.shoutout || '').slice(0,150), ok: true, featured: false, submittedAt, approvedAt: old.approvedAt || null };
-      candidates.push({ id, item, ttl: Math.max(1, Math.ceil(remainingMs / 1000)) });
+      candidates.push({ id, item, ttl });
     } catch (err) { failures.push({ id: legacyId, error: err.message }); }
   }
   console.log(JSON.stringify({ mode: apply ? 'APPLY' : 'DRY RUN', legacy: legacyIds.length, v2: newIds.length, candidates: candidates.length, skipped, failures }, null, 2));
@@ -76,7 +94,10 @@ async function main() {
   for (const { id, item, ttl } of candidates) {
     const key = NEW_PREFIX + 'photo:' + id;
     // NX ensures we never overwrite a concurrent record.
-    const inserted = await cmd(['SET', key, JSON.stringify(item), 'EX', ttl, 'NX']);
+    const setArgs = ['SET', key, JSON.stringify(item)];
+    if (ttl) setArgs.push('EX', ttl);
+    setArgs.push('NX');
+    const inserted = await cmd(setArgs);
     if (inserted !== 'OK') throw Error(`V2 key already exists: ${id}; stopped without modifying legacy keys`);
     const verify = await cmd(['GET', key]);
     if (!verify || JSON.parse(verify).legacyId !== item.legacyId) throw Error(`Verification failed for ${id}`);
@@ -87,4 +108,5 @@ async function main() {
   }
   console.log(`Completed: ${candidates.length} migrated. Legacy records untouched.`);
 }
-main().catch(err => { console.error('Migration stopped:', err.message); process.exitCode = 1; });
+if (require.main === module) main().catch(err => { console.error('Migration stopped:', err.message); process.exitCode = 1; });
+module.exports = { convertLegacyRecord };
