@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/clean-release-home.cjs'
       - 'tests/clean-release-home.test.cjs'
+      - 'public/home-polish.js'
       - '.github/workflows/clean-release-home.yml'
   workflow_dispatch:
 permissions:
@@ -22,10 +23,11 @@ jobs:
           node-version: '22'
       - name: Apply guarded source cleanup
         run: |
-          node scripts/clean-release-home.cjs
-          node --test tests/clean-release-home.test.cjs
+          node --check scripts/clean-release-home.cjs
           node --check public/home.js
           node --check public/home-polish.js
+          node scripts/clean-release-home.cjs
+          node --test tests/clean-release-home.test.cjs
       - name: Commit actual index.html changes
         run: |
           git config user.name 'github-actions[bot]'
