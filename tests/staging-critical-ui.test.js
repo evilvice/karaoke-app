@@ -41,7 +41,7 @@ test('homepage polish is mounted with crawlable karaoke content and no Moments U
   assert.match(polishCss, /flex: 0 0 100%/);
   assert.match(polishCss, /transition: transform \.42s/);
   assert.match(polishCss, /prefers-reduced-motion: reduce/);
-  assert.match(html, /<title>Free Online Karaoke Rooms with Friends \| SingBarkada<\/title>/);
+  assert.match(html, /<title>Free Online Karaoke with Friends \| SingBarkada<\/title>/);
   assert.doesNotMatch(html, /id="nav-moments"|id="moments-page"|id="m-file"|goHome\(['"]moments/);
   assert.doesNotMatch(read('home.js'), /\/api\/moments|m-preview|moments-page/);
 });
