@@ -229,6 +229,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
+  <link rel="stylesheet" href="/home-polish.css?v=2" />
 </head>
 <body>
   <script>
@@ -406,7 +407,6 @@
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-home" class="drawer-item" onclick="goHome()"><span>🏠 Home</span></button>
-        <button id="nav-moments" class="drawer-item" onclick="goHome('moments')"><span>📸 Share Barkada Moments</span></button>
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
         <button id="nav-join" class="drawer-item" style="display:none" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
         <button id="nav-qr" class="drawer-item" style="display:none" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
@@ -432,9 +432,8 @@
       <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
         <p>Your TV is the stage. Your phone is the remote.</p>
         <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
-      <div class="features"><div>🚀<b>No app needed</b>Sing right from your browser</div><div>📱<b>Phone as remote</b>Scan, search and reserve</div><div>📸<b>Barkada Moments</b>Share photos and shoutouts</div></div>
+      <section class="sb-feature-carousel" aria-label="Karaoke features"><div class="sb-feature-viewport"><div class="sb-home-features"><article><h2>No app needed</h2><p>Sing karaoke online directly from your browser.</p></article><article><h2>Phone as remote</h2><p>Scan the room QR code, search and reserve songs.</p></article><article><h2>Shared song queue</h2><p>Take turns singing with friends using a shared queue.</p></article></div></div><div class="sb-feature-controls"><button type="button" class="sb-feature-prev" aria-label="Previous feature">&#8249;</button><button type="button" class="sb-feature-next" aria-label="Next feature">&#8250;</button><button type="button" class="sb-feature-dot" aria-label="Feature 1"></button><button type="button" class="sb-feature-dot" aria-label="Feature 2"></button><button type="button" class="sb-feature-dot" aria-label="Feature 3"></button></div></section>
       <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
-      <button type="button" class="btn wide" onclick="goHome('moments')">📸 See &amp; share Barkada Moments</button>
       <iframe class="home-ad" title="Advertisement"></iframe>
       <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
       <section><h2>How to use SingBarkada</h2><ol>
@@ -442,7 +441,6 @@
         <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
         <li>Search a song and tap <b>Reserve</b>. No phone? Type it on the host device.</li>
         <li>Take the mic and sing. The next song shows under the video.</li>
-        <li>Share a photo and caption under <b>Barkada Moments</b>. It appears after approval and is deleted after 7 days.</li>
       </ol></section>
       <section>
         <h2>Free Online Videoke with Friends</h2>
@@ -456,23 +454,6 @@
       </section>
       
     
-    </main>
-    <main id="moments-page" class="page">
-      <h1>📸 Barkada Moments</h1>
-      <section class="share"><h2>Share your moment</h2>
-        <input type="file" id="m-file" accept="image/*">
-        <iframe class="home-ad" title="Advertisement"></iframe>
-        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
-        <p>Choose a background</p>
-        <div id="m-templates"></div>
-        <canvas id="m-preview" hidden></canvas>
-        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
-        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
-        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
-        <button type="button" id="m-send" class="btn wide">Send for approval</button>
-        <p id="m-msg" role="status"></p>
-      </section>
-      <div id="moments"></div>
     </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
@@ -707,7 +688,6 @@
           <h3 style="margin:0;color:#00f0ff;">🔒 Privacy Policy</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
-        <p><b>Barkada Moments:</b> Photos and captions you share are stored on our database service, shown publicly only after approval, and deleted after 7 days. To remove one sooner, use Message Us.</p>
         <span class="legal-badge">Last Updated: December 2026</span>
         <p>Your privacy matters to us. This Privacy Policy explains what limited information <strong>SingBarkada</strong> collects, how it is used, and how third-party services operate when you use our web application.</p>
         <h4>1. Information We Store Locally &amp; Temporarily</h4>
@@ -730,7 +710,6 @@
           <h3 style="margin:0;color:#fde047;">⚖️ Terms, Disclaimer &amp; Copyright</h3>
           <button class="btn btn-dark" onclick="navigateTo('stage')">🎉 Back to Stage</button>
         </div>
-        <p><b>Barkada Moments:</b> Only share photos you have the right to post, with the consent of everyone shown (a parent’s consent for children). No indecent or harmful content. We may refuse or remove any photo.</p>
         <span class="legal-badge">YouTube API &amp; DMCA Compliance</span>
         <p>By accessing or using <strong>SingBarkada</strong>, you agree to be bound by these Terms of Use as well as the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" style="color:#00f0ff;">YouTube Terms of Service</a>.</p>
         <h4>1. Official YouTube IFrame Embedding (Disclaimer)</h4>
@@ -2245,5 +2224,6 @@
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
 <script src="/home.js?v=7"></script>
+  <script src="/home-polish.js?v=2" defer></script>
 </body>
 </html>
