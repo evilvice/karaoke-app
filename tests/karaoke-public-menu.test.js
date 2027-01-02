@@ -7,10 +7,12 @@ const focus = fs.readFileSync('public/staging-navigation-fix.js','utf8');
 test('staging loads public menu script once', () => {
   assert.equal((html.match(/<script src="\/karaoke-public-menu\.js\?v=[12]" defer><\/script>/g)||[]).length,1);
 });
-test('unapproved Moments views and links are hidden', () => {
-  for(const id of ['#nav-moments','#moments-page','#home-slides']) assert.ok(menu.includes(id));
-  assert.ok(focus.includes("body.classList.remove('on-moments')"));
-  assert.ok(menu.includes("'#home li,#view-privacy p,#view-terms p'"));
+test('homepage assets and legal notices remain visible without Moments UI', () => {
+  assert.doesNotMatch(html, /id="nav-moments"|id="moments-page"/);
+  assert.doesNotMatch(menu, /#home-slides|#nav-moments|Barkada Moments/);
+  assert.ok(html.includes('id="home-slides"'));
+  assert.ok(html.includes('id="view-privacy"'));
+  assert.ok(focus.includes("body.classList.toggle('on-home'"));
 });
 test('drawer stays right-side, full-height and borderless', () => {
   for(const rule of ['right:0!important','height:100dvh!important','border:0!important','translateX(105%)']) assert.ok(menu.includes(rule),rule);

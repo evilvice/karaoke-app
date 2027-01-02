@@ -7,30 +7,16 @@ test('AI endpoint remains opt-in and key stays on server',()=>{
  const route=read('lib/celebration-ai-route.js');
  assert.match(route,/BARKADA_AI_ENABLED/);
  assert.match(route,/OPENAI_API_KEY/);
- assert.doesNotMatch(read('public/celebration-ai-editor.js'),/OPENAI_API_KEY/);
 });
-test('confirmation supplies selected occasion, not typed search',()=>{
- const search=read('public/staging-critical-ui.js');
- const editor=read('public/celebration-ai-editor.js');
- assert.match(search,/sb:occasion-confirmed/);
- assert.match(search,/name:selected\.name/);
- assert.match(editor,/e\.detail\.name/);
- assert.match(editor,/requestRevision!==revision/);
+test('public homepage no longer mounts the Moments editor or AI artwork UI',()=>{
+ const html=read('public/index.html');
+ assert.doesNotMatch(html,/celebration-ai-editor\.js|staging-critical-ui\.js|moments-page/);
+ assert.doesNotMatch(read('public/home.js'),/SelfieSegmentation|sb:ai-background-ready|\/api\/moments/);
 });
-test('generated background enters existing canvas before photo and watermark',()=>{
- const home=read('public/home.js');
- const editor=read('public/celebration-ai-editor.js');
- assert.match(editor,/sb:ai-background-ready/);
- assert.match(home,/addEventListener\('sb:ai-background-ready'/);
- const background=home.indexOf('g.drawImage(aiBackground');
- const portrait=home.indexOf('g.drawImage(bmp,');
- const watermark=home.indexOf("g.fillText('singbarkada.online'");
- assert.ok(background>=0 && background<portrait && portrait<watermark);
- assert.match(home,/canvas\.toDataURL\('image\/jpeg'/);
- assert.match(home,/sb:occasion-reset/);
-});
-test('ad placement and karaoke are not touched by AI canvas patch',()=>{
- const installer=read('scripts/wire-ai-canvas.js');
- assert.match(installer,/const path='public\/home.js'/);
- assert.doesNotMatch(installer,/server\.js|public\/app\.js|public\/admin\.html/);
+test('ads, thumbnails and karaoke controls remain mounted',()=>{
+ const html=read('public/index.html');
+ assert.match(html,/class="home-ad"/);
+ assert.match(html,/home-polish\.js/);
+ assert.match(html,/id="stage"/);
+ assert.match(html,/id="fs-btn"/);
 });

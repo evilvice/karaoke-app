@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   legacy-compatibility:
-    name: Legacy karaoke, ads and Moments compatibility
+    name: Karaoke, ads and Moments backend compatibility
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,19 +23,18 @@ jobs:
           node --check public/stage-addons.js
       - name: Legacy contract and policy tests
         run: node --test tests/moments-policy.test.js tests/moments-regression.test.js tests/moments-server-contract.test.js
-  v2-regression:
-    name: V2 public upload, storage and gallery regression
+  moments-backend:
+    name: Moments storage and API regression
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: V2 syntax
+      - name: Backend syntax
         run: |
-          node --check public/moments-wall.js
           node --check lib/moments-policy.js
           node --check lib/moments-upstash.js
           node --check lib/moments-router.js
-      - name: V2 isolated regression tests
+      - name: Isolated backend regression tests
         run: node --test tests/moments-upstash.test.js test/moments-p0-regression.test.js test/moments-upload-maintenance.test.js

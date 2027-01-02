@@ -1,11 +1,11 @@
-name: Apply and verify Moments P0
+name: Verify Moments backend P0
 on:
   workflow_dispatch:
   push:
     branches: [feature/barkada-moments-polish]
-    paths: ['scripts/apply-moments-p0.js', 'scripts/check-moments-p0.js']
+    paths: ['tests/moments-upstash.test.js', 'test/moments-p0-regression.test.js', 'lib/moments-*.js']
 permissions:
-  contents: write
+  contents: read
 jobs:
   p0:
     runs-on: ubuntu-latest
@@ -16,17 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Patch and check
+      - name: Verify backend
         run: |
-          node scripts/apply-moments-p0.js
-          node --check public/moments-wall.js
-          node scripts/check-moments-p0.js
-      - name: Commit P0 changes to development branch
-        run: |
-          if ! git diff --quiet -- public/moments-wall.html public/moments-wall.js; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add public/moments-wall.html public/moments-wall.js
-            git commit -m 'fix(moments): 150 character shoutouts, public sharing and gallery pagination'
-            git push origin HEAD:feature/barkada-moments-polish
-          fi
+          node --check lib/moments-policy.js
+          node --check lib/moments-upstash.js
+          node --check lib/moments-router.js
+          node --test tests/moments-upstash.test.js test/moments-p0-regression.test.js

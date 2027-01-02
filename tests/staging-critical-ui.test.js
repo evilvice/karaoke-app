@@ -4,13 +4,14 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const publicDir = path.resolve(__dirname, '../public');
+const appOrigin = 'https://singbarkada.online';
 const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
 const tags = [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>/gi)];
 const assets = tags.flatMap(([, attrs]) => {
   const match = attrs.match(/\ssrc\s*=\s*(["'])([^"']+)\1/i);
-  return match ? [new URL(match[2], 'https://<scrubbed-url-domain>')] : [];
+  return match ? [new URL(match[2], appOrigin)] : [];
 });
-const mounted = name => assets.filter(url => url.origin === 'https://<scrubbed-url-domain>' && url.pathname === `/${name}`);
+const mounted = name => assets.filter(url => url.origin === appOrigin && url.pathname === `/${name}`);
 const read = name => fs.readFileSync(path.join(publicDir, name), 'utf8');
 
 test('active Stage layout and fullscreen scripts are mounted exactly once and parse', () => {
@@ -24,6 +25,136 @@ test('active Stage layout and fullscreen scripts are mounted exactly once and pa
 
 test('retired Moments and Stage bundle is not loaded', () => {
   assert.equal(mounted('staging-critical-ui.js').length, 0);
+});
+
+test('homepage polish is mounted with crawlable karaoke content and no Moments UI', () => {
+  const polishCss = read('home-polish.css');
+  assert.equal(mounted('home-polish.js').length, 1);
+  assert.match(html, /href="\/home-polish\.css\?v=\d+"/);
+  assert.match(html, /Sing in your browser/);
+  assert.match(html, /Use your phone as a remote/);
+  assert.match(html, /Shared Song Queue/);
+  assert.match(html, /<title>Free Online Karaoke Rooms with Friends \| SingBarkada<\/title>/);
+  assert.match(polishCss, /grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(polishCss, /@media \(max-width: 680px\)/);
+  assert.doesNotMatch(html, /id="nav-moments"|id="moments-page"|id="m-file"|goHome\(['"]moments/);
+  assert.doesNotMatch(read('home.js'), /\/api\/moments|m-preview|moments-page/);
+});
+
+test('homepage polish renders actual YouTube thumbnails for ranked songs', () => {
+  const listeners = new Map();
+  const emitted = [];
+  const list = { children: [] };
+  for (let index = 0; index < 6; index++) {
+    const classes = new Set();
+    const item = {
+      tagName: 'LI',
+      textContent: `Song ${index + 1}`,
+      dataset: {},
+      querySelector() { return this.name || null; },
+      replaceChildren(...nodes) {
+        this.nodes = nodes;
+        this.name = nodes.find(node => node.className === 'sb-song-name') || null;
+        this.textContent = this.name?.textContent || '';
+      },
+      classList: {
+        contains: name => classes.has(name),
+        add: name => classes.add(name),
+      },
+    };
+    list.children.push(item);
+  }
+  const document = {
+    querySelector: () => list,
+    createElement(tagName) {
+      const classes = new Set();
+      return {
+        tagName: tagName.toUpperCase(),
+        dataset: {},
+        children: [],
+        classList: {
+          contains: name => classes.has(name),
+          add: name => classes.add(name),
+        },
+        setAttribute() {},
+        addEventListener() {},
+        append(...nodes) { this.children.push(...nodes); },
+      };
+    },
+  };
+  const socket = {
+    connected: true,
+    on(name, handler) { listeners.set(name, handler); },
+    emit(name) { emitted.push(name); },
+  };
+  vm.runInNewContext(read('home-polish.js'), {
+    document,
+    window: { __sbSocket: socket },
+    MutationObserver: class { observe() {} },
+  }, { filename: 'home-polish.js' });
+
+  assert.deepEqual(emitted, ['stats:get']);
+  listeners.get('stats:update')({
+    topSongs: Array.from({ length: 6 }, (_, index) => ({
+      title: `Song ${index + 1}`,
+      youtubeId: `video${String(index).padStart(6, '0')}`,
+    })),
+  });
+  assert.equal(list.children.length, 6);
+  for (const [index, item] of list.children.entries()) {
+    const image = item.nodes[0].children[0];
+    assert.equal(image.src, `https://i.ytimg.com/vi/video${String(index).padStart(6, '0')}/mqdefault.jpg`);
+  }
+});
+
+test('homepage start and home navigation still switch between Stage and Home', async () => {
+  const classes = new Set();
+  const body = {
+    classList: {
+      add: name => classes.add(name),
+      toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); },
+    },
+  };
+  const drawer = {
+    classList: { contains: () => true },
+    querySelectorAll: () => [{ nextElementSibling: null }],
+    insertBefore() {},
+  };
+  const start = {};
+  const elements = new Map([
+    ['nav-drawer', drawer],
+    ['start-singing', start],
+    ['home-top', { replaceChildren() {}, appendChild() {} }],
+    ['home-top-box', { hidden: false }],
+    ['home-slides', { firstElementChild: { src: '' } }],
+  ]);
+  const document = {
+    body,
+    hidden: false,
+    getElementById: id => elements.get(id) || null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+  };
+  const window = {
+    addEventListener() {},
+    navigateTo() {},
+    scrollTo() {},
+    toggleDrawer() {},
+  };
+  vm.runInNewContext(read('home.js'), {
+    document,
+    window,
+    location: { search: '', hash: '' },
+    fetch: async () => ({ json: async () => ({ top: [], slides: [] }) }),
+    setInterval() {},
+  }, { filename: 'home.js' });
+
+  assert.equal(classes.has('on-home'), true);
+  start.onclick();
+  assert.equal(classes.has('on-home'), false);
+  window.goHome();
+  assert.equal(classes.has('on-home'), true);
+  await new Promise(resolve => setImmediate(resolve));
 });
 
 test('the Stage requests fullscreen with no song, mirrors its ticker, and cleans up on browser exit', async () => {

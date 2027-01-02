@@ -4,13 +4,13 @@
   <meta name="google-site-verification" content="0i2Euy-s-Ijm6BrEqm0NXgW-5F2Lt86di7gaRJu8IGA" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Free Online Karaoke &amp; Videoke with Friends | SingBarkada</title>
-  <meta name="description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
+  <title>Free Online Karaoke Rooms with Friends | SingBarkada</title>
+  <meta name="description" content="Host a free online karaoke party with SingBarkada. Friends join by QR code or room code, search songs from their phones, and share one live queue. No app or signup needed." />
   <link rel="canonical" href="https://singbarkada.online/" />
 
   <!-- Social & Link Preview Tags -->
-  <meta property="og:title" content="Free Online Karaoke &amp; Videoke with Friends | SingBarkada" />
-  <meta property="og:description" content="Free online karaoke and videoke for your barkada. Turn a TV, laptop or phone into the stage, scan the QR code, and reserve songs from your phone. No app, no signup." />
+  <meta property="og:title" content="Free Online Karaoke Rooms with Friends | SingBarkada" />
+  <meta property="og:description" content="Host a free online karaoke party with SingBarkada. Friends join by QR code or room code, search songs from their phones, and share one live queue. No app or signup needed." />
   <meta property="og:url" content="https://singbarkada.online/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="SingBarkada" />
@@ -34,7 +34,7 @@
           "price": "0",
           "priceCurrency": "USD"
         },
-        "description": "100% free browser-based online KTV and videoke lounge where friends scan a QR code from their phones to queue songs and send live reactions."
+        "description": "A free browser-based online karaoke lounge where friends scan a QR code from their phones to search songs and share one live queue."
       },
       {
         "@type": "FAQPage",
@@ -225,12 +225,12 @@
   </style>
 
   <link rel="stylesheet" href="/styles.css?v=11" />
+  <link rel="stylesheet" href="/home-polish.css?v=2" />
   <link rel="icon" type="image/webp" href="/logo.webp" />
   <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 <style id="sb-home-photo-style">#home-slides{box-sizing:border-box!important;width:100%;aspect-ratio:1/1;height:auto!important;max-height:none!important;overflow:hidden!important;border-radius:inherit;background:#10091f}#home-slides img{box-sizing:border-box!important;display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;border-radius:inherit;overflow:hidden!important}</style>
-<style id="sb-home-hide-moments">#sb-featured-moments{display:none!important}</style>
 </head>
 <body>
   <script>
@@ -408,7 +408,6 @@
       <button id="menu-btn" class="menu-toggle" onclick="toggleDrawer()">☰</button>
       <div id="nav-drawer" class="nav-drawer hidden">
         <button id="nav-home" class="drawer-item" onclick="goHome()"><span>🏠 Home</span></button>
-        <button id="nav-moments" class="drawer-item" onclick="goHome('moments')"><span>📸 Share Barkada Moments</span></button>
         <button id="nav-stage" class="drawer-item active" onclick="navigateTo('stage')"><span>🎉 Party Stage</span></button>
         <button id="nav-join" class="drawer-item" style="display:none" onclick="switchToJoinMode()"><span>📱 Join Room (Code / Scan QR)</span></button>
         <button id="nav-qr" class="drawer-item" style="display:none" onclick="navigateTo('qr')"><span>🔗 Host QR &amp; Room Code</span></button>
@@ -434,9 +433,12 @@
       <header class="hero"><h1>Free Online Karaoke &amp; Videoke with Your Barkada</h1>
         <p>Your TV is the stage. Your phone is the remote.</p>
         <div class="start-wrap"><span>♪</span><span>♫</span><span>♬</span><span>♩</span><button id="start-singing" type="button">🎤 Start Singing</button></div></header>
-      <div class="features"><div>🚀<b>No app needed</b>Sing right from your browser</div><div>📱<b>Phone as remote</b>Scan, search and reserve</div><div>📸<b>Barkada Moments</b>Share photos and shoutouts</div></div>
+      <section class="sb-home-features" aria-label="Karaoke party features">
+        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">♫</span><h3>Sing in your browser</h3><p>Start a karaoke party right away. There is no app to download and no account to create.</p></article>
+        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">📱</span><h3>Use your phone as a remote</h3><p>Scan the room QR code or enter the room code to search and reserve songs from your phone.</p></article>
+        <article class="sb-home-feature"><span class="sb-home-icon" aria-hidden="true">🎶</span><h3>Shared Song Queue</h3><p>Everyone can add a song, take turns on the mic, and see what is coming up next.</p></article>
+      </section>
       <div id="home-slides"><img src="/logo.webp" alt="Barkada singing karaoke together"></div>
-      <button type="button" class="btn wide" onclick="goHome('moments')">📸 See &amp; share Barkada Moments</button>
       <iframe class="home-ad" title="Advertisement"></iframe>
       <section id="home-top-box" hidden><h2>🔥 Top 6 Songs</h2><ol id="home-top"></ol></section>
       <section><h2>How to use SingBarkada</h2><ol>
@@ -444,7 +446,7 @@
         <li>Friends scan the QR code, or tap <b>Join Room</b> and type the room code.</li>
         <li>Search a song and tap <b>Reserve</b>. No phone? Type it on the host device.</li>
         <li>Take the mic and sing. The next song shows under the video.</li>
-        <li>Share a photo and caption under <b>Barkada Moments</b>. It appears after approval and is deleted after 7 days.</li>
+        <li>Keep the party moving with one shared song queue that everyone can see.</li>
       </ol></section>
       <section>
         <h2>Free Online Videoke with Friends</h2>
@@ -456,25 +458,6 @@
         <p><b>Can friends use their own phones?</b> Yes, they can scan the QR code or type the room code to join.</p>
         <p><b>Do I need internet?</b> Yes, to search and play songs.</p>
       </section>
-      
-    
-    </main>
-    <main id="moments-page" class="page">
-      <h1>📸 Barkada Moments</h1>
-      <section class="share"><h2>Share your moment</h2>
-        <input type="file" id="m-file" accept="image/*">
-        <iframe class="home-ad" title="Advertisement"></iframe>
-        <label><input type="checkbox" id="m-remove" checked> Remove background</label>
-        <p>Choose a background</p>
-        <div id="m-templates"></div>
-        <canvas id="m-preview" hidden></canvas>
-        <input type="text" id="m-caption" maxlength="100" placeholder="Caption">
-        <input type="text" id="m-shout" maxlength="140" placeholder="Shoutout to your barkada">
-        <label><input type="checkbox" id="m-ok"> Everyone in this photo agreed to share it</label>
-        <button type="button" id="m-send" class="btn wide">Send for approval</button>
-        <p id="m-msg" role="status"></p>
-      </section>
-      <div id="moments"></div>
     </main>
     <div id="view-stage" style="display:flex;flex-direction:column;flex:1;">
       <div id="host-view" class="hidden">
@@ -2247,11 +2230,9 @@
   </script>
   <script src="/stage-addons.js?v=4" defer></script>
 <script src="/home.js?v=13"></script>
+  <script src="/home-polish.js?v=2" defer></script>
   <script src="/fiesta-home-bootstrap.js?v=3" defer></script>
-  <script src="/staging-navigation-fix.js?v=6" defer></script>
-  <script src="/moments-staging-upgrade.js?v=1" defer></script>
-<script src="/staging-critical-ui.js?v=2" defer></script>
-<script src="/celebration-ai-editor.js?v=2" defer></script>
+  <script src="/staging-navigation-fix.js?v=7" defer></script>
 <script src="/party-layout-fix.js?v=3" defer></script>
 <script src="/party-stage-mask.js?v=2" defer></script>
 <script src="/party-stage-repair.js?v=8" defer></script>

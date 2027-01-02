@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-      - name: Hide the gallery before first paint and mount the navigation fix
+      - name: Mount the Home visibility and navigation fix
         run: |
           node --check public/home-visibility-nav.js
           node <<'JS'
@@ -25,12 +25,7 @@ jobs:
           const file = 'public/index.html';
           let html = fs.readFileSync(file, 'utf8');
           for (const id of ['home','nav-drawer','view-stage']) assert(html.includes(`id="${id}"`), `Missing ${id}`);
-          const css = '<style id="sb-home-hide-moments">#sb-featured-moments{display:none!important}</style>';
           const tag = '<script src="/home-visibility-nav.js?v=1" defer></script>';
-          if (!html.includes(css)) {
-            assert.equal((html.match(/<\/head\s*>/gi) || []).length, 1);
-            html = html.replace(/<\/head\s*>/i, `${css}\n</head>`);
-          }
           if (!html.includes(tag)) {
             assert.equal((html.match(/<\/body\s*>/gi) || []).length, 1);
             html = html.replace(/<\/body\s*>/i, `${tag}\n</body>`);

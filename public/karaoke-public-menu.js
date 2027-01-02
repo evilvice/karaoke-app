@@ -8,7 +8,6 @@
     const css = document.createElement('style');
     css.textContent = `
       :root {--sb-menu-width:min(86vw,360px)}
-      #nav-moments,#moments-page,#home-slides,#home .features>div:nth-child(3),#home button[onclick*="moments"],#home-moments,#home-latest-moments,#home-moments-grid,#home-moments-highlights {display:none!important}
       #nav-drawer {position:fixed!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;width:var(--sb-menu-width)!important;height:100vh!important;height:100dvh!important;max-height:none!important;box-sizing:border-box!important;padding:86px 16px max(22px,env(safe-area-inset-bottom))!important;margin:0!important;border:0!important;border-radius:0!important;background:#100a21!important;box-shadow:-18px 0 50px #0009!important;z-index:10002!important;display:flex!important;flex-direction:column!important;gap:4px!important;overflow-y:auto!important;overscroll-behavior:contain!important;transition:transform .24s ease,visibility .24s ease!important;transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}
       #nav-drawer.hidden {display:flex!important;transform:translateX(105%)!important;visibility:hidden!important;pointer-events:none!important}
       #nav-drawer .drawer-item {width:100%!important;min-height:46px!important;text-align:left!important;border:0!important;border-radius:10px!important;box-shadow:none!important;margin:0!important}
@@ -19,9 +18,6 @@
       @media (prefers-reduced-motion:reduce){#nav-drawer{transition:none!important}}
     `;
     document.head.appendChild(css);
-    document.querySelectorAll('#home li,#view-privacy p,#view-terms p').forEach(function (el) {
-      if (/Barkada Moments/i.test(el.textContent)) el.hidden = true;
-    });
     const backdrop = document.createElement('div');
     backdrop.id = 'sb-drawer-backdrop';
     backdrop.setAttribute('aria-hidden', 'true');

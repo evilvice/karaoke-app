@@ -27,7 +27,7 @@
         image.width = 320;
         image.height = 180;
         image.addEventListener('error', () => image.remove(), { once: true });
-        image.src = `https://<scrubbed-url-domain>/vi/$%7Bid%7D/mqdefault.jpg%60;
+        image.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
         art.append(image);
       }
       const name = document.createElement('span');

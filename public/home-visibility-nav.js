@@ -13,7 +13,6 @@
     #nav-drawer[data-sb-home-view="true"] .drawer-item[data-sb-stage-link]:not(:hover):not(:focus-visible) {
       background:transparent!important; color:inherit!important;
     }
-    #sb-featured-moments,[data-sb-hidden-home-highlight] { display:none!important; }
   `;
   document.head.append(css);
   const text = el => el.textContent.trim().replace(/^[^\p{L}]+/u, '').replace(/\s+/g, ' ');
@@ -37,11 +36,6 @@
     set(homeLink, 'aria-current', onHome ? 'page' : null);
     if (onHome || onStage) set(stageLink, 'aria-current', onStage ? 'page' : null);
     else if (stageLink?.getAttribute('aria-current') === 'page') set(stageLink, 'aria-current', null);
-    for (const heading of home.querySelectorAll('h1,h2,h3,h4')) {
-      if (/barkada moments highlights/i.test(heading.textContent)) {
-        set(heading, 'data-sb-hidden-home-highlight', '');
-      }
-    }
   }
   let frame = 0;
   function schedule() { if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); }); }

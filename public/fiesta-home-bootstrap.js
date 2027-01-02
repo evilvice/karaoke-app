@@ -69,9 +69,6 @@ function init(){
  for(const [form,ad] of [['host-search-form','host-search-ad'],['search-form','joiner-search-ad']]){
   const f=byId(form),a=byId(ad);if(f&&a&&f.nextElementSibling!==a)f.insertAdjacentElement('afterend',a);
  }
- if(!byId('sb-moments-integration-script')){
-  const s=document.createElement('script');s.id='sb-moments-integration-script';s.src='/moments-integration.js?v=1';s.defer=true;document.body.append(s);
- }
 }
 const css=document.createElement('style');css.textContent=`
 .top-nav{min-height:56px!important;padding-block:6px!important;position:sticky;top:0;z-index:1000}
