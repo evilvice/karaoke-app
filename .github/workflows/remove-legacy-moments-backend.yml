@@ -1,0 +1,40 @@
+name: Clean release legacy Moments backend
+on:
+  push:
+    branches: [release/karaoke-v2]
+    paths:
+      - 'scripts/remove-legacy-moments-backend.cjs'
+      - '.github/workflows/remove-legacy-moments-backend.yml'
+permissions:
+  contents: write
+jobs:
+  clean-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Remove only legacy Moments backend
+        run: node scripts/remove-legacy-moments-backend.cjs
+      - name: Check server syntax and route removal
+        run: |
+          node --check server.js
+          node - <<'NODE'
+          const fs = require('fs');
+          const assert = require('assert/strict');
+          const s = fs.readFileSync('server.js', 'utf8');
+          assert(!/app\.(get|post|delete|put|patch)\(['"]\/api\/(admin\/)?moments(\/|['"])/.test(s));
+          for (const route of ["app.get('/api/home'", "app.get('/api/search'", "app.get('/health'", "app.get('/robots.txt'", "app.get('/sitemap.xml'", "app.post('/api/admin/slides'"]) assert(s.includes(route), route);
+          NODE
+      - name: Commit actual server cleanup
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add server.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'Remove legacy Moments backend from clean release server'
+            git push origin HEAD:release/karaoke-v2
+          fi
