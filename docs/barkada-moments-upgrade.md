@@ -1,21 +1,13 @@
-# Barkada Moments safe upgrade
+# Barkada Moments release scope
 
-Protect the existing ads, karaoke features, and main branch.
+The public homepage does not include the Barkada Moments wall, photo gallery,
+photo editor, AI artwork UI, or related navigation. The admin photo manager and
+existing Moments backend/data remain available.
 
-## Requirements
-- Worldwide public gallery for admin-approved photos only.
-- Searchable celebration themes; optional person background removal with framed fallback.
-- Watermark `singbarkada.online` and optional shoutout rendered in photo.
-- Admin approval and deletion of both pending and approved photos.
-- Oldest approved first; newer at bottom.
-- Cap total stored photos at 100 including pending.
-- Delete approved photo data and metadata seven days after approval.
+The homepage release preserves karaoke playback and search, ads, themes, QR
+controls, fullscreen behavior, and the stage ticker. Regression tests cover the
+public UI boundary and the retained backend contracts.
 
-## Before release
-1. Inspect existing server photo and admin routes, storage and cleanup.
-2. Implement editor and gallery changes without changing advertising slots or scripts.
-3. Test on mobile: photo upload, background removal/fallback, watermark, shoutout, pending approval, publication, ordering, deletion, and expiry.
-4. Test karaoke room join, queue, playback and all ad placements.
-5. Measure Upstash usage: 100 photos is a desired cap, not proof of free-tier capacity.
-
-No production code should be changed until these checks can be performed.
+Before deploying, verify host and guest playback, search, QR joining, fullscreen,
+and ad placement on supported mobile and desktop browsers. Do not treat passing
+automated tests as verification of a live production deployment.
