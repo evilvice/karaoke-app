@@ -1,0 +1,37 @@
+name: Clean release homepage source
+on:
+  push:
+    branches: [release/karaoke-v2]
+    paths:
+      - 'scripts/clean-release-home.cjs'
+      - 'tests/clean-release-home.test.cjs'
+      - '.github/workflows/clean-release-home.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/release/karaoke-v2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply guarded source cleanup
+        run: |
+          node scripts/clean-release-home.cjs
+          node --test tests/clean-release-home.test.cjs
+          node --check public/home.js
+          node --check public/home-polish.js
+      - name: Commit actual index.html changes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'release: remove Moments markup from public index'
+            git push origin HEAD:release/karaoke-v2
+          fi
