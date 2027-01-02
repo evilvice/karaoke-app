@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const p=require('../lib/moments-policy');
+test('capacity counts pending and approved together',()=>{assert.equal(p.canAccept(99),true);assert.equal(p.canAccept(100),false);assert.equal(p.canAccept(-1),false)});
+test('approval starts seven-day clock once',()=>{const item=p.approve({id:'100',ok:false},1000);assert.equal(item.approvedAt,1000);assert.equal(p.approve(item,2000).approvedAt,1000);assert.equal(p.isExpired(item,1000+p.WEEK_MS-1),false);assert.equal(p.isExpired(item,1000+p.WEEK_MS),true)});
+test('pending items have no approval expiry',()=>{assert.equal(p.isExpired({id:'100',ok:false},999999999),false)});
+test('approved gallery is oldest first',()=>{const items=[{id:'2',approvedAt:300},{id:'1',approvedAt:100}];assert.deepEqual(p.oldestFirst(items).map(x=>x.id),['1','2'])});

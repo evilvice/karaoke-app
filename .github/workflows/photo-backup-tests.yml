@@ -1,0 +1,19 @@
+name: Photo backup safety tests
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - 'scripts/photo-backup-restore.mjs'
+      - 'tests/photo-backup-restore.test.mjs'
+      - '.github/workflows/photo-backup-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/photo-backup-restore.test.mjs

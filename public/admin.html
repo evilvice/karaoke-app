@@ -333,73 +333,13 @@
 </body>
 </html>
 
-<section style="max-width:640px;margin:20px auto;padding:12px">
-  <h2>Home slideshow (up to 8 photos)</h2>
-  
-  <input type="file" id="slide-file" accept="image/*">
-  <button type="button" id="slide-load">Show photos</button>
-  <div id="slide-list"></div>
-</section>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  var auth = function () { return { 'x-admin-password': adminPass, 'Content-Type': 'application/json' }; };
-  async function load() {
-    var d = await (await fetch('/api/home')).json();
-    $('slide-list').innerHTML = '';
-    d.slides.forEach(function (id) {
-      var box = document.createElement('div'), img = new Image(), b = document.createElement('button');
-      img.src = '/api/slide/' + id; img.width = 120; b.textContent = 'Delete';
-      b.onclick = async function () { await fetch('/api/admin/slides/' + id, { method: 'DELETE', headers: auth() }); load(); };
-      box.append(img, b); $('slide-list').appendChild(box);
-    });
-  }
-  $('slide-load').onclick = load;
-  $('slide-file').onchange = async function () {
-    if (!this.files[0]) return;
-    var bmp = await createImageBitmap(this.files[0]), k = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
-    var c = document.createElement('canvas'), q = 0.8, data;
-    c.width = bmp.width * k; c.height = bmp.height * k;
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    do { data = c.toDataURL('image/jpeg', q); q -= 0.1; } while (data.length > 95000 && q > 0.2);
-    var r = await fetch('/api/admin/slides', { method: 'POST', headers: auth(), body: JSON.stringify({ data: data }) });
-    if (!r.ok) alert('Upload failed. Check that you are logged in and have fewer than 8 photos.');
-    this.value = ''; load();
-  };
-})();
-</script>
 
 <section style="max-width:640px;margin:20px auto;padding:12px">
-  <h2>Barkada Moments approval</h2>
+  <h2>Barkada Moments</h2><p>Review submissions and choose which approved photos to feature.</p>
   <button type="button" id="mo-load">Show submissions</button>
   <div id="mo-list"></div>
 </section>
-<script>
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  async function call(path, method) { return fetch('/api/admin/moments' + path, { method: method || 'GET', headers: { 'x-admin-password': adminPass } }); }
-  async function load() {
-    var r = await call('');
-    if (!r.ok) { $('mo-list').textContent = 'Log in first.'; return; }
-    var list = await r.json();
-    $('mo-list').textContent = list.length ? '' : 'Nothing waiting.';
-    list.forEach(function (m) {
-      var box = document.createElement('div'), img = new Image(), text = document.createElement('p');
-      img.src = 'data:image/jpeg;base64,' + m.data; img.width = 200;
-      text.textContent = (m.ok ? 'LIVE: ' : 'PENDING: ') + m.caption + (m.shoutout ? ' | Shoutout: ' + m.shoutout : '');
-      box.append(img, text);
-      [['Approve', 'POST'], ['Delete', 'DELETE']].forEach(function (a) {
-        if (m.ok && a[1] === 'POST') return;
-        var b = document.createElement('button'); b.textContent = a[0];
-        b.onclick = async function () { await call('/' + m.id, a[1]); load(); };
-        box.appendChild(b);
-      });
-      $('mo-list').appendChild(box);
-    });
-  }
-  $('mo-load').onclick = load;
-})();
-</script>
+
 
 <style>
 input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,#a855f7);color:#fff;border:0;border-radius:20px;padding:8px 16px;margin-right:10px;font-weight:800;cursor:pointer}
@@ -414,10 +354,11 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
   var $ = function (id) { return document.getElementById(id); };
   var dash = $('dashboard-area');
   var card = function (id) { return $(id).closest('.card'); };
-  var slides = $('slide-list').parentNode, moments = $('mo-list').parentNode;
-  dash.append(slides, moments);
+  var moments = $('mo-list').parentNode;
+  var photoManager = document.createElement('div'); photoManager.id = 'admin-photo-manager';
+  photoManager.append(moments); dash.append(photoManager);
   var tabs = [['Overview', card('ad-daily')], ['Top Played Songs', card('ad-top-songs')], ['Top Searched', card('ad-top-searches')],
-    ['Visitor Locations', card('ad-locations')], ['Home Slideshow', slides, 'slide-load'], ['Moments', moments, 'mo-load'],
+    ['Visitor Locations', card('ad-locations')], ['Barkada Moments', photoManager, 'mo-load'],
     ['Messages', card('ad-messages')], ['News', card('news-input')]];
   var nav = document.createElement('nav');
   nav.id = 'admin-tabs';
@@ -428,6 +369,7 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
       tabs.forEach(function (o) { o[1].classList.toggle('tab-off', o !== t); });
       Array.from(nav.children).forEach(function (n) { n.classList.toggle('on', n === b); });
       if (t[2]) $(t[2]).click();
+      
     };
     nav.appendChild(b);
   });
@@ -435,3 +377,4 @@ input[type=file]::file-selector-button{background:linear-gradient(90deg,#ff007f,
   nav.firstChild.click();
 })();
 </script>
+<script src="/admin-photo-manager.js?v=1" defer></script>

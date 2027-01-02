@@ -1,0 +1,40 @@
+name: Barkada Moments checks (legacy and V2)
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/barkada-moments-polish]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  legacy-compatibility:
+    name: Karaoke, ads and Moments backend compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax of existing application
+        run: |
+          node --check server.js
+          node --check public/home.js
+          node --check public/stage-addons.js
+      - name: Legacy contract and policy tests
+        run: node --test tests/moments-policy.test.js tests/moments-regression.test.js tests/moments-server-contract.test.js
+  moments-backend:
+    name: Moments storage and API regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Backend syntax
+        run: |
+          node --check lib/moments-policy.js
+          node --check lib/moments-upstash.js
+          node --check lib/moments-router.js
+      - name: Isolated backend regression tests
+        run: node --test tests/moments-upstash.test.js test/moments-p0-regression.test.js test/moments-upload-maintenance.test.js

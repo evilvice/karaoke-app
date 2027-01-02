@@ -1,0 +1,32 @@
+name: Barkada Moments P0 regression
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - 'test/moments-p0-regression.test.js'
+      - 'lib/moments-*.js'
+      - 'public/moments-wall.*'
+      - '.github/workflows/moments-regression.yml'
+  pull_request:
+    paths:
+      - 'test/moments-p0-regression.test.js'
+      - 'lib/moments-*.js'
+      - 'public/moments-wall.*'
+      - '.github/workflows/moments-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: |
+          node --check lib/moments-upstash.js
+          node --check lib/moments-router.js
+      - name: Isolated backend tests, no production Redis credentials
+        run: node --test test/moments-p0-regression.test.js test/moments-upload-maintenance.test.js

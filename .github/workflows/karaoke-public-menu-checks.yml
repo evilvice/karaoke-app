@@ -1,0 +1,20 @@
+name: Karaoke public menu staging checks
+on:
+  push:
+    branches: [feature/barkada-moments-polish]
+    paths:
+      - 'public/karaoke-public-menu.js'
+      - 'public/index.html'
+      - 'tests/karaoke-public-menu.test.js'
+      - '.github/workflows/karaoke-public-menu-checks.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check public/karaoke-public-menu.js
+      - run: node --test tests/karaoke-public-menu.test.js

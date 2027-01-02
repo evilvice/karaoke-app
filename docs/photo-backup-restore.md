@@ -1,0 +1,15 @@
+# SingBarkada photo backup and staging restore
+
+Scope: indexed Redis photos in legacy Moments (`sb:moments`, `sb:moment:<id>`), V2 Moments (`sb:moment:v2:index`, `sb:moment:v2:photo:<id>`), and old slideshow uploads (`sb:slides`, `sb:slide:<id>`). Preserves raw photo records and order; does not convert schemas. Does not capture orphan keys, data held only in app memory, or Redis data unrelated to these features. An absent index is reported explicitly: reconcile counts against the running app and stop if a populated feature is absent. Missing indexed photos or a detected change abort the backup. The double read is a consistency check, not an atomic snapshot: pause photo uploads, moderation and slideshow changes for cutover, and reconcile counts again before switching traffic.
+
+Run with Node 20.10+ and use a private output path outside the repository and web root. Snapshots contain private photos, including pending ones; the file is restricted on creation but **not encrypted**. Keep it in encrypted storage, never commit or upload it to CI, and follow the site's retention policy. Never share the tokens.
+
+1. With `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (source read-only token preferred), run `node scripts/photo-backup-restore.mjs backup /private/photos.json`.
+2. Run `node scripts/photo-backup-restore.mjs verify /private/photos.json` offline. Format 1 snapshots are not accepted because they lack absolute deadlines and complete coverage; take a new backup. A valid checksum does not prove the source was complete.
+3. Set `PHOTO_RESTORE_STAGING_URL` and `PHOTO_RESTORE_STAGING_TOKEN` to an empty, isolated Upstash database with the staging app disconnected. Run `node scripts/photo-backup-restore.mjs restore /private/photos.json` for the no-write preflight.
+4. Set `PHOTO_RESTORE_CONFIRM_HOST` to that same isolated endpoint's hostname, then run `node scripts/photo-backup-restore.mjs restore /private/photos.json --apply`. The source origin is blocked. Never point the staging variables at a production database, including a different production endpoint. Each photo is written without overwriting and checked before its index is published. This is not an all-or-nothing database transaction: if interrupted, don't connect the app to the partial destination; use a fresh isolated destination and repeat.
+5. On isolated staging verify pending and approved counts, images, captions, timestamps, feature flags and slideshow separately. Check both app modes before switching the feature flag on production; this tool does not do a legacy-to-V2 conversion.
+
+A restored deadline is the earlier of the source Redis deadline and the application's existing deadline. Approved Moments expire seven days after approval (legacy submission/ID fallback when no approval timestamp exists); pending entries remain pending and do not receive a new expiry. Manual slides without an existing deadline stay unchanged for rollback. This script does not change the website's retention policy.
+
+Run tests: `node --test tests/photo-backup-restore.test.mjs`. Fixtures simulate Redis with no external credentials or production writes.
